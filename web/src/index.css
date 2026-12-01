@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: dark;
+  --bg: #0b0f15;
+  --panel: #131a23;
+  --panel-2: #1b242f;
+  --line: #27323f;
+  --ink: #e6edf5;
+  --muted: #8d9bad;
+  --accent: #338ced;
+  --spark: #338ced;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #e9edf2;
+  --panel: #ffffff;
+  --panel-2: #f1f4f8;
+  --line: #d5dce5;
+  --ink: #17202b;
+  --muted: #556274;
+  --accent: #1f6fd0;
+  --spark: #257de0;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-spark: var(--spark);
+  --color-good: #0aac23;
+  --color-warning: #fbb315;
+  --color-serious: #f18a59;
+  --color-critical: #dc3c3d;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  min-width: 960px;
+}
+
+@layer components {
+  .panel {
+    @apply rounded-md border border-line bg-panel;
+  }
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded border border-line bg-panel-2 px-2.5 py-1 text-xs font-medium text-ink hover:border-accent disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line;
+  }
+  .btn-primary {
+    @apply border-accent bg-accent text-white hover:brightness-110;
+  }
+  .field {
+    @apply min-w-0 rounded border border-line bg-panel-2 px-2 py-1 text-xs text-ink;
+  }
+  .map-btn {
+    @apply inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-line bg-panel/90 text-xs hover:border-accent;
+  }
+  .section-title {
+    @apply mb-1.5 text-[11px] font-semibold tracking-wide text-muted uppercase;
+  }
+  .data-table {
+    @apply w-full border-collapse text-left text-xs;
+  }
+  .data-table th {
+    @apply sticky top-0 z-10 border-b border-line bg-panel px-2 py-1.5 text-[11px] font-semibold whitespace-nowrap text-muted;
+  }
+  .data-table td {
+    @apply border-b border-line/60 px-2 py-1 whitespace-nowrap tabular-nums;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

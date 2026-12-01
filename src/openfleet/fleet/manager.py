@@ -115,7 +115,7 @@ class RobotRecord:
 
 class FleetManager:
     MAINTENANCE_RISK = 0.6
-    REPAIR_TIME = 90.0
+    REPAIR_TIME = 45.0
 
     def __init__(self, bus, layout: Layout, dispatcher: str = "ai", maintenance: bool = True) -> None:
         self.bus, self.layout = bus, layout
@@ -719,23 +719,44 @@ class FleetManager:
                 self._event(
                     "warn", r.serial, f"predicted failure risk {risk:.0%} ({comp}): pulled from service"
                 )
+            if r.maintenance == "pending" and r.job is not None and not r.failed:
+                self._interrupt_for_maintenance(r)
             if r.maintenance == "pending" and r.job is None and not r.failed:
                 free = self._free_stations("park")
                 if free:
-                    ok, _ = self._start_job(
-                        r, "park", self.layout.stations[free[0]].node, {}, station=free[0]
-                    )
+                    st = min(free, key=lambda s: self.dist(self._robot_node(r), s))
+                    ok, _ = self._start_job(r, "park", self.layout.stations[st].node, {}, station=st)
                     if ok:
                         r.maintenance = "in_service"
                         r.maintenance_since = t
-            if r.maintenance == "in_service" and r.job is None and t - r.maintenance_since > self.REPAIR_TIME:
+            if r.maintenance == "in_service" and r.job is None:
+                # robot powered down at the maintenance spot: the worn part is replaced
+                r.maintenance, r.maintenance_since = "repairing", t
                 self.bus.publish("openfleet/sim/control", {"repair": r.serial})
-                self.prevented += 1
+                if not r.failed:
+                    self.prevented += 1
+                self._event("info", r.serial, "at the maintenance spot: part replaced before it broke down")
+            if r.maintenance == "repairing" and t - r.maintenance_since > self.REPAIR_TIME:
                 r.maintenance = None
+                r.failed = False
                 if r.health is not None and hasattr(r.health, "reset"):
                     r.health.reset()
                 r.health_snapshot = {}
-                self._event("info", r.serial, "maintenance done, back in service")
+                self._event("info", r.serial, "preventive maintenance done, back in service")
+
+    def _interrupt_for_maintenance(self, r: RobotRecord) -> None:
+        """Stop what the robot is doing unless it carries a load or is in the middle of a docking."""
+        job = r.job
+        if r.loaded or r.mode == "DOCKING":
+            return  # deliver / finish the manoeuvre first
+        o = self.orders.get(job.task_id) if job.task_id else None
+        if o is not None and o.status != "assigned":
+            return
+        self._send_instant(r, "cancelOrder")
+        if o is not None:
+            o.status, o.robot, o.note = "pending", None, f"re-queued: {r.serial} pulled for maintenance"
+            self._publish_wms_orders()
+        self._finish_job(r)
 
     def _dispatch(self, t: float) -> None:
         idle = [r for r in self.robots.values() if self._is_idle(r)]

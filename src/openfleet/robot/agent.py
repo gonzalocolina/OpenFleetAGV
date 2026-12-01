@@ -289,6 +289,11 @@ class RobotAgent:
         self._last_xy = (self.pose.x, self.pose.y)
 
         v = w = 0.0
+        if self.mode == "ERROR" and not self.hw.failed():
+            # hardware repaired: clear the failure and come back on line
+            self.errors = [e for e in self.errors if e["errorType"] != "hardwareFailure"]
+            self.mode = "IDLE"
+            self._dirty = True
         if self.hw.failed():
             if self.mode != "ERROR":
                 comp = self.hw.telemetry().get("failed_component", "unknown")

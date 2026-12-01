@@ -37,3 +37,21 @@ def test_traffic_never_double_books_nodes():
 
     run(runner, fm, 120.0, callback=check)
     assert not violations, violations[:5]
+
+
+def test_predictive_maintenance_prevents_breakdown():
+    """A developing motor fault is predicted and the robot is serviced before it breaks down."""
+    runner, fm, _ = build(dispatcher="ai", seed=2, use_vision=False)
+
+    def inject(k: int) -> None:
+        if k == 1200:  # t = 60 s: a drive-motor fault that would break the robot ~6 min later
+            fm.bus.publish(
+                "openfleet/sim/control",
+                {"injectFault": {"robot": "AMR-02", "component": "drive_motor", "timeToFailure": 360}},
+            )
+
+    run(runner, fm, 480.0, callback=inject)
+    k = fm.kpis()
+    assert k["failures"] == 0
+    assert k["maintenancePrevented"] == 1
+    assert any("pulled from service" in e["msg"] for e in fm.events if e["robot"] == "AMR-02")

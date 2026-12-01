@@ -455,11 +455,12 @@ class RobotAgent:
         if self.docker.wants_camera(task, odom) and t - self._t_cam >= 0.25:
             self._t_cam = t
             self._measure_load(task, odom)
+        task.scan = self._scan_pts
         v, w, event = self.docker.step(task, odom, t)
         st = self.docking_action
         # obstruction watchdog (fork tip / bumper contact): commanded motion but no progress
         v_now, _ = self.hw.velocity()
-        if task.phase in ("APPROACH", "INSERT") and v > 0.02 and abs(v_now) < 0.01:
+        if task.phase in ("TO_PRE", "INSERT") and v > 0.02 and abs(v_now) < 0.01:
             self._dock_stall = getattr(self, "_dock_stall", 0.0) + 0.05
         else:
             self._dock_stall = 0.0

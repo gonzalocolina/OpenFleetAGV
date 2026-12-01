@@ -4,10 +4,10 @@ The docking manoeuvre runs in the *odometry* frame: odometry is smooth and very
 accurate over the last two metres, whereas the map-based localisation can jump
 by a few centimetres between updates. The camera measures the load pose
 relative to the robot; that measurement is anchored into the odometry frame
-and refined while the robot approaches (visual servoing), until the load is too
-close for the camera. The final insertion is a straight line along the load axis.
+and refined from a second, closer viewpoint before the insertion. The final insertion is a straight line along the load axis.
 
-Phases: PERCEIVE → APPROACH (line following, re-measuring) → INSERT → LIFT/LOWER → RETREAT
+Phases: PERCEIVE (far) → TO_PRE (rotate/drive/rotate) → PERCEIVE2 (near) → INSERT (straight)
+→ LIFT/LOWER → RETREAT. Measurements are only taken while standing still.
 """
 
 from __future__ import annotations
@@ -43,6 +43,11 @@ class DockingTask:
     measurements: list[Pose2D] = field(default_factory=list)
     weights: list[tuple[float, float]] = field(default_factory=list)
     nominal_odom: Pose2D | None = None
+    sub: str = "TURN1"
+    n_expected: int = 3
+    realign: int = 0
+    scan: np.ndarray | None = None  # latest lidar points (robot frame), set by the agent
+    lidar_refined: bool = False
     vision_used: bool = False
     result: DockingResult | None = None
     lift_done: bool = False
@@ -50,10 +55,7 @@ class DockingTask:
 
 
 class DockingController:
-    APPROACH_SPEED = 0.25
     INSERT_SPEED = 0.12
-    STANDOFF = 0.35  # extra straight run before insertion starts (m)
-    CAMERA_MIN_RANGE = 0.9  # below this distance to the load face, stop re-measuring (m)
 
     def __init__(self, spec) -> None:
         self.spec = spec
@@ -73,7 +75,8 @@ class DockingController:
         task.target_odom = odom.compose(rel)
         task.nominal_odom = task.target_odom
         task.t_phase = t
-        task.phase = "PERCEIVE" if (task.use_vision and task.kind == "pick") else "APPROACH"
+        task.phase = "PERCEIVE" if (task.use_vision and task.kind == "pick") else "TO_PRE"
+        task.sub, task.n_expected = "TURN1", 3
 
     def add_measurement(self, task: DockingTask, load_pose_robot: Pose2D, odom: Pose2D) -> None:
         """Fuse a camera measurement of the load (centre pose in the robot frame).
@@ -116,50 +119,139 @@ class DockingController:
         task.target_odom = self.final_pose_from_face(Pose2D(fx, fy, math.atan2(sin_sum, cos_sum)), load_len)
         task.vision_used = True
 
-    def wants_camera(self, task: DockingTask, odom: Pose2D) -> bool:
-        if not task.use_vision or task.kind != "pick" or task.target_odom is None:
+    def refine_with_lidar(self, task: DockingTask, scan_pts: np.ndarray, odom: Pose2D) -> bool:
+        """Fit the pallet entry face in the lidar scan (fine yaw + lateral), as pallet AMRs do.
+
+        The camera finds and identifies the pallet and gives a coarse pose; the 2D lidar sees the
+        face as a ~0.8 m straight segment whose line fit is accurate to a fraction of a degree.
+        """
+        if task.load_kind != "pallet" or task.target_odom is None or len(scan_pts) < 10:
             return False
-        if task.phase == "PERCEIVE":
-            return True
-        if task.phase == "APPROACH":
-            face = self._distance_to_face(task, odom)
-            return face > self.CAMERA_MIN_RANGE
-        return False
-
-    def _distance_to_face(self, task: DockingTask, odom: Pose2D) -> float:
         tgt = task.target_odom
-        rel = odom.relative_to(tgt)  # robot pose in the target frame (x<0 before reaching)
-        # distance from the camera to the near face of the load
-        load_len = 1.2 if task.load_kind == "pallet" else 1.0
-        return -rel.x + self.spec.load_offset - load_len / 2 - self.spec.camera_x
+        d = 1.2 / 2 - self.spec.load_offset
+        face = Pose2D(tgt.x - d * math.cos(tgt.theta), tgt.y - d * math.sin(tgt.theta), tgt.theta)
+        pts = odom.transform_points(scan_pts)
+        n = np.array([math.cos(face.theta), math.sin(face.theta)])  # into the load
+        u = np.array([-n[1], n[0]])  # along the face
+        rel = pts - np.array([face.x, face.y])
+        along, across = rel @ u, rel @ n
+        sel = (np.abs(across) < 0.10) & (np.abs(along) < 0.55)
+        if sel.sum() < 12:
+            return False
+        p = pts[sel]
+        c = p.mean(axis=0)
+        _, _, vt = np.linalg.svd(p - c)
+        direction = vt[0]
+        normal = np.array([-direction[1], direction[0]])
+        if normal @ n < 0:
+            normal = -normal
+        yaw = math.atan2(normal[1], normal[0])
+        if abs(wrap_angle(yaw - face.theta)) > math.radians(6):
+            return False  # inconsistent with the camera: keep the camera estimate
+        a = (p - c) @ direction
+        mid = c + direction * (a.min() + a.max()) / 2
+        if a.max() - a.min() < 0.6:  # face partly occluded: trust only the line, not its ends
+            mid = np.array([face.x, face.y]) + normal * float((c - np.array([face.x, face.y])) @ normal)
+        task.target_odom = self.final_pose_from_face(Pose2D(float(mid[0]), float(mid[1]), yaw), 1.2)
+        task.lidar_refined = True
+        return True
 
-    def step(self, task: DockingTask, odom: Pose2D, t: float) -> tuple[float, float, str | None]:
-        """Return (v, w, event) where event in {None, 'lift', 'lower', 'charge', 'done'}."""
+    def wants_camera(self, task: DockingTask, odom: Pose2D) -> bool:
+        """The camera is used while standing still: at the pre-dock node and at the pre-insertion pose."""
+        return task.use_vision and task.kind == "pick" and task.phase in ("PERCEIVE", "PERCEIVE2")
+
+    def pre_insertion(self, task: DockingTask) -> Pose2D:
+        """Pose on the load axis with the robot front ~0.4 m before the load face."""
         tgt = task.target_odom
         assert tgt is not None
-        if task.phase == "PERCEIVE":
-            if len(task.measurements) >= 3 or t - task.t_phase > 2.0:
-                task.phase = "APPROACH"
+        load_len = 1.2 if task.load_kind == "pallet" else (1.0 if task.load_kind == "cart" else 0.0)
+        # robot front ~0.4 m before the face, and the camera at least 1 m away (validated range)
+        front_gap = max(self.spec.length / 2 + 0.4, self.spec.camera_x + 1.0 if load_len else 0.0)
+        back = (load_len / 2 - self.spec.load_offset if load_len else 0.0) + front_gap
+        return tgt.compose(Pose2D(-back, 0.0, 0.0))
+
+    @staticmethod
+    def _goto(task: DockingTask, odom: Pose2D, goal: Pose2D) -> tuple[float, float, bool]:
+        """Rotate - drive straight - rotate to `goal` (precise and predictable for a diff-drive)."""
+        rel = goal.relative_to(odom)
+        dist = math.hypot(rel.x, rel.y)
+        if task.sub == "TURN1" and rel.x < 0 and dist < 0.6 and abs(rel.y) < 0.6 * abs(rel.x) + 0.02:
+            task.sub = "REVERSE"
+        if task.sub == "REVERSE":
+            if rel.x >= -0.004 or dist < 0.01:
+                task.sub = "TURN2"
+            else:
+                ang = math.atan2(-rel.y, -rel.x)
+                return -min(0.2, 0.04 + 0.8 * dist), float(np.clip(-1.5 * ang, -0.3, 0.3)), False
+        if task.sub == "TURN1":
+            if dist < 0.015:
+                task.sub = "TURN2"
+            else:
+                ang = math.atan2(rel.y, rel.x)
+                if abs(ang) < math.radians(0.7):
+                    task.sub = "DRIVE"
+                else:
+                    w = float(np.clip(2.0 * ang, -0.5, 0.5))
+                    return 0.0, math.copysign(max(abs(w), 0.04), w), False
+        if task.sub == "DRIVE":
+            if rel.x <= 0.004 or dist < 0.01:
+                task.sub = "TURN2"
+            else:
+                ang = math.atan2(rel.y, rel.x)
+                return min(0.25, 0.04 + 0.8 * dist), float(np.clip(1.5 * ang, -0.3, 0.3)), False
+        e = wrap_angle(goal.theta - odom.theta)
+        if abs(e) < math.radians(0.3):
+            return 0.0, 0.0, True
+        w = float(np.clip(2.0 * e, -0.4, 0.4))
+        return 0.0, math.copysign(max(abs(w), 0.03), w), False
+
+    def step(self, task: DockingTask, odom: Pose2D, t: float) -> tuple[float, float, str | None]:
+        """Return (v, w, event) where event in {None, 'lift', 'lower', 'charge', 'done'}.
+
+        PERCEIVE (far, stationary) -> TO_PRE (rotate/drive/rotate) -> PERCEIVE2 (near, stationary)
+        -> [TO_PRE again if the refined estimate moved a lot] -> INSERT (straight, camera off)
+        -> ACT (lift/lower/charge) -> RETREAT
+        """
+        tgt = task.target_odom
+        assert tgt is not None
+        if task.phase in ("PERCEIVE", "PERCEIVE2"):
+            if len(task.measurements) >= task.n_expected or t - task.t_phase > 2.5:
+                if task.phase == "PERCEIVE":
+                    task.phase, task.sub = "TO_PRE", "TURN1"
+                else:
+                    if task.scan is not None:
+                        self.refine_with_lidar(task, task.scan, odom)
+                    pre = self.pre_insertion(task)
+                    off = pre.relative_to(odom)
+                    if (
+                        abs(off.y) > 0.04 or abs(wrap_angle(off.theta)) > math.radians(2.5)
+                    ) and task.realign < 1:
+                        task.realign += 1
+                        task.phase, task.sub = "TO_PRE", "TURN1"
+                    else:
+                        task.phase = "INSERT"
                 task.t_phase = t
             return 0.0, 0.0, None
-        if task.phase in ("APPROACH", "INSERT"):
+        if task.phase == "TO_PRE":
+            v, w, done = self._goto(task, odom, self.pre_insertion(task))
+            if done:
+                if task.use_vision and task.kind == "pick":
+                    task.phase, task.n_expected = "PERCEIVE2", len(task.measurements) + 4
+                else:
+                    task.phase = "INSERT"
+                task.t_phase = t
+            return v, w, None
+        if task.phase == "INSERT":
             rel = odom.relative_to(tgt)  # x<0: behind the target along its axis
             ey, eth, ex = rel.y, wrap_angle(rel.theta), -rel.x
             if ex <= 0.003:
                 task.phase = "ACT"
                 task.t_phase = t
                 return 0.0, 0.0, None
-            near = ex < self.spec.load_offset + 1.2 + self.STANDOFF
-            v = self.INSERT_SPEED if near else self.APPROACH_SPEED
-            v = min(v, 0.04 + 0.6 * ex)
+            v = min(0.12, 0.03 + 0.5 * ex)
             # Stanley-like line following toward the target axis
-            if abs(eth) > 0.5 or (abs(ey) > 0.25 and ex < 0.6):
-                # badly misaligned: rotate toward the line before advancing
-                desired = math.atan2(-ey, max(ex, 0.3))
-                return 0.0, float(np.clip(2.0 * wrap_angle(desired - eth), -0.6, 0.6)), None
-            w = -(2.5 * eth + math.atan2(3.0 * ey, v + 0.05))
-            task.phase = "INSERT" if near else "APPROACH"
-            return v, float(np.clip(w, -0.6, 0.6)), None
+            w = -(2.0 * eth + math.atan2(2.5 * ey, v + 0.05))
+            return v, float(np.clip(w, -0.3, 0.3)), None
         if task.phase == "ACT":
             if not task.lift_done:
                 task.lift_done = True

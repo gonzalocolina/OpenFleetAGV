@@ -26,9 +26,9 @@ import numpy as np
 
 from openfleet.common.geometry import Pose2D, polygon_segments, rect_corners
 
-# Load geometry (EUR pallet 1200 x 800 x 144 mm, kitting cart 1000 x 700 x 900 mm)
+# Load geometry (EUR pallet 1200 x 800 x 144 mm, kitting cart 1000 x 800 x 900 mm)
 PALLET_LENGTH, PALLET_WIDTH, PALLET_HEIGHT = 1.2, 0.8, 0.144
-CART_LENGTH, CART_WIDTH, CART_HEIGHT = 1.0, 0.7, 0.9
+CART_LENGTH, CART_WIDTH, CART_HEIGHT = 1.0, 0.8, 0.9
 
 # Distance between the pre-dock node and the final load-handling pose.
 DOCKING_RUN = 2.0

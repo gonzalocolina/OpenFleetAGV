@@ -1,0 +1,182 @@
+"""Non-robot traffic: pedestrians (operators, visitors) and manually driven forklifts.
+
+They do not cooperate with the robots beyond what people really do: pedestrians
+only stop when they are about to walk into a machine, forklift drivers brake for
+whatever is right in front of them. Robots must handle them safely.
+"""
+
+from __future__ import annotations
+
+import heapq
+import math
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from openfleet.common.geometry import Pose2D, rect_corners, wrap_angle
+
+if TYPE_CHECKING:
+    from openfleet.sim.world import World
+    from openfleet.world.layout import Layout
+
+
+def _graph_path(nodes: dict, edges: list, start: str, goal: str) -> list[str]:
+    adj: dict[str, list[str]] = {n: [] for n in nodes}
+    for a, b in edges:
+        adj[a].append(b)
+        adj[b].append(a)
+    dist, prev, pq = {start: 0.0}, {}, [(0.0, start)]
+    while pq:
+        d, n = heapq.heappop(pq)
+        if n == goal:
+            break
+        for m in adj[n]:
+            nd = d + math.dist(nodes[n], nodes[m])
+            if nd < dist.get(m, math.inf):
+                dist[m], prev[m] = nd, n
+                heapq.heappush(pq, (nd, m))
+    path, n = [goal], goal
+    while n in prev:
+        n = prev[n]
+        path.append(n)
+    return path[::-1] if path[-1] == start else [start]
+
+
+class Human:
+    def __init__(self, hid: str, layout: Layout, node: str, rng: np.random.Generator, kind: str = "worker"):
+        self.id, self.kind, self.layout, self.rng = hid, kind, layout, rng
+        self.node = node
+        self.x, self.y = layout.ped_nodes[node]
+        self.theta = 0.0
+        self.speed = float(rng.uniform(0.9, 1.4))
+        self.path: list[tuple[float, float]] = []
+        self.wait = float(rng.uniform(0, 20))
+        self.v = 0.0
+
+    def _new_goal(self) -> None:
+        names = list(self.layout.ped_nodes)
+        goal = names[int(self.rng.integers(len(names)))]
+        route = _graph_path(self.layout.ped_nodes, self.layout.ped_edges, self.node, goal)
+        # small lateral offsets so people don't walk on rails
+        self.path = [
+            (x + float(self.rng.normal(0, 0.25)), y + float(self.rng.normal(0, 0.25)))
+            for x, y in (self.layout.ped_nodes[n] for n in route[1:])
+        ]
+        self.node = goal
+
+    def step(self, dt: float, world: World) -> None:
+        if self.wait > 0:
+            self.wait -= dt
+            self.v = 0.0
+            return
+        if not self.path:
+            self._new_goal()
+            self.wait = (
+                float(self.rng.uniform(4, 35))
+                if self.node.startswith(("P_line", "P_kit"))
+                else float(self.rng.uniform(1, 8))
+            )
+            return
+        tx, ty = self.path[0]
+        dx, dy = tx - self.x, ty - self.y
+        dist = math.hypot(dx, dy)
+        if dist < 0.15:
+            self.path.pop(0)
+            return
+        self.theta = math.atan2(dy, dx)
+        # people stop right before walking into a machine (but not earlier)
+        step = min(self.speed * dt, dist)
+        nx, ny = self.x + step * math.cos(self.theta), self.y + step * math.sin(self.theta)
+        for r in world.robots.values():
+            if math.hypot(r.pose.x - nx, r.pose.y - ny) < r.radius + 0.6:
+                from openfleet.sim.world import _point_in_poly_dist
+
+                if _point_in_poly_dist(r.footprint(), nx, ny) < 0.45:
+                    self.v = 0.0
+                    return
+        for f in world.forklifts:
+            if math.hypot(f.pose.x - nx, f.pose.y - ny) < 2.0:
+                self.v = 0.0
+                return
+        self.x, self.y, self.v = nx, ny, self.speed
+
+
+class Forklift:
+    """Manually driven counterbalance forklift moving pallets between docks and racks."""
+
+    length, width = 2.4, 1.15
+
+    def __init__(self, fid: str, layout: Layout, node: str, rng: np.random.Generator):
+        self.id, self.layout, self.rng = fid, layout, rng
+        x, y = layout.graph.nodes[node]
+        self.node = node
+        self.pose = Pose2D(x, y, 0.0)
+        self.v = 0.0
+        self.vmax = float(rng.uniform(1.5, 2.0))
+        self.path: list[str] = []
+        self.wait = float(rng.uniform(0, 10))
+        self.targets = [n for n in layout.graph.nodes if n[:1] in ("S", "A") and not n.startswith("STORE")]
+
+    def corners(self) -> np.ndarray:
+        return rect_corners(self.pose.x, self.pose.y, self.length, self.width, self.pose.theta)
+
+    def _blocked(self, world: World) -> bool:
+        ahead = self.pose.compose(Pose2D(self.length / 2 + 1.2 + self.v * 0.8, 0, 0))
+        reach = 1.2 + self.v * 0.8
+        for r in world.robots.values():
+            if math.hypot(r.pose.x - ahead.x, r.pose.y - ahead.y) < reach + r.spec.length / 2:
+                return True
+        for h in world.humans:
+            if math.hypot(h.x - ahead.x, h.y - ahead.y) < reach:
+                return True
+        for f in world.forklifts:
+            if f is not self and math.hypot(f.pose.x - ahead.x, f.pose.y - ahead.y) < reach + 1.0:
+                return True
+        return False
+
+    def step(self, dt: float, world: World) -> None:
+        if self.wait > 0:
+            self.wait -= dt
+            return
+        if not self.path:
+            goal = self.targets[int(self.rng.integers(len(self.targets)))]
+            p = self.layout.graph.shortest_path(self.node, goal) or [self.node]
+            self.path = p[1:]
+            self.node = goal
+            if not self.path:
+                self.wait = 5.0
+            return
+        tx, ty = self.layout.graph.nodes[self.path[0]]
+        dx, dy = tx - self.pose.x, ty - self.pose.y
+        dist = math.hypot(dx, dy)
+        if dist < 0.1:
+            self.path.pop(0)
+            if not self.path:
+                self.wait = float(self.rng.uniform(8, 30))
+                self.v = 0.0
+            return
+        target_th = math.atan2(dy, dx)
+        dth = wrap_angle(target_th - self.pose.theta)
+        th = self.pose.theta + float(np.clip(dth, -1.2 * dt, 1.2 * dt))
+        want = 0.0 if self._blocked(world) else (self.vmax if abs(dth) < 0.3 else 0.4)
+        want = min(want, math.sqrt(2 * 0.8 * dist) + 0.3)
+        self.v += float(np.clip(want - self.v, -2.0 * dt, 0.8 * dt))
+        step = min(self.v * dt, dist)
+        self.pose = Pose2D(
+            self.pose.x + step * math.cos(th), self.pose.y + step * math.sin(th), wrap_angle(th)
+        )
+
+
+def spawn_humans(layout: Layout, n: int, rng: np.random.Generator) -> list[Human]:
+    names = list(layout.ped_nodes)
+    return [
+        Human(
+            f"H{i + 1}", layout, names[int(rng.integers(len(names)))], rng, "worker" if i % 4 else "visitor"
+        )
+        for i in range(n)
+    ]
+
+
+def spawn_forklifts(layout: Layout, n: int, rng: np.random.Generator) -> list[Forklift]:
+    starts = ["S2", "A2C", "S4", "A1W"]
+    return [Forklift(f"F{i + 1}", layout, starts[i % len(starts)], rng) for i in range(n)]

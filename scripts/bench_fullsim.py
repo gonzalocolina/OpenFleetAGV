@@ -65,6 +65,7 @@ def one_run(args: tuple[str, int, float, bool, float]) -> dict:
         "kpis": k,
         "safety": {
             "collisions_moving": w.collisions,
+            "fork_impacts": w.fork_impacts,
             "human_contacts": w.human_contacts,
             "min_human_clearance_m": round(min_h[0], 3) if math.isfinite(min_h[0]) else None,
             "protective_stops": k["protectiveStops"],

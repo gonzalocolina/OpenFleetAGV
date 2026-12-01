@@ -1,0 +1,312 @@
+{
+  "version": "1.0.0",
+  "feature_version": 1,
+  "k": 8,
+  "candidate_features": 17,
+  "global_features": 17,
+  "obs_dim": 153,
+  "actions": "0..k-1: candidate order, k: charge, k+1: wait",
+  "normalisation": "fixed scaling inside openfleet.dispatch.features (no running statistics)",
+  "algorithm": "evolution strategy on a residual (prior rule + MLP) candidate scorer",
+  "parameters": 1208,
+  "seed": 0,
+  "generations": 160,
+  "best_generation": 156,
+  "training_episodes": 51200,
+  "training_episode_hours": 3.0,
+  "training_seconds": 1807.4,
+  "training_seed_base": 1000000,
+  "validation_seed_base": 500000,
+  "validation_scenarios": [
+    "light_4+2",
+    "normal_4+2",
+    "peak_4+2",
+    "normal_3+1",
+    "normal_6+2",
+    "peak_8+3",
+    "lowbatt_4+2"
+  ],
+  "validation_history": [
+    {
+      "generation": 0,
+      "seconds": 4.0,
+      "fitness": 0.9742914333708409,
+      "cost_ratio": 0.9500631024689116,
+      "lead_ratio": 0.9544367655011251,
+      "p95_ratio": 0.972863395170363,
+      "sla_misses": 9.0,
+      "stranded": 0.0
+    },
+    {
+      "generation": 6,
+      "seconds": 78.6,
+      "fitness": 0.9545047560612657,
+      "cost_ratio": 0.9579730897108532,
+      "lead_ratio": 0.9621035612487041,
+      "p95_ratio": 0.9747459191513915,
+      "sla_misses": 7.857142857142857,
+      "stranded": 0.0
+    },
+    {
+      "generation": 12,
+      "seconds": 158.3,
+      "fitness": 0.933204475575201,
+      "cost_ratio": 0.9433902518871954,
+      "lead_ratio": 0.9483810040680114,
+      "p95_ratio": 0.9586342236643428,
+      "sla_misses": 6.714285714285714,
+      "stranded": 0.0
+    },
+    {
+      "generation": 18,
+      "seconds": 242.7,
+      "fitness": 0.9136515378162731,
+      "cost_ratio": 0.9363811555702358,
+      "lead_ratio": 0.9418413469597767,
+      "p95_ratio": 0.9327760965457816,
+      "sla_misses": 5.464285714285714,
+      "stranded": 0.0
+    },
+    {
+      "generation": 24,
+      "seconds": 314.8,
+      "fitness": 0.923535719403979,
+      "cost_ratio": 0.9401540890887992,
+      "lead_ratio": 0.9460904557449309,
+      "p95_ratio": 0.9246873319668797,
+      "sla_misses": 4.75,
+      "stranded": 0.0
+    },
+    {
+      "generation": 30,
+      "seconds": 378.5,
+      "fitness": 0.9158965951959565,
+      "cost_ratio": 0.9424355497767761,
+      "lead_ratio": 0.9492475872998453,
+      "p95_ratio": 0.8987135901367304,
+      "sla_misses": 4.285714285714286,
+      "stranded": 0.0
+    },
+    {
+      "generation": 36,
+      "seconds": 450.5,
+      "fitness": 0.9091507583117571,
+      "cost_ratio": 0.9363146263653455,
+      "lead_ratio": 0.9409151664863978,
+      "p95_ratio": 0.8884667803969634,
+      "sla_misses": 4.428571428571429,
+      "stranded": 0.0
+    },
+    {
+      "generation": 42,
+      "seconds": 532.9,
+      "fitness": 0.9164419212852474,
+      "cost_ratio": 0.9337509779680836,
+      "lead_ratio": 0.9358814849199497,
+      "p95_ratio": 0.8964687209904882,
+      "sla_misses": 4.678571428571429,
+      "stranded": 0.0
+    },
+    {
+      "generation": 48,
+      "seconds": 609.9,
+      "fitness": 0.9083601685629237,
+      "cost_ratio": 0.9339881799769926,
+      "lead_ratio": 0.9393246294555807,
+      "p95_ratio": 0.9011898817149998,
+      "sla_misses": 4.178571428571429,
+      "stranded": 0.0
+    },
+    {
+      "generation": 54,
+      "seconds": 689.6,
+      "fitness": 0.9119082217761708,
+      "cost_ratio": 0.9403514418079494,
+      "lead_ratio": 0.9484311382001629,
+      "p95_ratio": 0.895768981348816,
+      "sla_misses": 4.428571428571429,
+      "stranded": 0.0
+    },
+    {
+      "generation": 60,
+      "seconds": 760.9,
+      "fitness": 0.9169993715809241,
+      "cost_ratio": 0.9371268364207845,
+      "lead_ratio": 0.944448456680014,
+      "p95_ratio": 0.897566250202697,
+      "sla_misses": 4.785714285714286,
+      "stranded": 0.0
+    },
+    {
+      "generation": 66,
+      "seconds": 822.1,
+      "fitness": 0.9070339399415418,
+      "cost_ratio": 0.933660641210868,
+      "lead_ratio": 0.9409805096238996,
+      "p95_ratio": 0.894393442377772,
+      "sla_misses": 4.5,
+      "stranded": 0.0
+    },
+    {
+      "generation": 72,
+      "seconds": 891.9,
+      "fitness": 0.9080463970915112,
+      "cost_ratio": 0.9330053784515178,
+      "lead_ratio": 0.9389853924039173,
+      "p95_ratio": 0.903049669110392,
+      "sla_misses": 4.535714285714286,
+      "stranded": 0.0
+    },
+    {
+      "generation": 78,
+      "seconds": 952.0,
+      "fitness": 0.9014277291001217,
+      "cost_ratio": 0.9260073246738753,
+      "lead_ratio": 0.9310441680323821,
+      "p95_ratio": 0.8973814793765303,
+      "sla_misses": 4.321428571428571,
+      "stranded": 0.0
+    },
+    {
+      "generation": 84,
+      "seconds": 1019.1,
+      "fitness": 0.9024587389070319,
+      "cost_ratio": 0.9275139046287473,
+      "lead_ratio": 0.933314681346426,
+      "p95_ratio": 0.9036709132210043,
+      "sla_misses": 4.357142857142857,
+      "stranded": 0.0
+    },
+    {
+      "generation": 90,
+      "seconds": 1092.5,
+      "fitness": 0.9035558653695924,
+      "cost_ratio": 0.9275052966004198,
+      "lead_ratio": 0.9326039305144194,
+      "p95_ratio": 0.9008393879765564,
+      "sla_misses": 4.428571428571429,
+      "stranded": 0.0
+    },
+    {
+      "generation": 96,
+      "seconds": 1163.1,
+      "fitness": 0.898848487545574,
+      "cost_ratio": 0.9286892596881167,
+      "lead_ratio": 0.9337294977331505,
+      "p95_ratio": 0.88973171646985,
+      "sla_misses": 4.785714285714286,
+      "stranded": 0.0
+    },
+    {
+      "generation": 102,
+      "seconds": 1221.8,
+      "fitness": 0.8987367190087283,
+      "cost_ratio": 0.9320495532110635,
+      "lead_ratio": 0.9374143854928152,
+      "p95_ratio": 0.8831174267504754,
+      "sla_misses": 4.75,
+      "stranded": 0.0
+    },
+    {
+      "generation": 108,
+      "seconds": 1274.5,
+      "fitness": 0.8976324275697999,
+      "cost_ratio": 0.9312899265743354,
+      "lead_ratio": 0.9373036119647647,
+      "p95_ratio": 0.8737936397694325,
+      "sla_misses": 4.75,
+      "stranded": 0.0
+    },
+    {
+      "generation": 114,
+      "seconds": 1331.3,
+      "fitness": 0.8968693460527855,
+      "cost_ratio": 0.931852792521528,
+      "lead_ratio": 0.9386604159562134,
+      "p95_ratio": 0.8777957774832109,
+      "sla_misses": 4.5,
+      "stranded": 0.0
+    },
+    {
+      "generation": 120,
+      "seconds": 1397.0,
+      "fitness": 0.8940927205836456,
+      "cost_ratio": 0.933332893450079,
+      "lead_ratio": 0.940774715042525,
+      "p95_ratio": 0.8699730490188029,
+      "sla_misses": 4.571428571428571,
+      "stranded": 0.0
+    },
+    {
+      "generation": 126,
+      "seconds": 1459.5,
+      "fitness": 0.8971259009389748,
+      "cost_ratio": 0.934382933663272,
+      "lead_ratio": 0.9419939759910537,
+      "p95_ratio": 0.8783302074960497,
+      "sla_misses": 4.142857142857143,
+      "stranded": 0.0
+    },
+    {
+      "generation": 132,
+      "seconds": 1520.6,
+      "fitness": 0.8930675487532086,
+      "cost_ratio": 0.9282563358389361,
+      "lead_ratio": 0.935227701775417,
+      "p95_ratio": 0.880075331278292,
+      "sla_misses": 4.0,
+      "stranded": 0.0
+    },
+    {
+      "generation": 138,
+      "seconds": 1579.5,
+      "fitness": 0.8971009249998526,
+      "cost_ratio": 0.9328919930471092,
+      "lead_ratio": 0.9399222787038634,
+      "p95_ratio": 0.8873090608260673,
+      "sla_misses": 3.7857142857142856,
+      "stranded": 0.0
+    },
+    {
+      "generation": 144,
+      "seconds": 1638.7,
+      "fitness": 0.8965837206228351,
+      "cost_ratio": 0.9323068777842768,
+      "lead_ratio": 0.9393781796232911,
+      "p95_ratio": 0.8789818469093725,
+      "sla_misses": 3.9642857142857144,
+      "stranded": 0.0
+    },
+    {
+      "generation": 150,
+      "seconds": 1706.1,
+      "fitness": 0.8960879938136656,
+      "cost_ratio": 0.933229768532568,
+      "lead_ratio": 0.9401102100080826,
+      "p95_ratio": 0.8806115854506686,
+      "sla_misses": 3.9642857142857144,
+      "stranded": 0.0
+    },
+    {
+      "generation": 156,
+      "seconds": 1769.2,
+      "fitness": 0.8926509988431378,
+      "cost_ratio": 0.932477863697821,
+      "lead_ratio": 0.9384271668209504,
+      "p95_ratio": 0.8773344489616896,
+      "sla_misses": 3.7857142857142856,
+      "stranded": 0.0
+    },
+    {
+      "generation": 160,
+      "seconds": 1807.4,
+      "fitness": 0.8976633544944034,
+      "cost_ratio": 0.9341705174696759,
+      "lead_ratio": 0.9403686801739454,
+      "p95_ratio": 0.8839874675967595,
+      "sla_misses": 4.0,
+      "stranded": 0.0
+    }
+  ],
+  "trained_at": "2026-12-01"
+}

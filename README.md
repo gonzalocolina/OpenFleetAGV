@@ -34,11 +34,19 @@ Nothing is hand-typed: rerun the script and you get the same table (seeded).
 <!-- fullsim:start -->
 | Dispatcher | Deliveries / h (min–max over seeds) | Mean lead time | p95 lead time | Collisions while moving | Contacts with people | Closest pass to a person | Pick-ups succeeded | Localisation error mean / p95 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| FIFO + nearest (baseline) | 19.3 (6–40) | 230 s | 331 s | 0 | 0 | 6 cm | 60/82 (73%) | 1.2 / 1.9 cm |
-| AI dispatcher | 15.0 (12–20) | 237 s | 328 s | 1 | 1 | 1 cm | 54/67 (81%) | 1.1 / 1.9 cm |
+| FIFO + nearest (baseline) | 39.7 (28–47) | 204 s | 310 s | 0 | 0 | 4 cm | 123/128 (96%) | 1.7 / 2.8 cm |
+| AI dispatcher | 44.7 (42–48) | 206 s | 318 s | 0 | 0 | 7 cm | 140/142 (99%) | 1.8 / 2.8 cm |
 
 3 seeds (0, 1, 2) × 1 h of simulated time per dispatcher, 6 robots, 8 people, 2 manual forklifts, camera + lidar docking. [`scripts/bench_fullsim.py`](scripts/bench_fullsim.py) → [`results/fullsim_benchmark.json`](results/fullsim_benchmark.json)
 <!-- fullsim:end -->
+
+How to read it: across 6 simulated hours with people walking through the robots' lanes there was **no collision
+and no contact with a person**, the robots kept localising to ~2 cm, and 96–99 % of the pallet/cart pick-ups
+succeeded at the first attempt. The AI dispatcher delivered **13 % more per hour** than the baseline and was far
+more consistent across seeds (42–48 vs 28–47 deliveries/h), but its lead times are not shorter here — the large
+lead-time gains of the plant simulator above do not transfer one-to-one to the full simulation, where waits for
+people and traffic dominate. Three seeds are a small sample; treat the full-system numbers as indicative.
+
 
 ### Fleet orchestration — learned dispatcher vs industry-standard heuristic
 
@@ -67,12 +75,12 @@ Loads placed by hand (σ = 6 cm, 3°); success = the forks/lift accept the load 
 
 | Load | Guidance | Success | Lateral error (median) | Yaw error (median) |
 | --- | --- | ---: | ---: | ---: |
-| Pallet | blind (nominal station pose) | 5 % | 25 mm | 1.50° |
-| Pallet | lidar face fit only | 80 % | 3.5 mm | 0.40° |
-| Pallet | camera only | 70 % | 10.5 mm | 1.35° |
-| Pallet | **camera + lidar** | **100 %** | **6 mm** | **0.40°** |
-| Cart | blind | 45 % | 23 mm | 1.80° |
-| Cart | **camera** | **100 %** | **2 mm** | **0.20°** |
+| Pallet | blind (nominal station pose) | 5 % | 34 mm | 1.60° |
+| Pallet | lidar face fit only | 75 % | 7 mm | 0.40° |
+| Pallet | camera only | 90 % | 8 mm | 0.85° |
+| Pallet | **camera + lidar** | **100 %** | **5 mm** | **0.40°** |
+| Cart | blind | 45 % | 33 mm | 1.90° |
+| Cart | **camera** | **100 %** | **3 mm** | **0.20°** |
 
 Errors are measured on successful pick-ups only.
 

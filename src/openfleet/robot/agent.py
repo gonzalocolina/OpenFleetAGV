@@ -478,6 +478,7 @@ class RobotAgent:
                     "msg": msg,
                     "vision": task.vision_used,
                     "n": len(task.measurements),
+                    "lidar": task.lidar_refined,
                 }
             )
             if st:
@@ -498,6 +499,7 @@ class RobotAgent:
                     "msg": msg,
                     "vision": task.vision_used,
                     "n": len(task.measurements),
+                    "lidar": task.lidar_refined,
                 }
             )
             if not ok:

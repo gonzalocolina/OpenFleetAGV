@@ -109,6 +109,7 @@ class RobotAgent:
         self.docking_action: ActionState | None = None
         self.docked_from: Pose2D | None = None  # odom pose of the node we docked from (to back out)
         self.charging = False
+        self._pending_node_actions: int | None = None
         self.mode = "IDLE"
         self._path_key: tuple | None = None
         self._t_state = self._t_vis = self._t_scan = self._t_perc = self._t_cam = self._t_tel = -1e9
@@ -163,8 +164,9 @@ class RobotAgent:
         for n in nodes:
             for a in n["actions"]:
                 self.order.actions.append(ActionState(a, n["sequenceId"]))
-        # the first node is reached by definition (it is where we are)
+        # the first node is reached by definition (it is where we are); its actions start next tick
         self._traverse_node(0)
+        self._pending_node_actions = 0 if nodes[0]["actions"] else None
         self._path_key = None
         self._dirty = True
 
@@ -295,6 +297,9 @@ class RobotAgent:
             self.mode = "PAUSED"
         elif self.docking is not None:
             v, w = self._run_docking(t, odom)
+        elif self._pending_node_actions is not None and self.docked_from is None:
+            idx, self._pending_node_actions = self._pending_node_actions, None
+            self._start_node_actions(idx, odom)
         elif self.docked_from is not None and self._needs_motion():
             v, w = self._back_out(odom)
         elif self.order and self.order.next_idx < len(self.order.nodes):
@@ -324,8 +329,11 @@ class RobotAgent:
             ok = np.isfinite(ranges)
             pts = np.stack([ranges[ok] * np.cos(angles[ok]), ranges[ok] * np.sin(angles[ok])], axis=1)
             self._scan_pts = pts
-            pose, _cov, conf = self.localizer.update(odom, angles, ranges, t)
-            self._loc_pose, self._loc_odom, self.loc_conf = pose, odom, float(conf)
+            if self.docking is None:
+                # docking runs on odometry: a load right in front of the lidar occludes most of the map
+                pose, _cov, conf = self.localizer.update(odom, angles, ranges, t)
+                self._loc_pose, self._loc_odom, self.loc_conf = pose, odom, float(conf)
+            pose = self._loc_pose.compose(odom.relative_to(self._loc_odom))
             self._scan_map = pose.transform_points(pts[:: max(1, len(pts) // 90)]) if len(pts) else pts
         # dead-reckon between lidar updates
         self.pose = self._loc_pose.compose(odom.relative_to(self._loc_odom))

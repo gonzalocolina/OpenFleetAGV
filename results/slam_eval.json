@@ -1,0 +1,429 @@
+{
+  "generated_by": "scripts/eval_slam.py",
+  "machine": {
+    "processor": "x86_64",
+    "cpu_count": 12,
+    "python": "3.12.16",
+    "load_average_start_end": [
+      1.31201171875,
+      2.26513671875
+    ]
+  },
+  "runtime_s": 485.20484509295784,
+  "mapping": {
+    "resolution_m": 0.05,
+    "saved_map": {
+      "tolerance_1_cell": {
+        "precision": 0.9991896272285251,
+        "recall": 0.9470827679782904,
+        "f1": 0.9724386783898562
+      },
+      "tolerance_2_cell": {
+        "precision": 0.9991896272285251,
+        "recall": 0.9522840343735867,
+        "f1": 0.9751731197235344
+      }
+    },
+    "runs": [
+      {
+        "seed": 1,
+        "sim_duration_s": 1064.2499999995798,
+        "wall_time_s": 46.775232087122276,
+        "map_render_time_s": 2.6880981139838696,
+        "distance_m": 607.7131652093009,
+        "lanes_covered": 95,
+        "lanes_total": 95,
+        "scans": 10643,
+        "keyframes": 1912,
+        "loop_closures": 403,
+        "loop_candidates_rejected": 5,
+        "trajectory": {
+          "slam": {
+            "ate_rmse_m": 0.009329281008199424,
+            "ate_max_m": 0.1290505610449851,
+            "unaligned_rmse_m": 0.0123884821020868,
+            "unaligned_max_m": 0.1292174099405495,
+            "yaw_rmse_deg": 0.037696261298667905
+          },
+          "slam_online": {
+            "ate_rmse_m": 0.02880612540520219,
+            "ate_max_m": 0.4020342559124692,
+            "unaligned_rmse_m": 0.029778863922168424,
+            "unaligned_max_m": 0.3964027566286792,
+            "yaw_rmse_deg": 0.03620900651775344
+          },
+          "odometry": {
+            "ate_rmse_m": 0.9229952067918415,
+            "ate_max_m": 2.2776647092575724,
+            "unaligned_rmse_m": 1.618371018559978,
+            "unaligned_max_m": 4.4238935502122505,
+            "yaw_rmse_deg": 6.452901185612113
+          }
+        },
+        "map": {
+          "slam": {
+            "tolerance_1_cell": {
+              "precision": 0.9991896272285251,
+              "recall": 0.9470827679782904,
+              "f1": 0.9724386783898562
+            },
+            "tolerance_2_cell": {
+              "precision": 0.9991896272285251,
+              "recall": 0.9522840343735867,
+              "f1": 0.9751731197235344
+            }
+          },
+          "odometry": {
+            "tolerance_1_cell": {
+              "precision": 0.3881023200475907,
+              "recall": 0.18306196291270918,
+              "f1": 0.24877876519399486
+            },
+            "tolerance_2_cell": {
+              "precision": 0.41802498512790004,
+              "recall": 0.23846675712347354,
+              "f1": 0.30369022543430174
+            }
+          }
+        },
+        "identical_to_saved_map": true
+      },
+      {
+        "seed": 2,
+        "sim_duration_s": 810.099999999811,
+        "wall_time_s": 29.969472693046555,
+        "map_render_time_s": 2.185347851132974,
+        "distance_m": 413.3844697083188,
+        "lanes_covered": 95,
+        "lanes_total": 95,
+        "scans": 8101,
+        "keyframes": 1382,
+        "loop_closures": 237,
+        "loop_candidates_rejected": 8,
+        "trajectory": {
+          "slam": {
+            "ate_rmse_m": 0.004365710157769689,
+            "ate_max_m": 0.03357317249592472,
+            "unaligned_rmse_m": 0.004859712481855331,
+            "unaligned_max_m": 0.03459312444462821,
+            "yaw_rmse_deg": 0.030384369740318395
+          },
+          "slam_online": {
+            "ate_rmse_m": 0.00915762585151387,
+            "ate_max_m": 0.03910478768821542,
+            "unaligned_rmse_m": 0.010113807633893645,
+            "unaligned_max_m": 0.04349839287492247,
+            "yaw_rmse_deg": 0.030121179555075456
+          },
+          "odometry": {
+            "ate_rmse_m": 0.6724804360539658,
+            "ate_max_m": 1.5896426339941332,
+            "unaligned_rmse_m": 1.7583454922054833,
+            "unaligned_max_m": 4.563952023556416,
+            "yaw_rmse_deg": 5.399885377193713
+          }
+        },
+        "map": {
+          "slam": {
+            "tolerance_1_cell": {
+              "precision": 0.9988066076251492,
+              "recall": 0.9468566259611035,
+              "f1": 0.9721380742138384
+            },
+            "tolerance_2_cell": {
+              "precision": 0.9988066076251492,
+              "recall": 0.9521709633649932,
+              "f1": 0.9749314025328324
+            }
+          },
+          "odometry": {
+            "tolerance_1_cell": {
+              "precision": 0.3946413321947054,
+              "recall": 0.25599276345545,
+              "f1": 0.31054420872706306
+            },
+            "tolerance_2_cell": {
+              "precision": 0.4228223740392827,
+              "recall": 0.3071008593396653,
+              "f1": 0.35578841302093045
+            }
+          }
+        }
+      },
+      {
+        "seed": 3,
+        "sim_duration_s": 1142.4999999995086,
+        "wall_time_s": 51.140528321964666,
+        "map_render_time_s": 3.212240185122937,
+        "distance_m": 644.5280254559922,
+        "lanes_covered": 95,
+        "lanes_total": 95,
+        "scans": 11425,
+        "keyframes": 2059,
+        "loop_closures": 455,
+        "loop_candidates_rejected": 28,
+        "trajectory": {
+          "slam": {
+            "ate_rmse_m": 0.02056707881193621,
+            "ate_max_m": 0.1906393555129481,
+            "unaligned_rmse_m": 0.028945933388089467,
+            "unaligned_max_m": 0.20344180853401705,
+            "yaw_rmse_deg": 0.08350279797526018
+          },
+          "slam_online": {
+            "ate_rmse_m": 0.0852881857296359,
+            "ate_max_m": 1.0283256655294808,
+            "unaligned_rmse_m": 0.08957470789025482,
+            "unaligned_max_m": 1.0482663400463277,
+            "yaw_rmse_deg": 0.10810805035507164
+          },
+          "odometry": {
+            "ate_rmse_m": 2.524058244146806,
+            "ate_max_m": 4.859088025419427,
+            "unaligned_rmse_m": 4.355665836089463,
+            "unaligned_max_m": 11.233220163589495,
+            "yaw_rmse_deg": 15.535219123436818
+          }
+        },
+        "map": {
+          "slam": {
+            "tolerance_1_cell": {
+              "precision": 0.9875025196532957,
+              "recall": 0.9478742650384442,
+              "f1": 0.9672826836032001
+            },
+            "tolerance_2_cell": {
+              "precision": 0.9876369011624001,
+              "recall": 0.9534147444595206,
+              "f1": 0.970224142015388
+            }
+          },
+          "odometry": {
+            "tolerance_1_cell": {
+              "precision": 0.20837102211989145,
+              "recall": 0.0774536408864767,
+              "f1": 0.11293003303960925
+            },
+            "tolerance_2_cell": {
+              "precision": 0.22884631198092262,
+              "recall": 0.10730438715513342,
+              "f1": 0.14610240777685435
+            }
+          }
+        }
+      }
+    ]
+  },
+  "localization_tracking": {
+    "seeds": [
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "robots_per_run": 6,
+    "duration_s": 120.0,
+    "update_rate_hz": 10.0,
+    "unmapped_pallets": 6,
+    "people": 8,
+    "forklifts": 2,
+    "updates": 36030,
+    "distance_per_robot_m": {
+      "mean": 59.613768732770616,
+      "min": 29.68534125363888
+    },
+    "position_error_cm": {
+      "mean": 1.7349971819527472,
+      "p50": 1.8504223531268682,
+      "p95": 2.9177357300632454,
+      "p99": 3.403590469588513,
+      "max": 6.162392455875374
+    },
+    "yaw_error_deg": {
+      "mean": 0.050119298821804485,
+      "p50": 0.043039620481821764,
+      "p95": 0.11623523157155498,
+      "p99": 0.15601461786363718,
+      "max": 0.3630625142552594
+    },
+    "fraction_over_30cm": 0.0,
+    "fraction_confident": 0.984623924507355,
+    "global_searches_triggered": 5,
+    "relocations": 0,
+    "update_time_ms": {
+      "mean": 1.3592078149770528,
+      "p50": 1.419772976078093,
+      "p95": 1.85464151436463,
+      "p99": 2.3464752594009037,
+      "max": 36.181954899802804
+    },
+    "fleet_tick_time_ms": {
+      "mean": 8.155246889862317,
+      "p50": 8.244686061516404,
+      "p95": 10.161027545109391,
+      "p99": 13.422828642651442,
+      "max": 42.705203872174025
+    },
+    "odometry_only_position_error_cm": {
+      "mean": 16.25990151411315,
+      "p50": 9.715419012285304,
+      "p95": 57.61458470737376,
+      "p99": 90.94308126880007,
+      "max": 112.23960635085402
+    },
+    "odometry_only_yaw_error_deg": {
+      "mean": 0.6593061257605325,
+      "p50": 0.4097345972635056,
+      "p95": 2.2092101072277273,
+      "p99": 3.1380008801380495,
+      "max": 4.3629029603605805
+    }
+  },
+  "global_localization": {
+    "trials": 50,
+    "window_s": 40.0,
+    "success_limit_s": 30.0,
+    "successes": 47,
+    "success_rate": 0.94,
+    "convergence_time_s": {
+      "median": 2.8000000000000003,
+      "p90": 2.8000000000000003,
+      "max": 24.8
+    },
+    "position_error_after_convergence_cm": {
+      "mean": 1.6856983389149138,
+      "p50": 1.770965604543468,
+      "p95": 2.794601555420141,
+      "p99": 3.201959416050997,
+      "max": 3.852584881386546
+    },
+    "wrong_but_confident_fraction": 0.03900249376558604,
+    "update_time_ms_while_searching": {
+      "mean": 4.155041115771033,
+      "p50": 3.4635949414223433,
+      "p95": 7.2905406123027205,
+      "p99": 33.86254140641537,
+      "max": 36.92335216328502
+    }
+  },
+  "kidnapped_robot": {
+    "trials": 50,
+    "window_s": 40.0,
+    "success_limit_s": 30.0,
+    "successes": 49,
+    "success_rate": 0.98,
+    "convergence_time_s": {
+      "median": 6.2,
+      "p90": 8.16,
+      "max": 13.0
+    },
+    "position_error_after_convergence_cm": {
+      "mean": 1.6826297836621606,
+      "p50": 1.7395498797556326,
+      "p95": 2.8010006041695594,
+      "p99": 3.1904828746216034,
+      "max": 4.038922728308085
+    },
+    "wrong_but_confident_fraction": 0.013366583541147132,
+    "update_time_ms_while_searching": {
+      "mean": 5.191124527424302,
+      "p50": 4.1261904407292604,
+      "p95": 7.434184546582401,
+      "p99": 34.436430945061154,
+      "max": 37.310396088287234
+    }
+  },
+  "occlusion_near_robot": {
+    "trials": 50,
+    "worst_error_per_trial_cm": {
+      "mean": 1.9363478619134376,
+      "p50": 1.9434579868522346,
+      "p95": 3.1056791257822285,
+      "p99": 3.566042620711556,
+      "max": 3.7817839605055745
+    },
+    "trials_over_30cm": 0,
+    "searches_started": 0,
+    "relocations": 0
+  },
+  "corrupted_scans_while_moving": {
+    "trials": 40,
+    "position_error_while_blocked_cm": {
+      "mean": 2.4931797277135295,
+      "p50": 2.326661863847382,
+      "p95": 5.523999006817635,
+      "p99": 8.733197274635334,
+      "max": 13.777002242326763
+    },
+    "position_error_after_cm": {
+      "mean": 1.7134968111167443,
+      "p50": 1.8291497167014008,
+      "p95": 2.6944440704729518,
+      "p99": 2.963059576451089,
+      "max": 3.2995871681806745
+    },
+    "searches_started": 72,
+    "relocations": 0
+  },
+  "odometry_slip": [
+    {
+      "slip_m": 0.25,
+      "slip_deg": 3.0,
+      "trials": 30,
+      "recovered_under_10cm": 30,
+      "final_error_max_cm": 2.7765560772017275
+    },
+    {
+      "slip_m": 0.8,
+      "slip_deg": 8.0,
+      "trials": 30,
+      "recovered_under_10cm": 29,
+      "final_error_max_cm": 194.11249826679912
+    },
+    {
+      "slip_m": 1.5,
+      "slip_deg": 15.0,
+      "trials": 30,
+      "recovered_under_10cm": 28,
+      "final_error_max_cm": 419.66348242147325
+    }
+  ],
+  "localizer_config": {
+    "particles": 250,
+    "max_particles": 2000,
+    "beams": 60,
+    "sigma_hit": 0.12,
+    "z_rand": 0.08,
+    "temperature": 0.2,
+    "update_distance": 0.1,
+    "update_angle": 0.1,
+    "min_range": 0.5,
+    "max_range": 19.5,
+    "evidence_range": 1.0,
+    "skip_dist": 0.5,
+    "match_points": 180,
+    "match_iterations": 6,
+    "match_gate": 0.3,
+    "min_match_points": 30,
+    "match_quality": 0.6,
+    "max_correction": 0.15,
+    "max_correction_angle": 0.08726646259971647,
+    "init_correction": 0.5,
+    "inlier_dist": 0.15,
+    "lost_quality": 0.65,
+    "lost_updates": 15,
+    "lost_travel": 1.5,
+    "lost_time": 3.0,
+    "min_beams": 60,
+    "accept_score": 0.55,
+    "accept_margin": 0.15,
+    "search_step": 0.25,
+    "search_angle": 0.06981317007977318,
+    "search_beams": 40,
+    "search_sigma": 0.25,
+    "search_slices_per_update": 6,
+    "search_hypotheses": 40,
+    "search_refines_per_update": 3
+  }
+}

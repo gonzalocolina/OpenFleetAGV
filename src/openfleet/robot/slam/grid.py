@@ -1,0 +1,196 @@
+"""Log-odds occupancy mapping and likelihood fields for fast scan scoring."""
+
+from __future__ import annotations
+
+import math
+
+import cv2
+import numpy as np
+
+from openfleet.common.geometry import Pose2D
+from openfleet.robot.slam.map_io import FREE, OCCUPIED, UNKNOWN, GridMap
+
+L_HIT = 0.9
+L_MISS = -0.4
+L_CLAMP = 20.0
+
+
+def scan_to_points(angles: np.ndarray, ranges: np.ndarray, max_range: float = np.inf) -> np.ndarray:
+    """Valid returns of a scan as (N, 2) points in the sensor frame."""
+    ok = np.isfinite(ranges) & (ranges > 0.05) & (ranges < max_range)
+    a, r = angles[ok], ranges[ok]
+    return np.stack([r * np.cos(a), r * np.sin(a)], axis=1)
+
+
+def voxel_downsample(points: np.ndarray, size: float) -> np.ndarray:
+    """Replace all points falling in the same `size` x `size` cell by their mean."""
+    if len(points) == 0:
+        return points
+    keys = np.floor(points / size).astype(np.int64)
+    keys -= keys.min(0)
+    flat = keys[:, 0] * (keys[:, 1].max() + 1) + keys[:, 1]
+    _, inverse, counts = np.unique(flat, return_inverse=True, return_counts=True)
+    out = np.empty((len(counts), 2))
+    out[:, 0] = np.bincount(inverse, points[:, 0]) / counts
+    out[:, 1] = np.bincount(inverse, points[:, 1]) / counts
+    return out
+
+
+class OccupancyGrid:
+    """Log-odds grid with vectorised ray tracing. Row 0 is the southern edge."""
+
+    def __init__(self, resolution: float, x_min: float, y_min: float, x_max: float, y_max: float) -> None:
+        self.resolution = resolution
+        self.origin = (
+            math.floor(x_min / resolution) * resolution,
+            math.floor(y_min / resolution) * resolution,
+        )
+        w = int(math.ceil((x_max - self.origin[0]) / resolution)) + 1
+        h = int(math.ceil((y_max - self.origin[1]) / resolution)) + 1
+        self.log_odds = np.zeros((h, w), np.float32)
+        self.observed = np.zeros((h, w), bool)
+
+    def _flat_index(self, xy: np.ndarray) -> np.ndarray:
+        h, w = self.log_odds.shape
+        col = np.floor((xy[:, 0] - self.origin[0]) / self.resolution).astype(np.int64)
+        row = np.floor((xy[:, 1] - self.origin[1]) / self.resolution).astype(np.int64)
+        ok = (col >= 0) & (col < w) & (row >= 0) & (row < h)
+        return row[ok] * w + col[ok]
+
+    def integrate(
+        self, pose: Pose2D, angles: np.ndarray, ranges: np.ndarray, max_range: float = 20.0
+    ) -> None:
+        """Fuse one scan taken from `pose`: free space along each beam, a hit at its end.
+
+        Beams without a return are ignored (a dropout would otherwise clear walls).
+        """
+        ok = np.isfinite(ranges) & (ranges > 0.05) & (ranges < max_range)
+        if not ok.any():
+            return
+        a, r = angles[ok] + pose.theta, ranges[ok]
+        direction = np.stack([np.cos(a), np.sin(a)], axis=1)
+        origin = np.array([pose.x, pose.y])
+        step = 0.8 * self.resolution
+        # Stop the free ray short of the surface so that grazing beams do not erode it.
+        counts = np.maximum(((r - 1.5 * self.resolution) / step).astype(np.int64), 0)
+        beam = np.repeat(np.arange(len(r)), counts)
+        k = np.arange(counts.sum()) - np.repeat(np.cumsum(counts) - counts, counts)
+        free_idx = self._flat_index(origin + direction[beam] * (k * step)[:, None])
+        hit_idx = self._flat_index(origin + direction * r[:, None])
+
+        flat = self.log_odds.reshape(-1)
+        before = flat[hit_idx]
+        # Fancy-index "+=" applies once per distinct cell: one vote per scan, hits win over misses.
+        flat[free_idx] += L_MISS
+        flat[hit_idx] = before + L_HIT
+        seen = self.observed.reshape(-1)
+        seen[free_idx] = True
+        seen[hit_idx] = True
+
+    def to_grid_map(self, occupied_logodds: float = 0.0, min_blob: int = 3) -> GridMap:
+        """Threshold into a tri-state map, dropping tiny isolated blobs (noise, passers-by)."""
+        lo = np.clip(self.log_odds, -L_CLAMP, L_CLAMP)
+        occ = (self.observed & (lo > occupied_logodds)).astype(np.uint8)
+        if min_blob > 1:
+            n, labels, stats, _ = cv2.connectedComponentsWithStats(occ, connectivity=8)
+            if n > 1:
+                small = stats[:, cv2.CC_STAT_AREA] < min_blob
+                small[0] = False
+                occ[small[labels]] = 0
+        data = np.full(lo.shape, UNKNOWN, np.int8)
+        data[self.observed] = FREE
+        data[occ.astype(bool)] = OCCUPIED
+        return GridMap(data, self.resolution, self.origin)
+
+
+class LikelihoodField:
+    """Distance to the nearest obstacle on a grid, with bilinear lookup and gradient.
+
+    The same object serves the correlative matcher (`score_grid`), the Gauss-Newton
+    refinement (`residuals`) and the particle-filter sensor model (`distance_nearest`).
+    """
+
+    def __init__(
+        self,
+        occupied: np.ndarray,
+        resolution: float,
+        origin: tuple[float, float],
+        max_dist: float = 1.0,
+    ) -> None:
+        self.resolution = resolution
+        self.origin = origin
+        self.max_dist = max_dist
+        src = np.where(occupied, 0, 1).astype(np.uint8)
+        if occupied.any():
+            d = cv2.distanceTransform(src, cv2.DIST_L2, cv2.DIST_MASK_PRECISE) * resolution
+        else:
+            d = np.full(occupied.shape, max_dist, np.float32)
+        self.dist = np.minimum(d, max_dist).astype(np.float32)
+        self._grad: tuple[np.ndarray, np.ndarray] | None = None
+        self._scores: dict[tuple[float, int], np.ndarray] = {}
+
+    @classmethod
+    def from_points(
+        cls, points: np.ndarray, resolution: float = 0.05, margin: float = 2.0, max_dist: float = 0.6
+    ) -> LikelihoodField:
+        lo, hi = points.min(0) - margin, points.max(0) + margin
+        w, h = np.ceil((hi - lo) / resolution).astype(int) + 1
+        occ = np.zeros((h, w), bool)
+        idx = np.floor((points - lo) / resolution).astype(int)
+        occ[idx[:, 1], idx[:, 0]] = True
+        return cls(occ, resolution, (float(lo[0]), float(lo[1])), max_dist)
+
+    @classmethod
+    def from_map(cls, grid: GridMap, max_dist: float = 1.0) -> LikelihoodField:
+        return cls(grid.occupied, grid.resolution, grid.origin, max_dist)
+
+    def score_grid(self, sigma: float, dilate: int = 1) -> np.ndarray:
+        """exp(-d^2 / 2 sigma^2) with a zero border; `dilate` max-pools for coarse searches."""
+        key = (sigma, dilate)
+        if key not in self._scores:
+            s = np.exp(-0.5 * (self.dist / sigma) ** 2).astype(np.float32)
+            s[self.dist >= self.max_dist] = 0.0
+            if dilate > 1:
+                s = cv2.dilate(s, np.ones((dilate, dilate), np.uint8), anchor=(0, 0))
+            s[0, :] = s[-1, :] = 0.0
+            s[:, 0] = s[:, -1] = 0.0
+            self._scores[key] = s
+        return self._scores[key]
+
+    def cells(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        """Flat indices of world coordinates, clipped to the grid."""
+        h, w = self.dist.shape
+        col = np.clip(((x - self.origin[0]) / self.resolution).astype(np.int32), 0, w - 1)
+        row = np.clip(((y - self.origin[1]) / self.resolution).astype(np.int32), 0, h - 1)
+        return row * w + col
+
+    def distance_nearest(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        """Nearest-cell distance lookup for arrays of any shape."""
+        return self.dist.ravel().take(self.cells(x, y))
+
+    def residuals(self, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Bilinearly interpolated distance (N,) and its spatial gradient (N, 2)."""
+        if self._grad is None:
+            gy, gx = np.gradient(self.dist, self.resolution)
+            self._grad = (gx.astype(np.float32).ravel(), gy.astype(np.float32).ravel())
+        h, w = self.dist.shape
+        # Cell values live at cell centres.
+        u = (points[:, 0] - self.origin[0]) / self.resolution - 0.5
+        v = (points[:, 1] - self.origin[1]) / self.resolution - 0.5
+        inside = (u >= 0) & (u < w - 1) & (v >= 0) & (v < h - 1)
+        u = np.where(inside, u, 0.0)
+        v = np.where(inside, v, 0.0)
+        c, r = u.astype(np.int64), v.astype(np.int64)
+        a, b = u - c, v - r
+        i00 = r * w + c
+        weights = ((1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b)
+        offsets = (0, 1, w, w + 1)
+
+        def interp(arr: np.ndarray) -> np.ndarray:
+            return sum(k * arr.take(i00 + o) for k, o in zip(weights, offsets, strict=True))
+
+        d = interp(self.dist.ravel())
+        grad = np.stack([interp(self._grad[0]), interp(self._grad[1])], axis=1)
+        d = np.where(inside, d, self.max_dist)
+        grad[~inside] = 0.0
+        return d, grad

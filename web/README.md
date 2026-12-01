@@ -1,7 +1,7 @@
 # OpenFleetAGV dashboard
 
 Real-time web dashboard of the fleet manager: live map (canvas), KPIs, robot
-detail with onboard camera, fleet and order tables, natural-language assistant,
+detail with onboard camera, fleet and order tables,
 event and VDA 5050 logs. Spanish by default (ES/EN toggle), dark by default.
 
 The backend contract is [`../docs/api.md`](../docs/api.md).
@@ -73,4 +73,4 @@ a robot is selected, lidar points and detections show only that robot.
   page was loaded (one sample every 2 s of simulation time, last 120).
 - In development, React's strict mode logs one "WebSocket is closed before the
   connection is established" warning at startup; it does not happen in builds.
-- The mock is only a stand-in: its motion, KPIs and assistant are not realistic.
+- The mock is only a stand-in: its motion and KPIs are not realistic.

@@ -1,6 +1,6 @@
 UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 
-.PHONY: demo install web test lint bench llm docker clean
+.PHONY: demo install web test lint bench docker clean
 
 ## One command: install everything that is missing and start the full demo
 demo: install web
@@ -24,10 +24,6 @@ lint:
 ## Reproduce every number of the README (slow; see docs/benchmarks.md)
 bench:
 	$(UV) run --group train python scripts/reproduce_all.py
-
-## Optional: download llama.cpp + a small local LLM for the chat assistant (CPU)
-llm:
-	$(UV) run python scripts/setup_llm.py
 
 docker:
 	docker compose up --build

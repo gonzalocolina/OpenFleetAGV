@@ -31,7 +31,7 @@ export function Header() {
     }
   }, [online])
 
-  // The snapshot is authoritative: the chat assistant can also switch dispatchers.
+  // The snapshot is authoritative: the dispatcher can also be switched through the REST API.
   const mode = liveMode ?? dispatcher?.mode ?? null
   const unavailable = (m: DispatcherMode) => dispatcher !== null && !dispatcher.available.includes(m)
   const dot = { online: 'bg-good', connecting: 'bg-warning', offline: 'bg-critical' }[status]

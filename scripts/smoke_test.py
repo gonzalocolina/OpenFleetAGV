@@ -1,8 +1,7 @@
 """End-to-end smoke test of a running demo (stdlib only, used by CI against the Docker image).
 
 Checks that the fleet manager is up, all robots connected over MQTT/VDA 5050,
-transport orders get assigned and robots actually move, and that the chat
-assistant answers.
+transport orders get assigned, robots actually move and the VDA 5050 log is populated.
 """
 
 from __future__ import annotations
@@ -16,12 +15,6 @@ import urllib.request
 
 def get(url: str):
     with urllib.request.urlopen(url, timeout=5) as r:
-        return json.loads(r.read())
-
-
-def post(url: str, body: dict):
-    req = urllib.request.Request(url, json.dumps(body).encode(), {"content-type": "application/json"})
-    with urllib.request.urlopen(req, timeout=150) as r:
         return json.loads(r.read())
 
 
@@ -53,9 +46,6 @@ def main() -> int:
         time.sleep(3)
     layout = get(f"{a.url}/api/layout")
     assert len(layout["stations"]) >= 20, "layout incomplete"
-    reply = post(f"{a.url}/api/chat", {"message": "¿Qué robot tiene menos batería?"})
-    print("chat:", reply.get("provider"), reply.get("reply", "")[:120])
-    checks["chat"] = bool(reply.get("reply"))
     log = get(f"{a.url}/api/vda5050/log")
     checks["vda5050"] = any("/order" in m["topic"] for m in log) or any("/state" in m["topic"] for m in log)
     print(json.dumps(checks))

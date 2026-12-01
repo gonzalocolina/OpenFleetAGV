@@ -9,7 +9,6 @@ import logging
 import threading
 import time
 from pathlib import Path
-from typing import Any
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -46,11 +45,6 @@ class FaultIn(BaseModel):
     timeToFailure: float = 240.0
 
 
-class ChatIn(BaseModel):
-    message: str
-    history: list[dict[str, Any]] | None = None
-
-
 class FleetLoop(threading.Thread):
     """Ticks the fleet manager on the simulation clock received from the twin."""
 
@@ -71,15 +65,12 @@ class FleetLoop(threading.Thread):
             time.sleep(max(0.02, 0.1 / max(self.m.sim_speed, 1.0)))
 
 
-def create_app(
-    manager: FleetManager, assistant: Any | None = None, static_dir: Path | None = None
-) -> FastAPI:
+def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI:
     lock = threading.RLock()
     service = FleetService(manager, lock)
     loop = FleetLoop(manager, lock)
     app = FastAPI(title="OpenFleetAGV fleet manager", version="0.1.0")
     app.state.service, app.state.manager, app.state.loop = service, manager, loop
-    app.state.assistant = assistant
 
     @app.on_event("startup")
     def _start() -> None:  # noqa: D401
@@ -188,15 +179,6 @@ def create_app(
         Image.open(p).save(buf, format="PNG")
         return Response(buf.getvalue(), media_type="image/png")
 
-    @app.post("/api/chat")
-    def chat(body: ChatIn) -> dict:
-        a = app.state.assistant
-        if a is None:
-            from openfleet.llm.agent import FleetAssistant
-
-            a = app.state.assistant = FleetAssistant(_ChatFleet(service))
-        return a.chat(body.message, body.history or [])
-
     @app.websocket("/ws")
     async def ws(socket: WebSocket) -> None:
         await socket.accept()
@@ -226,21 +208,6 @@ def create_app(
             return JSONResponse({"msg": "dashboard not built: run `npm ci && npm run build` in web/"})
 
     return app
-
-
-class _ChatFleet:
-    """Adapter marking orders created from chat with origin='chat'."""
-
-    def __init__(self, service: FleetService) -> None:
-        self._s = service
-
-    def __getattr__(self, name: str):
-        return getattr(self._s, name)
-
-    def create_transport_order(
-        self, source: str, destination: str, priority: str = "normal", robot_id: str | None = None
-    ) -> dict:
-        return self._s.create_transport_order(source, destination, priority, robot_id, origin="chat")
 
 
 _PLACEHOLDER: bytes | None = None

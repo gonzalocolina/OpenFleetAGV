@@ -1,7 +1,5 @@
 // Thin REST client for the endpoints in docs/api.md.
 import type {
-  ChatReply,
-  ChatTurn,
   DispatcherMode,
   Layout,
   Priority,
@@ -52,9 +50,6 @@ export const api = {
   dispatcher: () => request<{ mode: DispatcherMode; available: string[] }>('GET', '/api/dispatcher'),
   setDispatcher: (mode: DispatcherMode) =>
     request<{ ok: boolean; mode: DispatcherMode }>('PUT', '/api/dispatcher', { mode }),
-  // A local language model can take a while on CPU.
-  chat: (message: string, history: ChatTurn[]) =>
-    request<ChatReply>('POST', '/api/chat', { message, history }, 180_000),
   vdaLog: () => request<VdaMessage[]>('GET', '/api/vda5050/log'),
   setSpeed: (factor: number) => request<{ ok: boolean; factor: number }>('POST', '/api/sim/speed', { factor }),
 }

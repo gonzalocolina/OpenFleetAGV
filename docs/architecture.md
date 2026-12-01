@@ -27,25 +27,23 @@ flowchart LR
     T["Traffic control<br/>node reservation = VDA base/horizon"]
     H["Predictive maintenance & battery<br/>(LightGBM)"]
     API["REST + WebSocket API"]
-    LLM["NL assistant<br/>LLM tool calling (llama.cpp / any OpenAI-compatible)"]
   end
   UI["Web dashboard<br/>React + canvas"]
   VC <-- "order · instantActions · state<br/>visualization · connection · factsheet" --> B
   P -- "wms/requests · wms/stations" --> B
   B <--> FM
   UI <--> API
-  LLM --> O
 ```
 
 ## Processes and topics
 
-`openfleet demo` starts three processes (plus an optional `llama-server`):
+`openfleet demo` starts three processes:
 
 | Process | Responsibility |
 | --- | --- |
 | `openfleet broker` | MQTT 3.1.1 broker (amqtt, pure Python). Any broker works (mosquitto, EMQX…). |
 | `openfleet sim` | World physics + the onboard software of every robot + plant emulation + digital-twin publisher. Each robot opens **its own MQTT connection** with a VDA 5050 last-will `connection` message. |
-| `openfleet fleet` | Fleet manager, REST/WebSocket API, dashboard static files, NL assistant. |
+| `openfleet fleet` | Fleet manager, REST/WebSocket API, dashboard static files. |
 
 | Topic | Direction | Content |
 | --- | --- | --- |
@@ -92,7 +90,7 @@ drivers would plug in.
 
 `src/openfleet/fleet/manager.py`:
 
-* **Transport orders** from the plant (WMS requests), the REST API or the NL assistant,
+* **Transport orders** from the plant (WMS requests) or the REST API / dashboard,
   validated against station occupancy.
 * **Dispatching** through the `Dispatcher` protocol (`dispatch/interface.py`): the same object
   runs in the fast abstract simulator used for RL training and in the real fleet manager.

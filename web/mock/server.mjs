@@ -181,7 +181,7 @@ function addLoad(kind, sid) {
   return load
 }
 
-function createOrder(source, destination, priority = 'normal', origin = 'generator', robot = null) {
+function createOrder(source, destination, priority = 'normal', origin = 'wms', robot = null) {
   const src = station(source)
   const order = {
     id: `ORD-${String(++sim.orderSeq).padStart(4, '0')}`,
@@ -621,66 +621,6 @@ function carriedPosition(load) {
   return { x: round(r.x + d * Math.cos(r.theta)), y: round(r.y + d * Math.sin(r.theta)), theta: round(r.theta) }
 }
 
-// ------------------------------------------------------------------------ chat
-function resolveStation(word, n) {
-  const kind = /muelle|dock/.test(word)
-    ? 'DOCK'
-    : /super/.test(word)
-      ? 'SUP'
-      : /l[ií]nea|line/.test(word)
-        ? 'LINE'
-        : /almac|stor/.test(word)
-          ? 'STORE'
-          : 'KIT'
-  const sid = `${kind}_${n}`
-  return layout.stations[sid] ? sid : null
-}
-
-function chat(message) {
-  const text = message.toLowerCase()
-  const calls = []
-  const tool = (name, args, result) => {
-    calls.push({ name, arguments: args, result })
-    return result
-  }
-  const reply = (r) => ({ reply: r, toolCalls: calls, provider: 'rules' })
-  const robot = fleet.find((r) => text.includes(r.id.toLowerCase()))
-  const places = [...text.matchAll(/(muelle|dock|supermercado|supermarket|l[ií]nea|line|almac[eé]n|storage|kitting)\s*(\d)/g)]
-    .map((m) => resolveStation(m[1], m[2]))
-    .filter(Boolean)
-
-  if (places.length >= 2 && places[0] !== places[1]) {
-    const order = publicOrder(createOrder(places[0], places[1], /urgent/.test(text) ? 'urgent' : 'normal', 'chat'))
-    tool('create_transport_order', { source: places[0], destination: places[1], priority: order.priority }, { ok: true, order })
-    return reply(`He creado la orden ${order.id}: ${station(places[0]).label_es} → ${station(places[1]).label_es}.`)
-  }
-  if (/bater|battery/.test(text) && !robot) {
-    const list = fleet.map((r) => ({ id: r.id, state: r.state, soc: round(r.soc, 2) }))
-    tool('list_robots', {}, { ok: true, robots: list })
-    const low = [...list].sort((a, b) => a.soc - b.soc)[0]
-    return reply(`El robot con menos batería es ${low.id}, al ${Math.round(low.soc * 100)} %.`)
-  }
-  if (robot && /carga|charge/.test(text)) {
-    const ok = sendToCharge(robot)
-    tool('send_to_charge', { robot_id: robot.id }, ok ? { ok } : { ok, error: 'no free charger' })
-    return reply(ok ? `${robot.id} va a cargar.` : 'No hay cargadores libres ahora mismo.')
-  }
-  if (robot && /paus|det[eé]n|para\b/.test(text)) {
-    robot.paused = true
-    tool('pause_robot', { robot_id: robot.id }, { ok: true })
-    return reply(`${robot.id} queda en pausa.`)
-  }
-  if (robot && /reanud|resume|contin/.test(text)) {
-    robot.paused = false
-    tool('resume_robot', { robot_id: robot.id }, { ok: true })
-    return reply(`${robot.id} reanuda su misión.`)
-  }
-  const k = tool('get_fleet_kpis', {}, { ok: true, kpis: kpis() }).kpis
-  return reply(
-    `Producción: ${k.throughputPerHour} órdenes/h, ${k.completed} completadas y ${k.pending} pendientes. (Asistente simulado.)`,
-  )
-}
-
 // ------------------------------------------------------------------------- PNG
 function mapPng(resolution = 0.1) {
   const w = Math.round(layout.width / resolution)
@@ -825,12 +765,6 @@ async function api(req, res, path) {
       sim.dispatcher = mode
       event('info', null, `Despachador cambiado a ${mode}`)
       return send(res, 200, { ok: true, mode })
-    }
-    case 'POST chat': {
-      const { message } = await readBody(req)
-      if (typeof message !== 'string' || !message.trim()) throw new HttpError(400, 'message required')
-      await new Promise((resolve) => setTimeout(resolve, 400))
-      return send(res, 200, chat(message))
     }
     case 'GET map.png':
       return send(res, 200, mapPng(), 'image/png')

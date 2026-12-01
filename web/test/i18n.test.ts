@@ -22,7 +22,7 @@ describe('i18n dictionary', () => {
       ...['IDLE', 'MOVING', 'DOCKING', 'CHARGING', 'PAUSED', 'WAITING', 'ERROR', 'MAINTENANCE'].map((s) => `state.${s}`),
       ...['pending', 'assigned', 'active', 'done', 'failed', 'cancelled'].map((s) => `status.${s}`),
       ...['normal', 'high', 'urgent'].map((s) => `priority.${s}`),
-      ...['generator', 'api', 'chat'].map((s) => `origin.${s}`),
+      ...['wms', 'api'].map((s) => `origin.${s}`),
       ...['person', 'pallet', 'cart', 'forklift'].map((s) => `cls.${s}`),
     ]
     for (const key of expected) expect(keys).toContain(key)

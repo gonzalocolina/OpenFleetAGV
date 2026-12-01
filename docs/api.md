@@ -25,7 +25,6 @@ theta counter-clockwise radians). Times are seconds of simulation clock unless s
 | GET | `/api/kpis` | – | `Kpis` |
 | GET | `/api/dispatcher` | – | `{mode: "baseline"\|"ai", available: string[]}` |
 | PUT | `/api/dispatcher` | `{mode}` | `{ok, mode}` |
-| POST | `/api/chat` | `{message, history?: ChatTurn[]}` | `ChatReply` |
 | GET | `/api/map.png` | – | PNG of the SLAM occupancy map shared by the fleet |
 | GET | `/api/vda5050/log` | – | last 200 VDA 5050 MQTT messages `{t, topic, direction, payload}` |
 | POST | `/api/sim/speed` | `{factor}` | `{ok, factor}` (simulation real-time factor 0.5–10) |
@@ -79,7 +78,7 @@ The server pushes one JSON message ~5 times per second:
 {"id": "ORD-0012", "source": "DOCK_2", "destination": "LINE_3", "kind": "pallet",
  "priority": "normal", "status": "pending"|"assigned"|"active"|"done"|"failed"|"cancelled",
  "robot": "AMR-01"|null, "createdAt": 10.0, "startedAt": 12.0|null, "finishedAt": null,
- "origin": "generator"|"api"|"chat", "vdaOrderId": "..."|null}
+ "origin": "wms"|"api", "vdaOrderId": "..."|null}
 ```
 
 ### `Kpis`
@@ -88,14 +87,6 @@ The server pushes one JSON message ~5 times per second:
 {"throughputPerHour": 42.0, "completed": 17, "pending": 3, "meanLeadTime": 180.2,
  "p95LeadTime": 260.0, "utilization": 0.71, "emptyTravelRatio": 0.38, "protectiveStops": 2,
  "collisions": 0, "meanLocalizationError": 0.04, "dispatcher": "ai"}
-```
-
-### `ChatReply`
-
-```jsonc
-{"reply": "He creado la orden ORD-0013: palet de Muelle 2 a Línea 3.",
- "toolCalls": [{"name": "create_transport_order", "arguments": {...}, "result": {...}}],
- "provider": "llama.cpp:qwen3.5-2b" | "openai:<model>" | "anthropic:<model>" | "rules"}
 ```
 
 ### `Layout`

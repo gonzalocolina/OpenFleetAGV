@@ -1,5 +1,5 @@
 """Thread-safe facade over the FleetManager implementing the FleetAPI tool surface
-(used by the REST API and by the natural-language assistant)."""
+(used by the REST API)."""
 
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ class FleetService:
             self.m.set_dispatcher(mode)
             return {"ok": True, "mode": mode}
 
-    # -------------------------------------------------------------- extras (not LLM tools)
+    # -------------------------------------------------------------- simulation extras
     def inject_fault(
         self, robot_id: str, component: str = "drive_motor", time_to_failure: float = 300.0
     ) -> dict:

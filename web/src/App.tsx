@@ -1,7 +1,6 @@
 import { ChevronDown, ChevronUp, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
-import { ChatPanel } from './components/ChatPanel'
 import { FleetTable } from './components/FleetTable'
 import { Header } from './components/Header'
 import { KpiBar } from './components/KpiBar'
@@ -17,7 +16,6 @@ import type { Layout } from './types'
 import { useDashboard } from './useStore'
 import { connectSnapshots, defaultSocketUrl } from './ws'
 
-type SideTab = 'robot' | 'chat'
 type DockTab = 'fleet' | 'orders' | 'events' | 'vda'
 
 function useConnection() {
@@ -63,7 +61,6 @@ export function App() {
   const layout = useLayout()
   const status = useDashboard((s) => s.status)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [sideTab, setSideTab] = useState<SideTab>('robot')
   const [dockTab, setDockTab] = useState<DockTab>('fleet')
   const [dockOpen, setDockOpen] = useState(() => load('dockOpen', true))
 
@@ -71,7 +68,6 @@ export function App() {
 
   const select = useCallback((id: string | null) => {
     setSelectedId(id)
-    if (id) setSideTab('robot')
   }, [])
 
   return (
@@ -128,20 +124,11 @@ export function App() {
           </div>
         </div>
         <aside className="panel flex w-[340px] shrink-0 flex-col 2xl:w-[400px]">
-          <Tabs<SideTab>
-            value={sideTab}
-            onChange={setSideTab}
-            tabs={[
-              { id: 'robot', label: selectedId ? `${t('side.robot')} · ${selectedId}` : t('side.robot') },
-              { id: 'chat', label: t('side.chat') },
-            ]}
-          />
+          <div className="border-b border-line px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted">
+            {selectedId ? `${t('side.robot')} · ${selectedId}` : t('side.robot')}
+          </div>
           <div className="min-h-0 flex-1">
-            {sideTab === 'robot' && <RobotPanel key={selectedId} robotId={selectedId} layout={layout} />}
-            {/* Kept mounted so the conversation and in-flight requests survive tab changes. */}
-            <div className={sideTab === 'chat' ? 'h-full' : 'hidden'}>
-              <ChatPanel />
-            </div>
+            <RobotPanel key={selectedId} robotId={selectedId} layout={layout} />
           </div>
         </aside>
       </main>

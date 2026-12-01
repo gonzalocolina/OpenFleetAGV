@@ -12,7 +12,7 @@ export type RobotState =
   | 'MAINTENANCE'
 export type Priority = 'normal' | 'high' | 'urgent'
 export type OrderStatus = 'pending' | 'assigned' | 'active' | 'done' | 'failed' | 'cancelled'
-export type OrderOrigin = 'generator' | 'api' | 'chat'
+export type OrderOrigin = 'wms' | 'api'
 export type DispatcherMode = 'baseline' | 'ai'
 export type SafetyField = 'clear' | 'warning' | 'protective'
 export type DetectionClass = 'person' | 'pallet' | 'cart' | 'forklift'
@@ -159,23 +159,6 @@ export interface Layout {
   zones: Zone[]
   pedNodes: Record<string, Point>
   pedEdges: [string, string][]
-}
-
-export interface ChatTurn {
-  role: 'user' | 'assistant'
-  content: string
-}
-
-export interface ToolCall {
-  name: string
-  arguments: unknown
-  result: unknown
-}
-
-export interface ChatReply {
-  reply: string
-  toolCalls: ToolCall[]
-  provider: string
 }
 
 export interface VdaMessage {

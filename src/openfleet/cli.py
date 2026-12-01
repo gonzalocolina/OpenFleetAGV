@@ -1,6 +1,6 @@
 """`openfleet` command line.
 
-openfleet demo        # everything: MQTT broker + simulator + fleet manager + dashboard (+ local LLM if installed)
+openfleet demo        # everything: MQTT broker + simulator + fleet manager + dashboard
 openfleet broker      # MQTT broker only (amqtt)
 openfleet sim         # simulator + robots (connects to a broker)
 openfleet fleet       # fleet manager + REST/WebSocket API + dashboard
@@ -118,20 +118,6 @@ def cmd_demo(a: argparse.Namespace) -> None:
 
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
-    if a.llm != "off":
-        try:
-            from openfleet.llm.local_server import start_local_server
-
-            srv = start_local_server(wait=False)
-            if srv is not None:
-                procs.append(srv)
-                env.setdefault("OPENFLEET_LLM_BASE_URL", "http://127.0.0.1:8081/v1")
-                log.info("local LLM server starting (llama.cpp)")
-        except Exception as exc:
-            log.info(
-                "local LLM not available (%s): chat uses the offline rule parser. Run `python scripts/setup_llm.py`.",
-                exc,
-            )
     procs.append(subprocess.Popen([*py, *common, "broker"], env=env))
     core = [procs[-1]]
     if not _wait_port(a.mqtt_port):
@@ -192,7 +178,6 @@ def main(argv: list[str] | None = None) -> None:
     d.add_argument("--speed", type=float, default=1.0)
     d.add_argument("--seed", type=int, default=7)
     d.add_argument("--dispatcher", default="ai", choices=["ai", "baseline"])
-    d.add_argument("--llm", default="auto", choices=["auto", "off"])
     d.add_argument("--no-vision", action="store_true")
     d.add_argument("--no-browser", action="store_true")
     a = ap.parse_args(argv)

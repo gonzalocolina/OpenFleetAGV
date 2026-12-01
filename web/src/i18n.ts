@@ -54,7 +54,6 @@ export const es = {
   'map.legend.forklift': 'Carretilla manual',
 
   'side.robot': 'Robot',
-  'side.chat': 'Asistente',
 
   'robot.none': 'Selecciona un robot en el mapa o en la tabla de flota.',
   'robot.kind.pallet': 'AMR de palets',
@@ -167,10 +166,9 @@ export const es = {
   'status.failed': 'Fallida',
   'status.cancelled': 'Cancelada',
 
-  'origin.generator': 'Generador',
+  'origin.wms': 'WMS (planta)',
   'origin.api': 'Operario',
-  'origin.chat': 'Asistente',
-
+  
   'stationKind.dock': 'Muelles',
   'stationKind.line': 'Líneas',
   'stationKind.store': 'Almacén',
@@ -190,20 +188,6 @@ export const es = {
   'vda.pause': 'Congelar',
   'vda.resume': 'Reanudar',
 
-  'chat.title': 'Asistente de flota',
-  'chat.intro': 'Da órdenes o pregunta sobre la flota en lenguaje natural.',
-  'chat.placeholder': 'Escribe una orden o pregunta…',
-  'chat.send': 'Enviar',
-  'chat.thinking': 'Pensando…',
-  'chat.clear': 'Borrar conversación',
-  'chat.examples': 'Ejemplos',
-  'chat.provider': 'Proveedor: {provider}',
-  'chat.arguments': 'Argumentos',
-  'chat.result': 'Resultado',
-  'chat.example.1': 'Lleva el palet del muelle 2 a la línea 3',
-  'chat.example.2': '¿Qué robot tiene menos batería?',
-  'chat.example.3': 'Manda el AMR-03 a cargar',
-  'chat.example.4': '¿Cómo va la producción de la última hora?',
 
   'toast.paused': '{id}: pausa solicitada',
   'toast.resumed': '{id}: reanudación solicitada',
@@ -268,7 +252,6 @@ export const en: Dictionary = {
   'map.legend.forklift': 'Manual forklift',
 
   'side.robot': 'Robot',
-  'side.chat': 'Assistant',
 
   'robot.none': 'Select a robot on the map or in the fleet table.',
   'robot.kind.pallet': 'Pallet AMR',
@@ -381,10 +364,9 @@ export const en: Dictionary = {
   'status.failed': 'Failed',
   'status.cancelled': 'Cancelled',
 
-  'origin.generator': 'Generator',
+  'origin.wms': 'WMS (plant)',
   'origin.api': 'Operator',
-  'origin.chat': 'Assistant',
-
+  
   'stationKind.dock': 'Docks',
   'stationKind.line': 'Lines',
   'stationKind.store': 'Storage',
@@ -404,20 +386,6 @@ export const en: Dictionary = {
   'vda.pause': 'Freeze',
   'vda.resume': 'Resume',
 
-  'chat.title': 'Fleet assistant',
-  'chat.intro': 'Give orders or ask about the fleet in natural language.',
-  'chat.placeholder': 'Type an order or question…',
-  'chat.send': 'Send',
-  'chat.thinking': 'Thinking…',
-  'chat.clear': 'Clear conversation',
-  'chat.examples': 'Examples',
-  'chat.provider': 'Provider: {provider}',
-  'chat.arguments': 'Arguments',
-  'chat.result': 'Result',
-  'chat.example.1': 'Take the pallet from dock 2 to line 3',
-  'chat.example.2': 'Which robot has the lowest battery?',
-  'chat.example.3': 'Send AMR-03 to charge',
-  'chat.example.4': 'How is throughput over the last hour?',
 
   'toast.paused': '{id}: pause requested',
   'toast.resumed': '{id}: resume requested',

@@ -11,7 +11,8 @@ Hall 50 m x 30 m:
   * south band   docks DOCK_1..4 with inbound pallets
   * centre-west  4 rows of 6 m high racking with a cross aisle
   * east         production lines LINE_1..3 (conveyors with operators)
-  * north        chargers CHG_1..3, floor storage STORE_1..4, kitting stations KIT_1..2
+  * north        chargers CHG_1..3, parking PARK_1..3, floor storage STORE_1..4, kitting KIT_1..2
+  * line-side    cart supermarkets SUP_1..2 between the rack block and the lines
 """
 
 from __future__ import annotations
@@ -61,7 +62,7 @@ class Station:
     """
 
     id: str
-    kind: str  # dock | line | store | charger | kit
+    kind: str  # dock | line | store | charger | kit | lineside | park
     node: str
     label_es: str
     label_en: str
@@ -295,6 +296,12 @@ def default_layout() -> Layout:
         nodes[f"NC{i + 1}"] = (x, lane_y["N"])
     for i, y in enumerate(line_y):
         nodes[f"L{i + 1}"] = (lane_x["L"], y)
+    park_x = [13.0, 16.8, 39.5]
+    for i, x in enumerate(park_x):
+        nodes[f"NP{i + 1}"] = (x, lane_y["N"])
+    sup_y = [11.0, 19.5]
+    for i, y in enumerate(sup_y):
+        nodes[f"LS{i + 1}"] = (lane_x["L"], y)
     nodes["NK"] = (kit_x[0], lane_y["N"])
     nodes["NK2"] = (kit_x[1], lane_y["N"])
 
@@ -309,7 +316,10 @@ def default_layout() -> Layout:
         chain([f"{a}W", f"{a}C", f"{a}E"])
     for kx in ("W", "C", "E"):
         chain([f"S{kx}", f"A1{kx}", f"A2{kx}", f"A3{kx}", f"N{kx}"])
-    chain(["SL", "L1", "L2", "L3", "NL"])
+    chain(
+        sorted([n for n in nodes if n.startswith(("L", "SL", "NL")) and n != "NL"], key=lambda n: nodes[n][1])
+        + ["NL"]
+    )
     # Station nodes (pre-dock poses)
     stations: dict[str, Station] = {}
     for i, x in enumerate(dock_x):
@@ -388,6 +398,36 @@ def default_layout() -> Layout:
             ),
             "cart",
             (x, 28.2, math.pi / 2),
+        )
+
+    for i, x in enumerate(park_x):
+        sid = f"PARK_{i + 1}"
+        nodes[sid] = (x, 27.2)
+        edges.append((f"NP{i + 1}", sid))
+        stations[sid] = Station(
+            sid,
+            "park",
+            sid,
+            f"Parking {i + 1}",
+            f"Parking {i + 1}",
+            _aliases(["parking", "aparcamiento", "zona de espera", "park"], i + 1),
+            "none",
+            None,
+        )
+    for i, y in enumerate(sup_y):
+        sid = f"SUP_{i + 1}"
+        stations[sid] = Station(
+            sid,
+            "lineside",
+            f"LS{i + 1}",
+            f"Supermercado {i + 1}",
+            f"Line-side supermarket {i + 1}",
+            _aliases(
+                ["supermercado", "supermarket", "lineside", "line side", "bordo de linea", "borde de línea"],
+                i + 1,
+            ),
+            "cart",
+            (35.0, y, math.pi),
         )
 
     zones = [

@@ -291,7 +291,7 @@ def default_layout() -> Layout:
     # Kitting stations (benches) in the north-east corner
     kit_x = [43.0, 47.0]
     for i, x in enumerate(kit_x):
-        boxes.append(Box(f"kitting_{i + 1}", "kitting", x, 29.2, 2.4, 0.9, 0, 1.0))
+        boxes.append(Box(f"kitting_{i + 1}", "kitting", x, 29.35, 2.4, 0.9, 0, 1.0))
 
     # ---------------------------------------------------------------- lanes
     nodes: dict[str, tuple[float, float]] = {}
@@ -418,7 +418,7 @@ def default_layout() -> Layout:
                 ["kitting", "puesto de kitting", "puesto", "workstation", "estacion", "estación"], i + 1
             ),
             "cart",
-            (x, 28.2, math.pi / 2),
+            (x, 28.0, math.pi / 2),
         )
 
     for i, x in enumerate(park_x):

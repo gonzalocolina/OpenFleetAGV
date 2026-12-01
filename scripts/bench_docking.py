@@ -83,7 +83,11 @@ def trial(layout, perception, kind: str, station: str, seed: int, use_vision: bo
             break
     picks = [e for e in world.events if e.kind in ("pick", "pick_failed", "fork_impact")]
     ok = r.load_id == load.id and not any(e.kind == "fork_impact" for e in world.events)
-    rel = load.pose.relative_to(r.pose) if ok else None
+    lat_mm = yaw_deg = None
+    for e in world.events:
+        if e.kind == "pick":  # "lateral 17 mm, yaw 2.9 deg" measured by the physics at lift time
+            parts = e.detail.replace(",", "").split()
+            lat_mm, yaw_deg = float(parts[1]), float(parts[4])
     log = agent.dock_log[-1] if agent.dock_log else {}
     return {
         "station": station,
@@ -93,12 +97,8 @@ def trial(layout, perception, kind: str, station: str, seed: int, use_vision: bo
         "success": bool(ok),
         "visionUsed": bool(log.get("vision", False)),
         "measurements": log.get("n", 0),
-        "lateral_mm": round(abs(rel.y) * 1000, 1) if rel else None,
-        "yaw_deg": round(
-            math.degrees(abs(math.remainder(rel.theta, math.pi if kind == "pallet" else 2 * math.pi))), 2
-        )
-        if rel
-        else None,
+        "lateral_mm": lat_mm if ok else None,
+        "yaw_deg": yaw_deg if ok else None,
         "duration_s": round(world.t, 1),
         "wall_s": round(time.perf_counter() - t0, 2),
         "events": [f"{e.kind}: {e.detail}" for e in picks][-2:],

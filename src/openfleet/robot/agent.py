@@ -556,7 +556,7 @@ class RobotAgent:
         if cam is None or self.perception is None:
             return
         try:
-            img, _gt = cam.capture()
+            img, _gt = cam.capture(ground_truth=False)
             dets = self.perception.detect(img)
             self.last_image = (img, dets)
             cands = [d for d in dets if d.cls == task.load_kind]
@@ -582,7 +582,7 @@ class RobotAgent:
             return
         self._t_cam = t
         try:
-            img, _gt = cam.capture()
+            img, _gt = cam.capture(ground_truth=False)
             dets = self.perception.detect(img)
             self.last_image = (img, dets)
             out = []

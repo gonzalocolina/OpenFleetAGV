@@ -41,6 +41,8 @@ class DockingTask:
     start_odom: Pose2D | None = None
     t_phase: float = 0.0
     measurements: list[Pose2D] = field(default_factory=list)
+    weights: list[tuple[float, float]] = field(default_factory=list)
+    nominal_odom: Pose2D | None = None
     vision_used: bool = False
     result: DockingResult | None = None
     lift_done: bool = False
@@ -57,42 +59,61 @@ class DockingController:
         self.spec = spec
 
     # --------------------------------------------------------------- helpers
-    def final_pose_from_load(self, load_pose_robot: Pose2D, odom: Pose2D) -> Pose2D:
-        """Load pose measured in robot frame → robot target pose in odom frame."""
-        load_odom = odom.compose(load_pose_robot)
-        th = load_odom.theta
-        # pallets and carts can be entered from either end: pick the direction closest to our heading
-        if abs(wrap_angle(th - odom.theta)) > math.pi / 2:
-            th = wrap_angle(th + math.pi)
-        return Pose2D(
-            load_odom.x - self.spec.load_offset * math.cos(th),
-            load_odom.y - self.spec.load_offset * math.sin(th),
-            th,
-        )
+    NOMINAL_YAW_SIGMA = math.radians(3.0)  # manual placement error of loads at stations
 
-    @staticmethod
-    def _fuse(poses: list[Pose2D]) -> Pose2D:
-        arr = np.array([p.as_tuple() for p in poses])
-        th = math.atan2(np.median(np.sin(arr[:, 2])), np.median(np.cos(arr[:, 2])))
-        return Pose2D(float(np.median(arr[:, 0])), float(np.median(arr[:, 1])), th)
+    def final_pose_from_face(self, face: Pose2D, load_len: float) -> Pose2D:
+        """Robot target from the entry-face centre (theta = insertion direction)."""
+        d = load_len / 2 - self.spec.load_offset
+        return Pose2D(face.x + d * math.cos(face.theta), face.y + d * math.sin(face.theta), face.theta)
 
-    # --------------------------------------------------------------- control
     def start(self, task: DockingTask, odom: Pose2D, t: float) -> None:
         task.start_odom = odom
         # nominal target expressed in odometry frame through the current localisation estimate
         rel = task.nominal_target.relative_to(task.pre_pose_map)
         task.target_odom = odom.compose(rel)
+        task.nominal_odom = task.target_odom
         task.t_phase = t
         task.phase = "PERCEIVE" if (task.use_vision and task.kind == "pick") else "APPROACH"
 
     def add_measurement(self, task: DockingTask, load_pose_robot: Pose2D, odom: Pose2D) -> None:
-        cand = self.final_pose_from_load(load_pose_robot, odom)
-        # gate: reject measurements far from the nominal expectation (wrong object)
-        if task.target_odom is not None and cand.distance_to(task.target_odom) > 0.8:
-            return
-        task.measurements.append(cand)
-        task.measurements = task.measurements[-5:]
-        task.target_odom = self._fuse(task.measurements)
+        """Fuse a camera measurement of the load (centre pose in the robot frame).
+
+        The entry-face centre is what the camera measures best (sub-centimetre at 1-2 m), the
+        yaw much less so; the yaw is therefore an inverse-variance blend of all measurements
+        and the nominal station heading, and nearer measurements weigh more.
+        """
+        load_len = 1.2 if task.load_kind == "pallet" else 1.0
+        load = odom.compose(load_pose_robot)
+        th = load.theta
+        if abs(wrap_angle(th - odom.theta)) > math.pi / 2:
+            th = wrap_angle(th + math.pi)  # loads can be entered from either end
+        face = Pose2D(load.x - load_len / 2 * math.cos(th), load.y - load_len / 2 * math.sin(th), th)
+        if (
+            task.nominal_odom is not None
+            and self.final_pose_from_face(face, load_len).distance_to(task.nominal_odom) > 0.8
+        ):
+            return  # implausible: probably another object
+        rng = max(math.hypot(load_pose_robot.x, load_pose_robot.y) - load_len / 2, 0.3)
+        sigma_xy = 0.004 + 0.01 * rng**2
+        sigma_yaw = math.radians(1.0 + 1.2 * rng)
+        task.measurements.append(face)
+        task.weights.append((1 / sigma_xy**2, 1 / sigma_yaw**2))
+        task.measurements, task.weights = task.measurements[-6:], task.weights[-6:]
+        wx = np.array([w[0] for w in task.weights])
+        wy = np.array([w[1] for w in task.weights])
+        xs = np.array([m.x for m in task.measurements])
+        ys = np.array([m.y for m in task.measurements])
+        ths = np.array([m.theta for m in task.measurements])
+        fx, fy = float(np.average(xs, weights=wx)), float(np.average(ys, weights=wx))
+        sin_sum, cos_sum = float(np.sum(wy * np.sin(ths))), float(np.sum(wy * np.cos(ths)))
+        if task.nominal_odom is not None:
+            nth = task.nominal_odom.theta
+            if abs(wrap_angle(nth - odom.theta)) > math.pi / 2:
+                nth = wrap_angle(nth + math.pi)
+            wn = 1 / self.NOMINAL_YAW_SIGMA**2
+            sin_sum += wn * math.sin(nth)
+            cos_sum += wn * math.cos(nth)
+        task.target_odom = self.final_pose_from_face(Pose2D(fx, fy, math.atan2(sin_sum, cos_sum)), load_len)
         task.vision_used = True
 
     def wants_camera(self, task: DockingTask, odom: Pose2D) -> bool:

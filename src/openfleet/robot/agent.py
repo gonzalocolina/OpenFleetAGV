@@ -82,12 +82,14 @@ class RobotAgent:
         seed: int = 0,
         use_vision: bool = True,
         publish_camera: bool = True,
+        use_lidar_docking: bool = True,
     ) -> None:
         self.serial, self.hw, self.bus, self.layout = serial, hw, bus, layout
         self.spec = hw.spec
         self.header = vda.HeaderFactory(serial)
         self.perception = perception
         self.use_vision = use_vision
+        self.use_lidar_docking = use_lidar_docking
         self.publish_camera = publish_camera
         x, y = layout.graph.nodes[initial_node]
         self.pose = Pose2D(x, y, hw.odom().theta)
@@ -430,6 +432,7 @@ class RobotAgent:
             target,
             self.pose,
             use_vision=self.use_vision and self.perception is not None,
+            use_lidar=self.use_lidar_docking,
         )
         self.docker.start(task, odom, self.t)
         self.docking, self.docking_action = task, st

@@ -36,6 +36,7 @@ class DockingTask:
     nominal_target: Pose2D  # map frame: pose the robot origin must reach (final)
     pre_pose_map: Pose2D  # map pose at the start (localisation estimate)
     use_vision: bool = True
+    use_lidar: bool = True
     phase: str = "PERCEIVE"
     target_odom: Pose2D | None = None
     start_odom: Pose2D | None = None
@@ -219,7 +220,7 @@ class DockingController:
                 if task.phase == "PERCEIVE":
                     task.phase, task.sub = "TO_PRE", "TURN1"
                 else:
-                    if task.scan is not None:
+                    if task.use_lidar and task.scan is not None:
                         self.refine_with_lidar(task, task.scan, odom)
                     pre = self.pre_insertion(task)
                     off = pre.relative_to(odom)
@@ -235,8 +236,9 @@ class DockingController:
         if task.phase == "TO_PRE":
             v, w, done = self._goto(task, odom, self.pre_insertion(task))
             if done:
-                if task.use_vision and task.kind == "pick":
-                    task.phase, task.n_expected = "PERCEIVE2", len(task.measurements) + 4
+                if task.kind == "pick" and (task.use_vision or task.use_lidar):
+                    task.phase = "PERCEIVE2"
+                    task.n_expected = len(task.measurements) + (4 if task.use_vision else 0)
                 else:
                     task.phase = "INSERT"
                 task.t_phase = t

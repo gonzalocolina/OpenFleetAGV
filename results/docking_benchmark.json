@@ -1,0 +1,1977 @@
+{
+  "trials_per_condition": 20,
+  "placement_noise": {
+    "xy_sigma_m": 0.06,
+    "yaw_sigma_deg": 3.0
+  },
+  "summary": {
+    "pallet/blind": {
+      "trials": 20,
+      "success_rate": 0.1,
+      "lateral_error_mm_median": 11.5,
+      "lateral_error_mm_p95": 15.5,
+      "yaw_error_deg_median": 1.6,
+      "mean_duration_s": 21.2
+    },
+    "pallet/lidar": {
+      "trials": 20,
+      "success_rate": 0.85,
+      "lateral_error_mm_median": 3.0,
+      "lateral_error_mm_p95": 14.0,
+      "yaw_error_deg_median": 0.3,
+      "mean_duration_s": 31.9
+    },
+    "pallet/camera": {
+      "trials": 20,
+      "success_rate": 0.75,
+      "lateral_error_mm_median": 15.0,
+      "lateral_error_mm_p95": 25.3,
+      "yaw_error_deg_median": 1.5,
+      "mean_duration_s": 36.3
+    },
+    "pallet/camera+lidar": {
+      "trials": 20,
+      "success_rate": 1.0,
+      "lateral_error_mm_median": 5.0,
+      "lateral_error_mm_p95": 11.5,
+      "yaw_error_deg_median": 0.3,
+      "mean_duration_s": 41.2
+    },
+    "cart/blind": {
+      "trials": 20,
+      "success_rate": 0.45,
+      "lateral_error_mm_median": 28.0,
+      "lateral_error_mm_p95": 45.4,
+      "yaw_error_deg_median": 1.9,
+      "mean_duration_s": 26.8
+    },
+    "cart/camera": {
+      "trials": 20,
+      "success_rate": 0.95,
+      "lateral_error_mm_median": 2.0,
+      "lateral_error_mm_p95": 11.1,
+      "yaw_error_deg_median": 0.3,
+      "mean_duration_s": 45.0
+    }
+  },
+  "rows": [
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1000,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 15.4,
+      "wall_s": 0.26,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1000,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 15.4,
+      "wall_s": 0.23,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1000,
+      "success": false,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 27.7,
+      "wall_s": 1.06,
+      "events": [
+        "pick_failed: misaligned: depth 0.024 m, lateral 0.025 m, yaw 3.0 deg"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1000,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 3.0,
+      "yaw_deg": 0.3,
+      "duration_s": 42.9,
+      "wall_s": 1.12,
+      "events": [
+        "pick: lateral 3 mm, yaw 0.3 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1001,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 15.8,
+      "wall_s": 0.22,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1001,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.7,
+      "duration_s": 40.4,
+      "wall_s": 0.58,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.7 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1001,
+      "success": false,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 43.2,
+      "wall_s": 1.07,
+      "events": [
+        "pick_failed: misaligned: depth 0.011 m, lateral 0.023 m, yaw 3.4 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1001,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.3,
+      "duration_s": 30.9,
+      "wall_s": 0.62,
+      "events": [
+        "pick: lateral 2 mm, yaw 0.3 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1002,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 17.1,
+      "wall_s": 0.14,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1002,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.4,
+      "duration_s": 29.4,
+      "wall_s": 0.24,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.4 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1002,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 11.0,
+      "yaw_deg": 0.3,
+      "duration_s": 48.2,
+      "wall_s": 0.94,
+      "events": [
+        "pick: lateral 11 mm, yaw 0.3 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1002,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.1,
+      "duration_s": 47.2,
+      "wall_s": 0.93,
+      "events": [
+        "pick: lateral 2 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1003,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 16.3,
+      "wall_s": 0.13,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1003,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.2,
+      "duration_s": 39.5,
+      "wall_s": 0.31,
+      "events": [
+        "pick: lateral 2 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1003,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 7.0,
+      "yaw_deg": 1.0,
+      "duration_s": 31.8,
+      "wall_s": 0.61,
+      "events": [
+        "pick: lateral 7 mm, yaw 1.0 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1003,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 8.0,
+      "yaw_deg": 0.7,
+      "duration_s": 31.5,
+      "wall_s": 0.6,
+      "events": [
+        "pick: lateral 8 mm, yaw 0.7 deg"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1004,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 24.6,
+      "wall_s": 0.21,
+      "events": [
+        "pick_failed: misaligned: depth 0.009 m, lateral 0.023 m, yaw 3.8 deg"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1004,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 4.0,
+      "yaw_deg": 0.5,
+      "duration_s": 36.6,
+      "wall_s": 0.29,
+      "events": [
+        "pick: lateral 4 mm, yaw 0.5 deg"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1004,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 3.0,
+      "yaw_deg": 0.5,
+      "duration_s": 44.8,
+      "wall_s": 0.89,
+      "events": [
+        "pick: lateral 3 mm, yaw 0.5 deg"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1004,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 20.0,
+      "yaw_deg": 0.7,
+      "duration_s": 44.1,
+      "wall_s": 1.0,
+      "events": [
+        "pick: lateral 20 mm, yaw 0.7 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1005,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 25.4,
+      "wall_s": 0.23,
+      "events": [
+        "pick_failed: misaligned: depth 0.016 m, lateral 0.019 m, yaw 3.3 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1005,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 6.0,
+      "yaw_deg": 0.2,
+      "duration_s": 37.5,
+      "wall_s": 0.31,
+      "events": [
+        "pick: lateral 6 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1005,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 18.0,
+      "yaw_deg": 2.1,
+      "duration_s": 31.3,
+      "wall_s": 0.65,
+      "events": [
+        "pick: lateral 18 mm, yaw 2.1 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1005,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 5.0,
+      "yaw_deg": 0.6,
+      "duration_s": 42.8,
+      "wall_s": 0.97,
+      "events": [
+        "pick: lateral 5 mm, yaw 0.6 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1006,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 26.2,
+      "wall_s": 0.24,
+      "events": [
+        "pick_failed: misaligned: depth 0.095 m, lateral 0.061 m, yaw 1.8 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1006,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.1,
+      "duration_s": 35.9,
+      "wall_s": 0.31,
+      "events": [
+        "pick: lateral 2 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1006,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 8.0,
+      "yaw_deg": 1.5,
+      "duration_s": 42.8,
+      "wall_s": 1.02,
+      "events": [
+        "pick: lateral 8 mm, yaw 1.5 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1006,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 6.0,
+      "yaw_deg": 0.1,
+      "duration_s": 44.1,
+      "wall_s": 1.04,
+      "events": [
+        "pick: lateral 6 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1007,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 16.0,
+      "yaw_deg": 1.5,
+      "duration_s": 28.3,
+      "wall_s": 0.25,
+      "events": [
+        "pick: lateral 16 mm, yaw 1.5 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1007,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 4.0,
+      "yaw_deg": 1.0,
+      "duration_s": 37.3,
+      "wall_s": 0.32,
+      "events": [
+        "pick: lateral 4 mm, yaw 1.0 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1007,
+      "success": false,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 36.4,
+      "wall_s": 1.0,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1007,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 5.0,
+      "yaw_deg": 0.2,
+      "duration_s": 46.7,
+      "wall_s": 1.08,
+      "events": [
+        "pick: lateral 5 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1008,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 15.2,
+      "wall_s": 0.13,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1008,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 15.2,
+      "wall_s": 0.13,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1008,
+      "success": false,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 32.1,
+      "wall_s": 1.02,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1008,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 5.0,
+      "yaw_deg": 0.1,
+      "duration_s": 43.7,
+      "wall_s": 1.12,
+      "events": [
+        "pick: lateral 5 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1009,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 26.0,
+      "wall_s": 0.25,
+      "events": [
+        "pick_failed: misaligned: depth 0.017 m, lateral 0.040 m, yaw 2.0 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1009,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.1,
+      "duration_s": 28.1,
+      "wall_s": 0.25,
+      "events": [
+        "pick: lateral 2 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1009,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 16.0,
+      "yaw_deg": 1.9,
+      "duration_s": 45.3,
+      "wall_s": 1.07,
+      "events": [
+        "pick: lateral 16 mm, yaw 1.9 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1009,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 8.0,
+      "yaw_deg": 0.1,
+      "duration_s": 43.8,
+      "wall_s": 1.07,
+      "events": [
+        "pick: lateral 8 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1010,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 7.0,
+      "yaw_deg": 1.7,
+      "duration_s": 28.2,
+      "wall_s": 0.25,
+      "events": [
+        "pick: lateral 7 mm, yaw 1.7 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1010,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 9.0,
+      "yaw_deg": 0.3,
+      "duration_s": 30.5,
+      "wall_s": 0.27,
+      "events": [
+        "pick: lateral 9 mm, yaw 0.3 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1010,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 12.0,
+      "yaw_deg": 1.1,
+      "duration_s": 44.6,
+      "wall_s": 1.05,
+      "events": [
+        "pick: lateral 12 mm, yaw 1.1 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1010,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 7.0,
+      "yaw_deg": 0.1,
+      "duration_s": 42.9,
+      "wall_s": 1.06,
+      "events": [
+        "pick: lateral 7 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1011,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 16.9,
+      "wall_s": 0.15,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1011,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 10.0,
+      "yaw_deg": 0.1,
+      "duration_s": 36.9,
+      "wall_s": 0.33,
+      "events": [
+        "pick: lateral 10 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1011,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 24.0,
+      "yaw_deg": 2.6,
+      "duration_s": 32.3,
+      "wall_s": 0.74,
+      "events": [
+        "pick: lateral 24 mm, yaw 2.6 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1011,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 11.0,
+      "yaw_deg": 0.2,
+      "duration_s": 45.3,
+      "wall_s": 1.07,
+      "events": [
+        "pick: lateral 11 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1012,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 18.4,
+      "wall_s": 0.17,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1012,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 18.4,
+      "wall_s": 0.17,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1012,
+      "success": false,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 34.9,
+      "wall_s": 1.07,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1012,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 0.0,
+      "yaw_deg": 0.3,
+      "duration_s": 46.8,
+      "wall_s": 1.13,
+      "events": [
+        "pick: lateral 0 mm, yaw 0.3 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1013,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 24.1,
+      "wall_s": 0.22,
+      "events": [
+        "pick_failed: misaligned: depth 0.094 m, lateral 0.053 m, yaw 1.3 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1013,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 12.0,
+      "yaw_deg": 0.2,
+      "duration_s": 39.1,
+      "wall_s": 0.35,
+      "events": [
+        "pick: lateral 12 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1013,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 19.0,
+      "yaw_deg": 1.9,
+      "duration_s": 29.7,
+      "wall_s": 0.69,
+      "events": [
+        "pick: lateral 19 mm, yaw 1.9 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1013,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 9.0,
+      "yaw_deg": 0.6,
+      "duration_s": 46.1,
+      "wall_s": 1.04,
+      "events": [
+        "pick: lateral 9 mm, yaw 0.6 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1014,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 24.8,
+      "wall_s": 0.23,
+      "events": [
+        "pick_failed: misaligned: depth 0.052 m, lateral 0.036 m, yaw 0.7 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1014,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.0,
+      "duration_s": 39.8,
+      "wall_s": 0.36,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.0 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1014,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 6.0,
+      "yaw_deg": 0.7,
+      "duration_s": 31.1,
+      "wall_s": 0.71,
+      "events": [
+        "pick: lateral 6 mm, yaw 0.7 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1014,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.4,
+      "duration_s": 31.2,
+      "wall_s": 0.72,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.4 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1015,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 26.0,
+      "wall_s": 0.24,
+      "events": [
+        "pick_failed: misaligned: depth 0.036 m, lateral 0.052 m, yaw 1.0 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1015,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 18.0,
+      "yaw_deg": 1.0,
+      "duration_s": 28.5,
+      "wall_s": 0.24,
+      "events": [
+        "pick: lateral 18 mm, yaw 1.0 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1015,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 17.0,
+      "yaw_deg": 1.8,
+      "duration_s": 31.4,
+      "wall_s": 0.69,
+      "events": [
+        "pick: lateral 17 mm, yaw 1.8 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1015,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 5.0,
+      "yaw_deg": 0.2,
+      "duration_s": 42.1,
+      "wall_s": 1.04,
+      "events": [
+        "pick: lateral 5 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1016,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 16.4,
+      "wall_s": 0.15,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1016,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.8,
+      "duration_s": 26.7,
+      "wall_s": 0.24,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.8 deg"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1016,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 6.0,
+      "yaw_deg": 0.4,
+      "duration_s": 32.0,
+      "wall_s": 0.72,
+      "events": [
+        "pick: lateral 6 mm, yaw 0.4 deg"
+      ]
+    },
+    {
+      "station": "DOCK_1",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1016,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 9.0,
+      "yaw_deg": 0.4,
+      "duration_s": 31.9,
+      "wall_s": 0.71,
+      "events": [
+        "pick: lateral 9 mm, yaw 0.4 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1017,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 15.3,
+      "wall_s": 0.13,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1017,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 13.0,
+      "yaw_deg": 0.3,
+      "duration_s": 38.6,
+      "wall_s": 0.33,
+      "events": [
+        "pick: lateral 13 mm, yaw 0.3 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1017,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 26.0,
+      "yaw_deg": 1.5,
+      "duration_s": 31.1,
+      "wall_s": 0.72,
+      "events": [
+        "pick: lateral 26 mm, yaw 1.5 deg"
+      ]
+    },
+    {
+      "station": "DOCK_3",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1017,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 4.0,
+      "yaw_deg": 0.4,
+      "duration_s": 43.2,
+      "wall_s": 1.04,
+      "events": [
+        "pick: lateral 4 mm, yaw 0.4 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1018,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 17.9,
+      "wall_s": 0.16,
+      "events": [
+        "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1018,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.2,
+      "duration_s": 28.1,
+      "wall_s": 0.25,
+      "events": [
+        "pick: lateral 2 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1018,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 25.0,
+      "yaw_deg": 2.5,
+      "duration_s": 42.7,
+      "wall_s": 1.04,
+      "events": [
+        "pick: lateral 25 mm, yaw 2.5 deg"
+      ]
+    },
+    {
+      "station": "STORE_2",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1018,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.2,
+      "duration_s": 30.4,
+      "wall_s": 0.69,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "blind",
+      "seed": 1019,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 24.8,
+      "wall_s": 0.22,
+      "events": [
+        "pick_failed: misaligned: depth 0.034 m, lateral 0.041 m, yaw 2.4 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "lidar",
+      "seed": 1019,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 3.0,
+      "yaw_deg": 0.3,
+      "duration_s": 36.2,
+      "wall_s": 0.31,
+      "events": [
+        "pick: lateral 3 mm, yaw 0.3 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "camera",
+      "seed": 1019,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 15.0,
+      "yaw_deg": 2.5,
+      "duration_s": 32.0,
+      "wall_s": 0.72,
+      "events": [
+        "pick: lateral 15 mm, yaw 2.5 deg"
+      ]
+    },
+    {
+      "station": "STORE_4",
+      "kind": "pallet",
+      "mode": "camera+lidar",
+      "seed": 1019,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 0.0,
+      "yaw_deg": 0.5,
+      "duration_s": 47.0,
+      "wall_s": 1.09,
+      "events": [
+        "pick: lateral 0 mm, yaw 0.5 deg"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1000,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 20.4,
+      "wall_s": 0.25,
+      "events": [
+        "fork_impact: fork_impact CRT-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1000,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 3.0,
+      "yaw_deg": 0.3,
+      "duration_s": 49.6,
+      "wall_s": 1.19,
+      "events": [
+        "pick: lateral 3 mm, yaw 0.3 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1001,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 19.0,
+      "wall_s": 0.24,
+      "events": [
+        "fork_impact: fork_impact CRT-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1001,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 0.0,
+      "yaw_deg": 0.6,
+      "duration_s": 49.1,
+      "wall_s": 1.18,
+      "events": [
+        "pick: lateral 0 mm, yaw 0.6 deg"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1002,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 9.0,
+      "yaw_deg": 3.6,
+      "duration_s": 38.0,
+      "wall_s": 0.45,
+      "events": [
+        "pick: lateral 9 mm, yaw 3.6 deg"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1002,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.6,
+      "duration_s": 48.4,
+      "wall_s": 1.53,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.6 deg"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1003,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 18.3,
+      "wall_s": 0.23,
+      "events": [
+        "fork_impact: fork_impact CRT-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1003,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 4,
+      "lateral_mm": 5.0,
+      "yaw_deg": 0.2,
+      "duration_s": 33.1,
+      "wall_s": 1.0,
+      "events": [
+        "pick: lateral 5 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1004,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 20.0,
+      "yaw_deg": 3.7,
+      "duration_s": 30.9,
+      "wall_s": 0.4,
+      "events": [
+        "pick: lateral 20 mm, yaw 3.7 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1004,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 6.0,
+      "yaw_deg": 0.2,
+      "duration_s": 38.2,
+      "wall_s": 1.15,
+      "events": [
+        "pick: lateral 6 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1005,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 28.0,
+      "yaw_deg": 3.0,
+      "duration_s": 30.0,
+      "wall_s": 0.34,
+      "events": [
+        "pick: lateral 28 mm, yaw 3.0 deg"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1005,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.4,
+      "duration_s": 41.2,
+      "wall_s": 1.09,
+      "events": [
+        "pick: lateral 2 mm, yaw 0.4 deg"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1006,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 19.5,
+      "wall_s": 0.23,
+      "events": [
+        "fork_impact: fork_impact CRT-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1006,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.2,
+      "duration_s": 48.2,
+      "wall_s": 1.18,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.2 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1007,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 20.0,
+      "yaw_deg": 1.8,
+      "duration_s": 31.0,
+      "wall_s": 0.36,
+      "events": [
+        "pick: lateral 20 mm, yaw 1.8 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1007,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 11.0,
+      "yaw_deg": 0.4,
+      "duration_s": 49.3,
+      "wall_s": 1.17,
+      "events": [
+        "pick: lateral 11 mm, yaw 0.4 deg"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1008,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 37.6,
+      "wall_s": 0.5,
+      "events": [
+        "fork_impact: fork_impact CRT-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1008,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 11.0,
+      "yaw_deg": 0.6,
+      "duration_s": 45.3,
+      "wall_s": 1.18,
+      "events": [
+        "pick: lateral 11 mm, yaw 0.6 deg"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1009,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 18.3,
+      "wall_s": 0.23,
+      "events": [
+        "fork_impact: fork_impact CRT-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1009,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.1,
+      "duration_s": 51.6,
+      "wall_s": 1.4,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1010,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 28.8,
+      "wall_s": 0.38,
+      "events": [
+        "pick_failed: misaligned: depth 0.130 m, lateral 0.002 m, yaw 1.7 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1010,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 12.0,
+      "yaw_deg": 0.7,
+      "duration_s": 50.5,
+      "wall_s": 1.28,
+      "events": [
+        "pick: lateral 12 mm, yaw 0.7 deg"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1011,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 27.6,
+      "wall_s": 0.36,
+      "events": [
+        "pick_failed: misaligned: depth 0.112 m, lateral 0.017 m, yaw 4.3 deg"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1011,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.9,
+      "duration_s": 39.4,
+      "wall_s": 1.05,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.9 deg"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1012,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 18.6,
+      "wall_s": 0.2,
+      "events": []
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1012,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 10.0,
+      "yaw_deg": 0.8,
+      "duration_s": 50.6,
+      "wall_s": 1.23,
+      "events": [
+        "pick: lateral 10 mm, yaw 0.8 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1013,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 15.0,
+      "yaw_deg": 1.3,
+      "duration_s": 30.7,
+      "wall_s": 0.35,
+      "events": [
+        "pick: lateral 15 mm, yaw 1.3 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1013,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.1,
+      "duration_s": 33.8,
+      "wall_s": 0.77,
+      "events": [
+        "pick: lateral 1 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1014,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 39.0,
+      "yaw_deg": 0.6,
+      "duration_s": 29.6,
+      "wall_s": 0.35,
+      "events": [
+        "pick: lateral 39 mm, yaw 0.6 deg"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1014,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.0,
+      "duration_s": 33.5,
+      "wall_s": 0.95,
+      "events": [
+        "pick: lateral 2 mm, yaw 0.0 deg"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1015,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 43.0,
+      "yaw_deg": 1.2,
+      "duration_s": 31.0,
+      "wall_s": 0.36,
+      "events": [
+        "pick: lateral 43 mm, yaw 1.2 deg"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1015,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 7.0,
+      "yaw_deg": 0.3,
+      "duration_s": 49.6,
+      "wall_s": 1.17,
+      "events": [
+        "pick: lateral 7 mm, yaw 0.3 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1016,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 19.3,
+      "wall_s": 0.24,
+      "events": [
+        "fork_impact: fork_impact CRT-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1016,
+      "success": false,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 47.2,
+      "wall_s": 1.36,
+      "events": [
+        "fork_impact: fork_impact CRT-0001 at 0.08 m/s"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1017,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 40.0,
+      "yaw_deg": 1.9,
+      "duration_s": 37.5,
+      "wall_s": 0.4,
+      "events": [
+        "pick: lateral 40 mm, yaw 1.9 deg"
+      ]
+    },
+    {
+      "station": "SUP_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1017,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.1,
+      "duration_s": 40.6,
+      "wall_s": 1.0,
+      "events": [
+        "pick: lateral 2 mm, yaw 0.1 deg"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1018,
+      "success": false,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": null,
+      "yaw_deg": null,
+      "duration_s": 19.1,
+      "wall_s": 0.23,
+      "events": [
+        "fork_impact: fork_impact CRT-0001 at 0.12 m/s"
+      ]
+    },
+    {
+      "station": "KIT_1",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1018,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 0.0,
+      "yaw_deg": 0.0,
+      "duration_s": 52.3,
+      "wall_s": 1.28,
+      "events": [
+        "pick: lateral 0 mm, yaw 0.0 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "blind",
+      "seed": 1019,
+      "success": true,
+      "visionUsed": false,
+      "measurements": 0,
+      "lateral_mm": 47.0,
+      "yaw_deg": 2.4,
+      "duration_s": 31.1,
+      "wall_s": 0.34,
+      "events": [
+        "pick: lateral 47 mm, yaw 2.4 deg"
+      ]
+    },
+    {
+      "station": "KIT_2",
+      "kind": "cart",
+      "mode": "camera",
+      "seed": 1019,
+      "success": true,
+      "visionUsed": true,
+      "measurements": 6,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.5,
+      "duration_s": 49.4,
+      "wall_s": 1.05,
+      "events": [
+        "pick: lateral 2 mm, yaw 0.5 deg"
+      ]
+    }
+  ]
+}

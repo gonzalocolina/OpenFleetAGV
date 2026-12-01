@@ -1,4 +1,5 @@
-"""Docking benchmark: vision-guided vs blind (nominal station pose) pallet/cart pick-up.
+"""Docking benchmark (ablation): blind (nominal station pose), lidar face fitting only, camera only and
+camera + lidar, for pallet and cart pick-up.
 
 Each trial: a load is placed at a station with realistic manual-placement error
 (σ = 6 cm, 3°), a robot starts at the station's pre-dock node with a small
@@ -32,7 +33,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIONS = {"pallet": ["DOCK_1", "DOCK_3", "STORE_2", "STORE_4"], "cart": ["KIT_1", "KIT_2", "SUP_1"]}
 
 
-def trial(layout, perception, kind: str, station: str, seed: int, use_vision: bool) -> dict:
+def trial(layout, perception, kind: str, station: str, seed: int, mode: str) -> dict:
+    use_vision, use_lidar = mode in ("camera", "camera+lidar"), mode in ("lidar", "camera+lidar")
     rng = np.random.default_rng(seed)
     rid = "AMR-01" if kind == "pallet" else "CRT-01"
     st = layout.stations[station]
@@ -58,6 +60,7 @@ def trial(layout, perception, kind: str, station: str, seed: int, use_vision: bo
         seed=seed,
         use_vision=use_vision,
         publish_camera=False,
+        use_lidar_docking=use_lidar,
     )
     agent._reset_localization(Pose2D(node_pose.x, node_pose.y, node_pose.theta))
     fleet = bus.client("fleet")
@@ -92,7 +95,7 @@ def trial(layout, perception, kind: str, station: str, seed: int, use_vision: bo
     return {
         "station": station,
         "kind": kind,
-        "vision": use_vision,
+        "mode": mode,
         "seed": seed,
         "success": bool(ok),
         "visionUsed": bool(log.get("vision", False)),
@@ -105,17 +108,20 @@ def trial(layout, perception, kind: str, station: str, seed: int, use_vision: bo
     }
 
 
+MODES = {"pallet": ["blind", "lidar", "camera", "camera+lidar"], "cart": ["blind", "camera"]}
+
+
 def summarise(rows: list[dict]) -> dict:
     out = {}
-    for kind in ("pallet", "cart"):
-        for vis in (True, False):
-            sel = [r for r in rows if r["kind"] == kind and r["vision"] == vis]
+    for kind, modes in MODES.items():
+        for mode in modes:
+            sel = [r for r in rows if r["kind"] == kind and r["mode"] == mode]
             if not sel:
                 continue
             succ = [r for r in sel if r["success"]]
             lat = [r["lateral_mm"] for r in succ]
             yaw = [r["yaw_deg"] for r in succ]
-            out[f"{kind}_{'vision' if vis else 'blind'}"] = {
+            out[f"{kind}/{mode}"] = {
                 "trials": len(sel),
                 "success_rate": round(len(succ) / len(sel), 3),
                 "lateral_error_mm_median": round(float(np.median(lat)), 1) if lat else None,
@@ -139,11 +145,11 @@ def main() -> None:
     for kind, stations in STATIONS.items():
         for i in range(a.trials):
             st = stations[i % len(stations)]
-            for vis in (True, False):
-                rows.append(trial(layout, perception, kind, st, seed=1000 + i, use_vision=vis))
-                r = rows[-1]
+            for mode in MODES[kind]:
+                r = trial(layout, perception, kind, st, seed=1000 + i, mode=mode)
+                rows.append(r)
                 print(
-                    f"{kind:6s} {st:8s} vision={vis!s:5s} ok={r['success']!s:5s} lat={r['lateral_mm']} yaw={r['yaw_deg']} {r['events']}",
+                    f"{kind:6s} {st:8s} {mode:13s} ok={r['success']!s:5s} lat={r['lateral_mm']} yaw={r['yaw_deg']} {r['events']}",
                     flush=True,
                 )
     res = {

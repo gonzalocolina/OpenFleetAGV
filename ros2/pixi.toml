@@ -1,0 +1,63 @@
+# ROS 2 Lyrical Luth from RoboStack (conda-forge), user space only: no sudo, no Docker.
+# Usage: see README.md in this directory.
+[workspace]
+name = "openfleet-ros2"
+description = "ROS 2 interoperability layer for the OpenFleetAGV simulator"
+channels = ["https://prefix.dev/robostack-lyrical", "conda-forge"]
+platforms = ["linux-64"]
+
+[activation.env]
+# The simulator core is used straight from the checkout (no install step, always in sync).
+PYTHONPATH = "$PIXI_PROJECT_ROOT/../src"
+# Keep DDS traffic on this machine and away from other ROS 2 users of the network.
+ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST"
+ROS_DOMAIN_ID = "42"
+
+[dependencies]
+ros-lyrical-ros-base = "*"
+ros-lyrical-rclpy = "*"
+ros-lyrical-sensor-msgs = "*"
+ros-lyrical-nav-msgs = "*"
+ros-lyrical-geometry-msgs = "*"
+ros-lyrical-std-msgs = "*"
+ros-lyrical-rosgraph-msgs = "*"
+ros-lyrical-tf2-ros = "*"
+ros-lyrical-tf2-ros-py = "*"
+ros-lyrical-slam-toolbox = "*"
+# Nav2: map saver, plus the minimum stack for the goal-navigation demo.
+ros-lyrical-nav2-map-server = "*"
+ros-lyrical-nav2-lifecycle-manager = "*"
+ros-lyrical-nav2-amcl = "*"
+ros-lyrical-nav2-planner = "*"
+ros-lyrical-nav2-navfn-planner = "*"
+ros-lyrical-nav2-controller = "*"
+ros-lyrical-nav2-regulated-pure-pursuit-controller = "*"
+ros-lyrical-nav2-behaviors = "*"
+ros-lyrical-nav2-bt-navigator = "*"
+ros-lyrical-nav2-msgs = "*"
+colcon-common-extensions = "*"
+# Python dependencies of the parts of `openfleet` used here.
+numpy = "*"
+scipy = "*"
+pillow = "*"
+py-opencv = "*"
+pyyaml = "*"
+
+[tasks]
+build = "colcon build --base-paths openfleet_ros"
+export-sdf = "python tools/export_sdf.py -o worlds/hall_1.sdf"
+slam = { cmd = "bash -c 'source install/setup.bash && ros2 launch openfleet_ros slam.launch.py'", depends-on = ["build"] }
+eval-map = "python tools/eval_map.py maps/hall_1_slam_toolbox.yaml"
+smoke-test = { cmd = "bash -c 'source install/setup.bash && ROS_DOMAIN_ID=43 python tools/smoke_test.py'", depends-on = ["build"] }
+nav = { cmd = "bash -c 'source install/setup.bash && ros2 launch openfleet_ros nav.launch.py'", depends-on = ["build"] }
+
+# Separate small environment used only to validate the exported SDF with `gz sdf -k`.
+[feature.sdf.dependencies]
+libsdformat = "*"
+gz-tools = "*"
+
+[feature.sdf.tasks]
+check-sdf = "gz sdf -k worlds/hall_1.sdf"
+
+[environments]
+sdf = { features = ["sdf"], no-default-feature = true }

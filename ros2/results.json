@@ -1,0 +1,246 @@
+{
+  "environment": {
+    "date": "2026-12-01",
+    "machine": "Debian 13 x86_64, 12 threads, 14 GB RAM, no GPU",
+    "ros_distro": "lyrical (RoboStack)",
+    "rmw": "rmw_fastrtps_cpp",
+    "python": "3.14.10",
+    "ros2-ros-base": "0.13.0",
+    "ros2-rclpy": "10.0.11",
+    "ros2-slam-toolbox": "2.10.0",
+    "ros2-nav2": "1.5.2",
+    "libsdformat (SDF check)": "16.1.0"
+  },
+  "slam_run_settings": {
+    "real_time_factor": 3.0,
+    "humans": 8,
+    "forklifts": 2,
+    "robot": "CRT-01"
+  },
+  "slam_runs": [
+    {
+      "run": "a",
+      "seed": 1,
+      "saved_in_repo": true,
+      "tour_completed": true,
+      "distance_m": 345.7,
+      "sim_time_s": 592,
+      "collisions_last_report": 0,
+      "scans_dropped_warnings": 0,
+      "nominal_alignment": {
+        "tolerance_1_cell": {
+          "precision": 0.9506,
+          "recall": 0.9415,
+          "f1": 0.946
+        },
+        "tolerance_2_cell": {
+          "precision": 0.9795,
+          "recall": 0.962,
+          "f1": 0.9707
+        }
+      },
+      "best_rigid_alignment": {
+        "correction": {
+          "dx_m": 0.05,
+          "dy_m": -0.05,
+          "dyaw_deg": 0.0
+        },
+        "tolerance_1_cell": {
+          "precision": 0.9764,
+          "recall": 0.9553,
+          "f1": 0.9658
+        },
+        "tolerance_2_cell": {
+          "precision": 0.9797,
+          "recall": 0.9651,
+          "f1": 0.9723
+        }
+      }
+    },
+    {
+      "run": "b",
+      "seed": 1,
+      "saved_in_repo": false,
+      "tour_completed": true,
+      "distance_m": 355.9,
+      "sim_time_s": 669,
+      "collisions_last_report": 0,
+      "scans_dropped_warnings": 4,
+      "nominal_alignment": {
+        "tolerance_1_cell": {
+          "precision": 0.9781,
+          "recall": 0.8942,
+          "f1": 0.9343
+        },
+        "tolerance_2_cell": {
+          "precision": 0.9791,
+          "recall": 0.9004,
+          "f1": 0.9381
+        }
+      },
+      "best_rigid_alignment": {
+        "correction": {
+          "dx_m": 0.03,
+          "dy_m": 0.0,
+          "dyaw_deg": 0.0
+        },
+        "tolerance_1_cell": {
+          "precision": 0.9781,
+          "recall": 0.9592,
+          "f1": 0.9685
+        },
+        "tolerance_2_cell": {
+          "precision": 0.9791,
+          "recall": 0.9663,
+          "f1": 0.9727
+        }
+      }
+    },
+    {
+      "run": "c",
+      "seed": 2,
+      "saved_in_repo": false,
+      "tour_completed": true,
+      "distance_m": 293.7,
+      "sim_time_s": 418,
+      "collisions_last_report": 0,
+      "scans_dropped_warnings": 3,
+      "nominal_alignment": {
+        "tolerance_1_cell": {
+          "precision": 0.7687,
+          "recall": 0.6167,
+          "f1": 0.6844
+        },
+        "tolerance_2_cell": {
+          "precision": 0.8847,
+          "recall": 0.8218,
+          "f1": 0.8521
+        }
+      },
+      "best_rigid_alignment": {
+        "correction": {
+          "dx_m": 0.0,
+          "dy_m": -0.1,
+          "dyaw_deg": 0.0
+        },
+        "tolerance_1_cell": {
+          "precision": 0.8988,
+          "recall": 0.9319,
+          "f1": 0.915
+        },
+        "tolerance_2_cell": {
+          "precision": 0.9651,
+          "recall": 0.9536,
+          "f1": 0.9593
+        }
+      }
+    }
+  ],
+  "topic_rates": {
+    "window_wall_s": 20.0,
+    "window_sim_s": 59.9,
+    "real_time_factor": 2.99,
+    "hz": {
+      "/clock": {
+        "per_sim_s": 20.0,
+        "per_wall_s": 59.89
+      },
+      "/crt_01/odom": {
+        "per_sim_s": 20.02,
+        "per_wall_s": 59.94
+      },
+      "/crt_01/scan": {
+        "per_sim_s": 10.02,
+        "per_wall_s": 30.0
+      },
+      "tf crt_01/odom -> crt_01/base_link": {
+        "per_sim_s": 20.02,
+        "per_wall_s": 59.94
+      },
+      "tf map -> crt_01/odom": {
+        "per_sim_s": 6.68,
+        "per_wall_s": 20.0
+      }
+    }
+  },
+  "map_evaluation": {
+    "map": "hall_1_slam_toolbox.yaml",
+    "resolution_m": 0.05,
+    "size_cells": [
+      1002,
+      603
+    ],
+    "origin_m": [
+      -2.561,
+      -5.66
+    ],
+    "occupied_cells": 13198,
+    "nominal_alignment": {
+      "tolerance_1_cell": {
+        "precision": 0.9506,
+        "recall": 0.9415,
+        "f1": 0.946
+      },
+      "tolerance_2_cell": {
+        "precision": 0.9795,
+        "recall": 0.962,
+        "f1": 0.9707
+      }
+    },
+    "best_rigid_alignment": {
+      "correction": {
+        "dx_m": 0.05,
+        "dy_m": -0.05,
+        "dyaw_deg": 0.0
+      },
+      "tolerance_1_cell": {
+        "precision": 0.9764,
+        "recall": 0.9553,
+        "f1": 0.9658
+      },
+      "tolerance_2_cell": {
+        "precision": 0.9797,
+        "recall": 0.9651,
+        "f1": 0.9723
+      }
+    },
+    "against_filled_occupancy_grid_nominal": {
+      "tolerance_2_cell": {
+        "precision": 0.925,
+        "recall": 0.3177,
+        "f1": 0.473
+      }
+    }
+  },
+  "nav2_settings": {
+    "map": "maps/hall_1_slam_toolbox.yaml",
+    "real_time_factor": 1.5,
+    "seed": 3,
+    "humans": 8,
+    "forklifts": 2,
+    "start_node": "SW"
+  },
+  "nav2_goals": [
+    {
+      "goal_node": "A2E",
+      "succeeded": true,
+      "sim_time_s": 48.9,
+      "distance_driven_m": 37.27,
+      "recoveries": 0,
+      "true_position_error_m": 0.178
+    },
+    {
+      "goal_node": "N3",
+      "succeeded": true,
+      "sim_time_s": 48.0,
+      "distance_driven_m": 40.75,
+      "recoveries": 0,
+      "true_position_error_m": 0.044
+    }
+  ],
+  "sdf_check": {
+    "command": "pixi run -e sdf check-sdf",
+    "result": "Valid.",
+    "static_models": 31
+  }
+}

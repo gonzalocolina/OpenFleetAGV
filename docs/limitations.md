@@ -35,7 +35,10 @@ should know about, in rough order of importance.
   properties of a certified one (dual channel, diagnostics, PL d). The camera is never used as a safety
   sensor: person recall within 3 m is ~0.77 (see `src/openfleet/vision/README.md`).
 * "Zero collisions" in the benchmarks means zero in the simulated scenarios that were run, with the
-  pedestrian and forklift behaviour described above.
+  pedestrian and forklift behaviour described above. The closest pass between a moving robot and a
+  person was 4–7 cm (people overtaking or walking alongside a slow robot in its warning field): no
+  contact, but far below what a real site would accept; a production configuration would add
+  side fields and a minimum lateral clearance to people.
 
 ## Fleet management
 

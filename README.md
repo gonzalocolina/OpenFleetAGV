@@ -41,8 +41,8 @@ Nothing is hand-typed: rerun the script and you get the same table (seeded).
 <!-- fullsim:end -->
 
 How to read it: across 6 simulated hours with people walking through the robots' lanes there was **no collision
-and no contact with a person**, the robots kept localising to ~2 cm, and 96–99 % of the pallet/cart pick-ups
-succeeded at the first attempt. The AI dispatcher delivered **13 % more per hour** than the baseline and was far
+and no contact with a person**, the robots kept localising to ~2 cm, and 96–99 % of the pallet/cart pick-up
+attempts succeeded. The AI dispatcher delivered **13 % more per hour** than the baseline and was far
 more consistent across seeds (42–48 vs 28–47 deliveries/h), but its lead times are not shorter here — the large
 lead-time gains of the plant simulator above do not transfer one-to-one to the full simulation, where waits for
 people and traffic dominate. Three seeds are a small sample; treat the full-system numbers as indicative.

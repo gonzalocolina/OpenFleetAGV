@@ -29,8 +29,9 @@ the project must train and run on a laptop-class CPU (AMD Ryzen 5 6600H, 6 cores
 * **Choice:** the core (simulation, robot software, fleet manager) is plain Python so that it runs
   anywhere with `uv` and in CI. ROS 2 is supported through `ros2/openfleet_ros` (bridge publishing
   `LaserScan`, `Odometry`, TF and `/clock`, consuming `cmd_vel`), installed with **RoboStack via
-  pixi** (conda-forge builds of ROS 2, no root needed). The distribution actually used and verified
-  is documented in `docs/ros2.md`.
+  pixi** (conda-forge builds of ROS 2, no root needed). Verified on this machine with **ROS 2
+  Lyrical Luth** (slam_toolbox 2.10.0 builds the map through the bridge, Nav2 1.5.2 navigates on
+  it); details and measured topic rates in `docs/ros2.md`.
 * **Why:** an industrial fleet manager talks VDA 5050, not ROS; ROS 2 is what runs *inside* the
   robot. Keeping the core ROS-free removes a 2–3 GB, Ubuntu-only dependency from the one-command
   demo while still proving interoperability.

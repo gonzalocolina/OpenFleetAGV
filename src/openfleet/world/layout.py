@@ -1,0 +1,455 @@
+"""Static description of the simulated warehouse ("nave").
+
+The layout is the single source of truth shared by the simulator, the robots
+(only for things a real deployment would also configure: route graph and station
+poses — the occupancy map itself is built by SLAM), the fleet manager, the web
+dashboard and the ROS 2 bridge.
+
+Frame: origin at the south-west inner corner of the hall, x east, y north, metres.
+
+Hall 50 m x 30 m:
+  * south band   docks DOCK_1..4 with inbound pallets
+  * centre-west  4 rows of 6 m high racking with a cross aisle
+  * east         production lines LINE_1..3 (conveyors with operators)
+  * north        chargers CHG_1..3, floor storage STORE_1..4, kitting stations KIT_1..2
+"""
+
+from __future__ import annotations
+
+import heapq
+import json
+import math
+from dataclasses import asdict, dataclass, field
+from functools import cached_property
+
+import numpy as np
+
+from openfleet.common.geometry import Pose2D, polygon_segments, rect_corners
+
+# Load geometry (EUR pallet 1200 x 800 x 144 mm, kitting cart 1000 x 700 x 900 mm)
+PALLET_LENGTH, PALLET_WIDTH, PALLET_HEIGHT = 1.2, 0.8, 0.144
+CART_LENGTH, CART_WIDTH, CART_HEIGHT = 1.0, 0.7, 0.9
+
+# Distance between the pre-dock node and the final load-handling pose.
+DOCKING_RUN = 2.0
+
+
+@dataclass(slots=True)
+class Box:
+    """Static oriented box obstacle. `length` along local x, `width` along local y."""
+
+    id: str
+    kind: str  # wall | rack | column | conveyor | charger | kitting | dock_door
+    x: float
+    y: float
+    length: float
+    width: float
+    theta: float = 0.0
+    height: float = 1.0
+
+    def corners(self) -> np.ndarray:
+        return rect_corners(self.x, self.y, self.length, self.width, self.theta)
+
+
+@dataclass(slots=True)
+class Station:
+    """A place where robots handle loads or charge.
+
+    `node` is the route-graph node of the pre-dock pose (also used as the VDA 5050
+    order's final node). `load_pose` is the nominal pose of the load (pallet/cart
+    centre, theta = direction in which forks enter, pointing *into* the load).
+    """
+
+    id: str
+    kind: str  # dock | line | store | charger | kit
+    node: str
+    label_es: str
+    label_en: str
+    aliases: list[str] = field(default_factory=list)
+    load_kind: str = "pallet"  # pallet | cart | none
+    load_pose: tuple[float, float, float] | None = None
+
+
+@dataclass(slots=True)
+class Zone:
+    """VDA 5050 v3 style zone (polygon) with an optional speed limit."""
+
+    id: str
+    kind: str  # speed_limit | pedestrian | docking
+    polygon: list[tuple[float, float]]
+    max_speed: float | None = None
+
+
+@dataclass
+class RouteGraph:
+    """Bidirectional lane graph used for VDA 5050 orders and traffic control."""
+
+    nodes: dict[str, tuple[float, float]]
+    edges: list[tuple[str, str]]
+
+    @cached_property
+    def adjacency(self) -> dict[str, list[tuple[str, float]]]:
+        adj: dict[str, list[tuple[str, float]]] = {n: [] for n in self.nodes}
+        for a, b in self.edges:
+            d = self.dist(a, b)
+            adj[a].append((b, d))
+            adj[b].append((a, d))
+        return adj
+
+    def dist(self, a: str, b: str) -> float:
+        (xa, ya), (xb, yb) = self.nodes[a], self.nodes[b]
+        return math.hypot(xa - xb, ya - yb)
+
+    @staticmethod
+    def edge_id(a: str, b: str) -> str:
+        return f"{a}--{b}"
+
+    def shortest_path(self, start: str, goal: str, blocked: set[str] | None = None) -> list[str] | None:
+        """A* over the lane graph. `blocked` nodes are avoided (except start/goal)."""
+        blocked = blocked or set()
+        gx, gy = self.nodes[goal]
+        open_set: list[tuple[float, float, str]] = [(0.0, 0.0, start)]
+        came: dict[str, str] = {}
+        g = {start: 0.0}
+        while open_set:
+            _, cost, n = heapq.heappop(open_set)
+            if n == goal:
+                path = [n]
+                while n in came:
+                    n = came[n]
+                    path.append(n)
+                return path[::-1]
+            if cost > g.get(n, math.inf):
+                continue
+            for m, d in self.adjacency[n]:
+                if m in blocked and m != goal:
+                    continue
+                c = cost + d
+                if c < g.get(m, math.inf):
+                    g[m] = c
+                    came[m] = n
+                    x, y = self.nodes[m]
+                    heapq.heappush(open_set, (c + math.hypot(x - gx, y - gy), c, m))
+        return None
+
+    def path_length(self, path: list[str]) -> float:
+        return sum(self.dist(a, b) for a, b in zip(path, path[1:], strict=False))
+
+    def nearest_node(self, x: float, y: float, candidates: list[str] | None = None) -> str:
+        names = candidates or list(self.nodes)
+        return min(names, key=lambda n: math.hypot(self.nodes[n][0] - x, self.nodes[n][1] - y))
+
+    def distance_matrix(self, names: list[str]) -> np.ndarray:
+        """All-pairs shortest-path distances between the given nodes (Dijkstra from each)."""
+        out = np.zeros((len(names), len(names)))
+        for i, s in enumerate(names):
+            dist = {s: 0.0}
+            pq = [(0.0, s)]
+            while pq:
+                d, n = heapq.heappop(pq)
+                if d > dist[n]:
+                    continue
+                for m, w in self.adjacency[n]:
+                    if d + w < dist.get(m, math.inf):
+                        dist[m] = d + w
+                        heapq.heappush(pq, (d + w, m))
+            out[i] = [dist.get(t, math.inf) for t in names]
+        return out
+
+
+@dataclass
+class Layout:
+    width: float
+    height: float
+    boxes: list[Box]
+    stations: dict[str, Station]
+    graph: RouteGraph
+    zones: list[Zone]
+    ped_nodes: dict[str, tuple[float, float]]
+    ped_edges: list[tuple[str, str]]
+    map_id: str = "hall_1"
+
+    # ------------------------------------------------------------------ queries
+    @cached_property
+    def segments(self) -> np.ndarray:
+        """All static obstacle outlines as segments (N,4) — used by lidar raytracing."""
+        return np.vstack([polygon_segments(b.corners()) for b in self.boxes])
+
+    def station(self, sid: str) -> Station:
+        return self.stations[sid]
+
+    def station_node_pose(self, sid: str) -> Pose2D:
+        """Pre-dock pose: on the station node, facing the load."""
+        st = self.stations[sid]
+        x, y = self.graph.nodes[st.node]
+        if st.load_pose is None:
+            return Pose2D(x, y, 0.0)
+        lx, ly, _ = st.load_pose
+        return Pose2D(x, y, math.atan2(ly - y, lx - x))
+
+    def occupancy_grid(self, resolution: float = 0.05) -> np.ndarray:
+        """Ground-truth occupancy (uint8, 1 = occupied), row 0 = y 0 (south). Evaluation only."""
+        import cv2
+
+        h, w = int(round(self.height / resolution)), int(round(self.width / resolution))
+        grid = np.zeros((h, w), np.uint8)
+        for b in self.boxes:
+            pts = np.round(b.corners() / resolution).astype(np.int32)
+            cv2.fillPoly(grid, [pts], 1)
+        return grid
+
+    def resolve_location(self, text: str) -> str | None:
+        """Map a free-text location ("muelle 2", "line 3", "DOCK_2") to a station id."""
+        t = " ".join(text.lower().replace("_", " ").replace("-", " ").split())
+        for sid, st in self.stations.items():
+            keys = {sid.lower().replace("_", " "), st.label_es.lower(), st.label_en.lower(), *st.aliases}
+            if t in keys:
+                return sid
+        return None
+
+    def to_dict(self) -> dict:
+        return {
+            "mapId": self.map_id,
+            "width": self.width,
+            "height": self.height,
+            "boxes": [asdict(b) for b in self.boxes],
+            "stations": {k: asdict(v) for k, v in self.stations.items()},
+            "nodes": {k: list(v) for k, v in self.graph.nodes.items()},
+            "edges": [list(e) for e in self.graph.edges],
+            "zones": [asdict(z) for z in self.zones],
+            "pedNodes": {k: list(v) for k, v in self.ped_nodes.items()},
+            "pedEdges": [list(e) for e in self.ped_edges],
+        }
+
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict())
+
+
+def _num_words(n: int) -> list[str]:
+    es = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis"]
+    en = ["zero", "one", "two", "three", "four", "five", "six"]
+    return [str(n), es[n], en[n]]
+
+
+def _aliases(prefixes: list[str], n: int) -> list[str]:
+    return [f"{p} {w}" for p in prefixes for w in _num_words(n)]
+
+
+def default_layout() -> Layout:
+    """Build the reference warehouse used throughout the project."""
+    W, H = 50.0, 30.0
+    boxes: list[Box] = []
+    t = 0.3  # wall thickness
+    boxes += [
+        Box("wall_s", "wall", W / 2, -t / 2, W + 2 * t, t, 0, 8),
+        Box("wall_n", "wall", W / 2, H + t / 2, W + 2 * t, t, 0, 8),
+        Box("wall_w", "wall", -t / 2, H / 2, t, H, 0, 8),
+        Box("wall_e", "wall", W + t / 2, H / 2, t, H, 0, 8),
+    ]
+    # Structural columns give SLAM extra features in the open areas.
+    for i, (cx, cy) in enumerate([(11, 8.2), (23, 8.2), (35, 8.2), (35, 17.0), (15.0, 27.6), (35.0, 27.6)]):
+        boxes.append(Box(f"column_{i + 1}", "column", cx, cy, 0.4, 0.4, 0, 8))
+    # Dock doors (closed shutters, slightly recessed into the south wall)
+    dock_x = [8.0, 14.0, 20.0, 26.0]
+    for i, x in enumerate(dock_x):
+        boxes.append(Box(f"dock_door_{i + 1}", "dock_door", x, 0.1, 3.0, 0.2, 0, 4))
+    # Racking: 4 rows x 2 segments, separated by a 3 m cross aisle at x = 18
+    rack_y = [10.6, 14.8, 19.0, 23.2]
+    for r, y in enumerate(rack_y):
+        for s, (x0, x1) in enumerate([(5.0, 16.5), (19.5, 31.0)]):
+            boxes.append(Box(f"rack_{r + 1}{'ab'[s]}", "rack", (x0 + x1) / 2, y, x1 - x0, 1.2, 0, 6.0))
+    # Production lines: conveyors on the east side
+    line_y = [7.0, 14.0, 21.0]
+    for i, y in enumerate(line_y):
+        boxes.append(Box(f"conveyor_{i + 1}", "conveyor", 46.0, y, 7.0, 1.2, 0, 1.0))
+    # Chargers on the north wall
+    chg_x = [4.0, 7.0, 10.0]
+    for i, x in enumerate(chg_x):
+        boxes.append(Box(f"charger_{i + 1}", "charger", x, 29.7, 0.6, 0.4, 0, 1.2))
+    # Kitting stations (benches) in the north-east corner
+    kit_x = [43.0, 47.0]
+    for i, x in enumerate(kit_x):
+        boxes.append(Box(f"kitting_{i + 1}", "kitting", x, 29.2, 2.4, 0.9, 0, 1.0))
+
+    # ---------------------------------------------------------------- lanes
+    nodes: dict[str, tuple[float, float]] = {}
+    edges: list[tuple[str, str]] = []
+
+    def chain(names: list[str]) -> None:
+        edges.extend(zip(names, names[1:], strict=False))
+
+    lane_x = {"W": 2.5, "C": 18.0, "E": 33.0, "L": 37.0}
+    lane_y = {"S": 5.6, "A1": 12.7, "A2": 16.9, "A3": 21.1, "N": 25.7}
+    # Rack aisles only run between racks (x 2.5..33); south & north lanes run full width.
+    for ky, y in lane_y.items():
+        xs = dict(lane_x) if ky in ("S", "N") else {k: v for k, v in lane_x.items() if k != "L"}
+        for kx, x in xs.items():
+            nodes[f"{ky}{kx}"] = (x, y)
+    # Extra junction nodes (where stations attach)
+    for i, x in enumerate(dock_x):
+        nodes[f"S{i + 1}"] = (x, lane_y["S"])
+    store_x = [21.0, 24.5, 28.0, 31.0]
+    for i, x in enumerate(store_x):
+        nodes[f"N{i + 1}"] = (x, lane_y["N"])
+    for i, x in enumerate(chg_x):
+        nodes[f"NC{i + 1}"] = (x, lane_y["N"])
+    for i, y in enumerate(line_y):
+        nodes[f"L{i + 1}"] = (lane_x["L"], y)
+    nodes["NK"] = (kit_x[0], lane_y["N"])
+    nodes["NK2"] = (kit_x[1], lane_y["N"])
+
+    def lane_sorted(prefix_filter, key) -> list[str]:
+        return sorted([n for n in nodes if prefix_filter(n)], key=key)
+
+    south = lane_sorted(lambda n: n.startswith("S"), lambda n: nodes[n][0])
+    north = lane_sorted(lambda n: n.startswith("N"), lambda n: nodes[n][0])
+    chain(south)
+    chain(north)
+    for a in ("A1", "A2", "A3"):
+        chain([f"{a}W", f"{a}C", f"{a}E"])
+    for kx in ("W", "C", "E"):
+        chain([f"S{kx}", f"A1{kx}", f"A2{kx}", f"A3{kx}", f"N{kx}"])
+    chain(["SL", "L1", "L2", "L3", "NL"])
+    # Station nodes (pre-dock poses)
+    stations: dict[str, Station] = {}
+    for i, x in enumerate(dock_x):
+        sid = f"DOCK_{i + 1}"
+        nodes[sid] = (x, 4.2)  # pre-dock pose: 2 m north of the pick pose (robot centre y = 2.2)
+        edges.append((f"S{i + 1}", sid))
+        stations[sid] = Station(
+            sid,
+            "dock",
+            sid,
+            f"Muelle {i + 1}",
+            f"Dock {i + 1}",
+            _aliases(["muelle", "dock", "loading dock", "muelle de carga"], i + 1),
+            "pallet",
+            (x, 1.6, -math.pi / 2),
+        )
+    for i, y in enumerate(line_y):
+        sid = f"LINE_{i + 1}"
+        nodes[sid] = (38.8, y)
+        edges.append((f"L{i + 1}", sid))
+        stations[sid] = Station(
+            sid,
+            "line",
+            sid,
+            f"Línea {i + 1}",
+            f"Line {i + 1}",
+            _aliases(
+                ["linea", "línea", "line", "production line", "linea de produccion", "línea de producción"],
+                i + 1,
+            ),
+            "pallet",
+            (38.8 + DOCKING_RUN + 0.6, y, 0.0),
+        )
+    for i, x in enumerate(store_x):
+        sid = f"STORE_{i + 1}"
+        nodes[sid] = (x, 26.4)
+        edges.append((f"N{i + 1}", sid))
+        stations[sid] = Station(
+            sid,
+            "store",
+            sid,
+            f"Almacén {i + 1}",
+            f"Storage {i + 1}",
+            _aliases(["almacen", "almacén", "storage", "store", "buffer", "pulmon", "pulmón"], i + 1),
+            "pallet",
+            (x, 26.4 + DOCKING_RUN + 0.6, math.pi / 2),
+        )
+    for i, x in enumerate(chg_x):
+        sid = f"CHG_{i + 1}"
+        nodes[sid] = (x, 27.0)
+        edges.append((f"NC{i + 1}", sid))
+        stations[sid] = Station(
+            sid,
+            "charger",
+            sid,
+            f"Cargador {i + 1}",
+            f"Charger {i + 1}",
+            _aliases(
+                ["cargador", "charger", "estacion de carga", "estación de carga", "charging station"], i + 1
+            ),
+            "none",
+            (x, 29.5, math.pi / 2),
+        )
+    for i, x in enumerate(kit_x):
+        sid = f"KIT_{i + 1}"
+        nodes[sid] = (x, 26.4)
+        edges.append((["NK", "NK2"][i], sid))
+        stations[sid] = Station(
+            sid,
+            "kit",
+            sid,
+            f"Kitting {i + 1}",
+            f"Kitting {i + 1}",
+            _aliases(
+                ["kitting", "puesto de kitting", "puesto", "workstation", "estacion", "estación"], i + 1
+            ),
+            "cart",
+            (x, 28.2, math.pi / 2),
+        )
+
+    zones = [
+        Zone("dock_area", "speed_limit", [(3, 0), (29, 0), (29, 4.6), (3, 4.6)], 0.6),
+        Zone("line_area", "pedestrian", [(40.0, 3.5), (50, 3.5), (50, 24.5), (40.0, 24.5)], 0.5),
+        Zone("kitting_area", "pedestrian", [(40, 27.0), (50, 27.0), (50, 30), (40, 30)], 0.5),
+        Zone("rack_aisles", "speed_limit", [(5, 10.0), (31, 10.0), (31, 23.8), (5, 23.8)], 1.0),
+    ]
+
+    # ------------------------------------------------- pedestrian waypoints
+    ped_nodes = {
+        "P_line1": (44.0, 8.3),
+        "P_line2": (44.0, 15.3),
+        "P_line3": (44.0, 22.3),
+        "P_line1b": (48.0, 8.3),
+        "P_line2b": (48.0, 15.3),
+        "P_line3b": (48.0, 22.3),
+        "P_walk_s": (40.0, 5.0),
+        "P_walk_m": (40.0, 11.0),
+        "P_walk_m2": (40.0, 17.5),
+        "P_walk_n": (40.0, 25.0),
+        "P_kit1": (45.0, 28.0),
+        "P_kit2": (49.0, 28.0),
+        "P_dock1": (11.0, 3.0),
+        "P_dock2": (17.0, 3.0),
+        "P_dock3": (23.0, 3.0),
+        "P_office": (32.0, 3.0),
+        "P_cross_s": (18.0, 7.5),
+        "P_cross_a1": (18.0, 12.7),
+        "P_cross_a2": (18.0, 16.9),
+        "P_cross_a3": (18.0, 21.1),
+        "P_cross_n": (18.0, 24.5),
+        "P_aisle1": (9.0, 12.7),
+        "P_aisle2": (26.0, 16.9),
+        "P_aisle3": (10.0, 21.1),
+        "P_store": (26.0, 24.6),
+    }
+    ped_edges = [
+        ("P_line1", "P_line1b"),
+        ("P_line2", "P_line2b"),
+        ("P_line3", "P_line3b"),
+        ("P_walk_m", "P_line1"),
+        ("P_walk_m2", "P_line2"),
+        ("P_walk_n", "P_line3"),
+        ("P_walk_s", "P_walk_m"),
+        ("P_walk_m", "P_walk_m2"),
+        ("P_walk_m2", "P_walk_n"),
+        ("P_walk_n", "P_kit1"),
+        ("P_kit1", "P_kit2"),
+        ("P_dock1", "P_dock2"),
+        ("P_dock2", "P_dock3"),
+        ("P_dock3", "P_office"),
+        ("P_office", "P_walk_s"),
+        ("P_dock2", "P_cross_s"),
+        ("P_cross_s", "P_cross_a1"),
+        ("P_cross_a1", "P_cross_a2"),
+        ("P_cross_a2", "P_cross_a3"),
+        ("P_cross_a3", "P_cross_n"),
+        ("P_cross_a1", "P_aisle1"),
+        ("P_cross_a2", "P_aisle2"),
+        ("P_cross_a3", "P_aisle3"),
+        ("P_cross_n", "P_store"),
+        ("P_store", "P_walk_n"),
+    ]
+    return Layout(W, H, boxes, stations, RouteGraph(nodes, edges), zones, ped_nodes, ped_edges)

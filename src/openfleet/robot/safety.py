@@ -81,7 +81,8 @@ class SafetyScanner:
             in_warn = bool(np.any((ahead > -0.05) & (ahead < warn) & (y < hw + 0.2)))
             # turning on the spot: a circular field around the footprint
             if abs(w_cmd) > 0.05 and abs(v_cmd) < 0.1:
-                r = math.hypot(self.length / 2 + self.front_extra, hw) + 0.15
+                # swept circle of the real footprint (carried pallet included) + measurement margin
+                r = math.hypot(self.length / 2 + self.front_extra, self.width / 2) + 0.08
                 in_prot = in_prot or bool(np.any(np.hypot(points[:, 0], points[:, 1]) < r))
         if in_prot:
             if self.state != "protective":

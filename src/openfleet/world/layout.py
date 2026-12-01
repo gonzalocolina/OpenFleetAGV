@@ -290,7 +290,7 @@ def default_layout() -> Layout:
         Box("wall_e", "wall", W + t / 2, H / 2, t, H, 0, 8),
     ]
     # Structural columns give SLAM extra features in the open areas.
-    for i, (cx, cy) in enumerate([(11, 8.2), (23, 8.2), (35, 8.2), (35, 17.0), (15.0, 27.6), (35.0, 27.6)]):
+    for i, (cx, cy) in enumerate([(11, 8.2), (23, 8.2), (35, 8.2), (35, 17.0), (12.0, 29.4), (35.0, 27.6)]):
         boxes.append(Box(f"column_{i + 1}", "column", cx, cy, 0.4, 0.4, 0, 8))
     # Dock doors (closed shutters, slightly recessed into the south wall)
     dock_x = [8.0, 14.0, 20.0, 26.0]
@@ -306,7 +306,7 @@ def default_layout() -> Layout:
     for i, y in enumerate(line_y):
         boxes.append(Box(f"conveyor_{i + 1}", "conveyor", 46.0, y, 7.0, 1.2, 0, 1.0))
     # Chargers on the north wall
-    chg_x = [4.0, 7.0, 10.0]
+    chg_x = [4.5, 7.5, 10.5]
     for i, x in enumerate(chg_x):
         boxes.append(Box(f"charger_{i + 1}", "charger", x, 29.7, 0.6, 0.4, 0, 1.2))
     # Kitting stations (benches) in the north-east corner
@@ -327,7 +327,7 @@ def default_layout() -> Layout:
             oneway.update(pairs)
 
     lane_x = {"W": 2.5, "C": 18.0, "E": 33.0, "L": 37.0}
-    lane_y = {"S": 5.6, "A1": 12.7, "A2": 16.9, "A3": 21.1, "N": 25.7}
+    lane_y = {"S": 5.6, "A1": 12.7, "A2": 16.9, "A3": 21.1, "N": 25.2}
     # Rack aisles only run between racks (x 2.5..33); south & north lanes run full width.
     for ky, y in lane_y.items():
         xs = dict(lane_x) if ky in ("S", "N") else {k: v for k, v in lane_x.items() if k != "L"}
@@ -343,7 +343,7 @@ def default_layout() -> Layout:
         nodes[f"NC{i + 1}"] = (x, lane_y["N"])
     for i, y in enumerate(line_y):
         nodes[f"L{i + 1}"] = (lane_x["L"], y)
-    park_x = [13.0, 16.8, 39.5]
+    park_x = [13.5, 16.3, 39.5]
     for i, x in enumerate(park_x):
         nodes[f"NP{i + 1}"] = (x, lane_y["N"])
     sup_y = [11.0, 19.5]
@@ -365,9 +365,11 @@ def default_layout() -> Layout:
     nl = north.index("NL")
     chain(north[: nl + 1][::-1], one_way=True)  # NL -> ... -> NW (westbound)
     chain(north[nl:])  # NL <-> NP3 <-> NK <-> NK2 (dead end, two-way)
-    chain(["A1W", "A1C", "A1E"], one_way=True)  # eastbound
-    chain(["A2E", "A2C", "A2W"], one_way=True)  # westbound
-    chain(["A3W", "A3C", "A3E"], one_way=True)  # eastbound
+    # The west halves of the rack aisles are a manual-forklift zone (reach trucks serving the
+    # racks): no AMR lanes there. Mixed traffic only meets at marked crossings.
+    chain(["A1C", "A1E"], one_way=True)  # eastbound
+    chain(["A2E", "A2C"], one_way=True)  # westbound
+    chain(["A3C", "A3E"], one_way=True)  # eastbound
     chain(["NW", "A3W", "A2W", "A1W", "SW"], one_way=True)  # west lane southbound
     chain(["NC", "A3C", "A2C", "A1C", "SC"], one_way=True)  # cross aisle southbound
     chain(["SE", "A1E", "A2E", "A3E", "NE"], one_way=True)  # east lane northbound
@@ -411,7 +413,7 @@ def default_layout() -> Layout:
         )
     for i, x in enumerate(store_x):
         sid = f"STORE_{i + 1}"
-        nodes[sid] = (x, 26.4)
+        nodes[sid] = (x, 26.7)  # pre-dock pose 1.5 m off the lane, 1.7 m before the pick pose
         edges.append((f"N{i + 1}", sid))
         stations[sid] = Station(
             sid,
@@ -425,7 +427,7 @@ def default_layout() -> Layout:
         )
     for i, x in enumerate(chg_x):
         sid = f"CHG_{i + 1}"
-        nodes[sid] = (x, 27.0)
+        nodes[sid] = (x, 27.2)
         edges.append((f"NC{i + 1}", sid))
         stations[sid] = Station(
             sid,
@@ -517,11 +519,10 @@ def default_layout() -> Layout:
         "P_cross_a1": (18.0, 12.7),
         "P_cross_a2": (18.0, 16.9),
         "P_cross_a3": (18.0, 21.1),
-        "P_cross_n": (18.0, 24.5),
+        "P_cross_n": (18.0, 24.2),
         "P_aisle1": (9.0, 12.7),
         "P_aisle2": (26.0, 16.9),
         "P_aisle3": (10.0, 21.1),
-        "P_store": (26.0, 24.6),
     }
     ped_edges = [
         ("P_line1", "P_line1b"),
@@ -547,7 +548,5 @@ def default_layout() -> Layout:
         ("P_cross_a1", "P_aisle1"),
         ("P_cross_a2", "P_aisle2"),
         ("P_cross_a3", "P_aisle3"),
-        ("P_cross_n", "P_store"),
-        ("P_store", "P_walk_n"),
     ]
     return Layout(W, H, boxes, stations, RouteGraph(nodes, edges, oneway), zones, ped_nodes, ped_edges)

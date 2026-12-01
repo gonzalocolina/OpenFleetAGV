@@ -1,4 +1,4 @@
-"""Non-robot traffic: pedestrians (operators, visitors) and manually driven forklifts.
+"""Non-robot traffic: pedestrians (operators, visitors) and manual forklifts (reach trucks).
 
 They do not cooperate with the robots beyond what people really do: pedestrians
 only stop when they are about to walk into a machine, forklift drivers brake for
@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from openfleet.common.geometry import Pose2D, rect_corners, wrap_angle
+from openfleet.common.geometry import Pose2D, rect_corners
 
 if TYPE_CHECKING:
     from openfleet.sim.world import World
@@ -185,142 +185,52 @@ class Human:
         self.yield_to = robot.id
 
 
-class Forklift:
-    """Manually driven counterbalance forklift moving pallets between docks and racks."""
+class AisleForklift:
+    """Reach truck working in a rack aisle (its own traffic zone): drives forward or in reverse
+    along the aisle between bays, stops for picking/put-away, brakes for people."""
 
     length, width = 2.4, 1.15
 
-    def __init__(self, fid: str, layout: Layout, node: str, rng: np.random.Generator):
-        self.id, self.layout, self.rng = fid, layout, rng
-        x, y = layout.graph.nodes[node]
-        self.node = node
-        self.pose = Pose2D(x, y, 0.0)
+    def __init__(self, fid: str, y: float, x_range: tuple[float, float], rng: np.random.Generator) -> None:
+        self.id, self.rng, self.y, self.x_range = fid, rng, y, x_range
+        x = float(rng.uniform(*x_range))
+        self.pose = Pose2D(x, y, 0.0 if rng.random() < 0.5 else math.pi)
         self.v = 0.0
-        self.vmax = float(rng.uniform(1.2, 1.6))
-        self.path: list[str] = []
+        self.target = x
         self.wait = float(rng.uniform(0, 10))
-        self.blocked_for = 0.0
-        self.blocker = (0.0, 0.0)
-        # working area: docks <-> rack aisles (west of the line-side lanes, like a marked forklift zone)
-        self.targets = [
-            n
-            for n in layout.graph.nodes
-            if n[:1] in ("S", "A") and not n.startswith("STORE") and layout.graph.nodes[n][0] < 31.0
-        ]
-        deg: dict[str, int] = {}
-        for a, b in layout.graph.edges:
-            deg[a] = deg.get(a, 0) + 1
-            deg[b] = deg.get(b, 0) + 1
-        self.crossings = [layout.graph.nodes[n] for n, d in deg.items() if d >= 3]
 
     def corners(self) -> np.ndarray:
         return rect_corners(self.pose.x, self.pose.y, self.length, self.width, self.pose.theta)
 
-    def _blocked(self, world: World) -> bool:
-        """The driver brakes for anything inside the swept box ahead of the forks."""
-        from openfleet.common.geometry import polygons_overlap
-        from openfleet.sim.world import _point_in_poly_dist
-
-        reach = 1.2 + self.v * 1.0
-        centre = self.pose.compose(Pose2D(self.length / 2 + reach / 2, 0, 0))
-        box = rect_corners(centre.x, centre.y, reach + 0.2, self.width + 0.4, self.pose.theta)
-        near = reach + 3.5
-        for r in world.robots.values():
-            # drivers keep ~0.6 m from robots (plant traffic rule), robots are watched while they move
-            keep = rect_corners(r.pose.x, r.pose.y, r.spec.length + 1.2, r.spec.width + 1.2, r.pose.theta)
-            if math.hypot(r.pose.x - centre.x, r.pose.y - centre.y) < near and polygons_overlap(box, keep):
-                self.blocker = (r.pose.x, r.pose.y)
-                return True
-        for h in world.humans:
-            if math.hypot(h.x - centre.x, h.y - centre.y) < near and _point_in_poly_dist(box, h.x, h.y) < 0.3:
-                self.blocker = (h.x, h.y)
-                return True
-        for f in world.forklifts:
-            if (
-                f is not self
-                and math.hypot(f.pose.x - centre.x, f.pose.y - centre.y) < near
-                and polygons_overlap(box, f.corners())
-            ):
-                self.blocker = (f.pose.x, f.pose.y)
-                return True
-        return False
-
-    def _swing_clear(self, world: World) -> bool:
-        from openfleet.sim.world import _point_in_poly_dist
-
-        rad = math.hypot(self.length / 2, self.width / 2) + 0.25
-        for r in world.robots.values():
-            close = math.hypot(r.pose.x - self.pose.x, r.pose.y - self.pose.y) < rad + r.radius
-            if close and _point_in_poly_dist(r.footprint(), self.pose.x, self.pose.y) < rad:
-                return False
-        return all(math.hypot(h.x - self.pose.x, h.y - self.pose.y) > rad + 0.1 for h in world.humans)
-
-    def _detour_away(self) -> None:
-        g = self.layout.graph
-        away = np.array([self.pose.x - self.blocker[0], self.pose.y - self.blocker[1]])
-        # start from the nearest node on the free side (not the one behind the blocker)
-        ahead = [
-            n
-            for n, (x, y) in g.nodes.items()
-            if float(np.array([x - self.pose.x, y - self.pose.y]) @ away) > 0
-        ]
-        here = g.nearest_node(self.pose.x, self.pose.y, ahead or None)
-        options = []
-        for goal in self.targets:
-            p = g.shortest_path(here, goal)
-            if not p or len(p) < 2:
-                continue
-            nx, ny = g.nodes[p[1]]
-            if float(np.array([nx - self.pose.x, ny - self.pose.y]) @ away) > 0:
-                options.append(p)
-        if options:
-            p = options[int(self.rng.integers(len(options)))]
-            self.path, self.node = p[1:], p[-1]
-        else:
-            self.path, self.node, self.wait = [], here, 6.0
-
     def step(self, dt: float, world: World) -> None:
         if self.wait > 0:
             self.wait -= dt
+            self.v = 0.0
             return
-        if not self.path:
-            goal = self.targets[int(self.rng.integers(len(self.targets)))]
-            p = self.layout.graph.shortest_path(self.node, goal) or [self.node]
-            self.path = p[1:]
-            self.node = goal
-            if not self.path:
-                self.wait = 5.0
+        dx = self.target - self.pose.x
+        if abs(dx) < 0.05:
+            self.wait = float(self.rng.uniform(8, 30))  # picking / put-away at a bay
+            self.target = float(self.rng.uniform(*self.x_range))
+            self.v = 0.0
             return
-        tx, ty = self.layout.graph.nodes[self.path[0]]
-        dx, dy = tx - self.pose.x, ty - self.pose.y
-        dist = math.hypot(dx, dy)
-        if dist < 0.1:
-            self.path.pop(0)
-            if not self.path:
-                self.wait = float(self.rng.uniform(8, 30))
-                self.v = 0.0
-            return
-        target_th = math.atan2(dy, dx)
-        dth = wrap_angle(target_th - self.pose.theta)
-        th = self.pose.theta + float(np.clip(dth, -1.2 * dt, 1.2 * dt))
-        if abs(dth) > 0.05 and not self._swing_clear(world):
-            th = self.pose.theta  # the tail would swing into someone: wait before turning
-        blocked = self._blocked(world)
-        self.blocked_for = self.blocked_for + dt if blocked else 0.0
-        if self.blocked_for > 4.0:
-            # a driver does not wait forever: back off toward a destination away from the blocker
-            self.blocked_for = 0.0
-            self._detour_away()
-            return
-        near_crossing = any(math.hypot(cx - self.pose.x, cy - self.pose.y) < 3.0 for cx, cy in self.crossings)
-        cruise = min(self.vmax, 0.8) if near_crossing else self.vmax  # slow down at crossings
-        want = 0.0 if blocked else (cruise if abs(dth) < 0.3 else 0.4)
-        want = min(want, math.sqrt(2 * 0.8 * dist) + 0.3)
-        self.v += float(np.clip(want - self.v, -2.0 * dt, 0.8 * dt))
-        step = min(self.v * dt, dist)
-        self.pose = Pose2D(
-            self.pose.x + step * math.cos(th), self.pose.y + step * math.sin(th), wrap_angle(th)
+        heading = math.cos(self.pose.theta)  # +1 facing east, -1 facing west
+        forward = dx * heading > 0
+        vmax = 1.2 if forward else 0.6
+        direction = math.copysign(1.0, dx)
+        # the driver brakes for people ahead in the direction of travel
+        front_x = self.pose.x + direction * self.length / 2
+        blocked = any(
+            abs(h.y - self.y) < 1.2 and 0 < (h.x - front_x) * direction < 1.5 + abs(self.v)
+            for h in world.humans
+        ) or any(
+            abs(r.pose.y - self.y) < 1.5 and 0 < (r.pose.x - front_x) * direction < 2.0 + abs(self.v)
+            for r in world.robots.values()
         )
+        want = 0.0 if blocked else min(vmax, math.sqrt(2 * 0.8 * abs(dx)) + 0.1)
+        speed = abs(self.v) + float(np.clip(want - abs(self.v), -2.0 * dt, 0.8 * dt))
+        self.v = direction * speed if forward else -direction * speed  # signed along the heading
+        step = min(speed * dt, abs(dx))
+        self.pose = Pose2D(self.pose.x + direction * step, self.y, self.pose.theta)
 
 
 def spawn_humans(layout: Layout, n: int, rng: np.random.Generator) -> list[Human]:
@@ -333,6 +243,7 @@ def spawn_humans(layout: Layout, n: int, rng: np.random.Generator) -> list[Human
     ]
 
 
-def spawn_forklifts(layout: Layout, n: int, rng: np.random.Generator) -> list[Forklift]:
-    starts = ["S2", "A2C", "S4", "A1W"]
-    return [Forklift(f"F{i + 1}", layout, starts[i % len(starts)], rng) for i in range(n)]
+def spawn_forklifts(layout: Layout, n: int, rng: np.random.Generator) -> list[AisleForklift]:
+    """Manual forklifts in the west halves of the rack aisles (x 6.4-15.3 m, clear of the AMR lanes)."""
+    aisles = [16.9, 12.7, 21.1]
+    return [AisleForklift(f"F{i + 1}", aisles[i % len(aisles)], (6.4, 15.3), rng) for i in range(n)]

@@ -14,7 +14,7 @@ import numpy as np
 
 from openfleet.common.geometry import Pose2D, polygon_segments, polygons_overlap, rect_corners, wrap_angle
 from openfleet.common.specs import SPECS, RobotSpec
-from openfleet.sim.agents import Forklift, Human, spawn_forklifts, spawn_humans
+from openfleet.sim.agents import AisleForklift, Human, spawn_forklifts, spawn_humans
 from openfleet.sim.lidar import raycast
 from openfleet.world.layout import (
     CART_LENGTH,
@@ -132,7 +132,7 @@ class World:
         self.loads: dict[str, Load] = {}
         self._load_seq = 0
         self.humans: list[Human] = spawn_humans(layout, n_humans, self.rng)
-        self.forklifts: list[Forklift] = spawn_forklifts(layout, n_forklifts, self.rng)
+        self.forklifts: list[AisleForklift] = spawn_forklifts(layout, n_forklifts, self.rng)
         self.collisions = 0
         self.human_contacts = 0
         self.fork_impacts = 0

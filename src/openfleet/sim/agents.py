@@ -136,9 +136,10 @@ class Human:
         lat, lon = relx * nx + rely * ny, relx * fx + rely * fy
         sides = [1.0, -1.0] if lat >= 0 else [-1.0, 1.0]
         hw = robot.spec.width / 2
+        clear_r = robot.radius + 0.5  # outside the circle the robot sweeps when it turns on the spot
         for side in sides:
             for extra in (1.0, 0.8, 0.6):
-                d = side * (hw + extra)
+                d = side * max(hw + extra, math.sqrt(max(clear_r**2 - lon**2, 0.0)))
                 px = robot.pose.x + d * nx + lon * fx
                 py = robot.pose.y + d * ny + lon * fy
                 if float(point_segment_distance(np.array([px, py]), world.static_segments).min()) > 0.3:
@@ -166,6 +167,7 @@ class Forklift:
         self.path: list[str] = []
         self.wait = float(rng.uniform(0, 10))
         self.blocked_for = 0.0
+        self.blocker = (0.0, 0.0)
         self.targets = [n for n in layout.graph.nodes if n[:1] in ("S", "A") and not n.startswith("STORE")]
 
     def corners(self) -> np.ndarray:
@@ -179,20 +181,44 @@ class Forklift:
         reach = 1.2 + self.v * 1.0
         centre = self.pose.compose(Pose2D(self.length / 2 + reach / 2, 0, 0))
         box = rect_corners(centre.x, centre.y, reach + 0.2, self.width + 0.4, self.pose.theta)
+        near = reach + 3.5
         for r in world.robots.values():
-            if math.hypot(r.pose.x - centre.x, r.pose.y - centre.y) < reach + r.radius + 1.0 and polygons_overlap(
+            if math.hypot(r.pose.x - centre.x, r.pose.y - centre.y) < near and polygons_overlap(
                 box, r.footprint()
             ):
+                self.blocker = (r.pose.x, r.pose.y)
                 return True
         for h in world.humans:
-            if math.hypot(h.x - centre.x, h.y - centre.y) < reach + 1.0 and _point_in_poly_dist(box, h.x, h.y) < 0.3:
+            if math.hypot(h.x - centre.x, h.y - centre.y) < near and _point_in_poly_dist(box, h.x, h.y) < 0.3:
+                self.blocker = (h.x, h.y)
                 return True
         for f in world.forklifts:
-            if f is not self and math.hypot(f.pose.x - centre.x, f.pose.y - centre.y) < reach + 2.5 and polygons_overlap(
-                box, f.corners()
+            if (
+                f is not self
+                and math.hypot(f.pose.x - centre.x, f.pose.y - centre.y) < near
+                and polygons_overlap(box, f.corners())
             ):
+                self.blocker = (f.pose.x, f.pose.y)
                 return True
         return False
+
+    def _detour_away(self) -> None:
+        g = self.layout.graph
+        here = g.nearest_node(self.pose.x, self.pose.y)
+        away = np.array([self.pose.x - self.blocker[0], self.pose.y - self.blocker[1]])
+        options = []
+        for goal in self.targets:
+            p = g.shortest_path(here, goal)
+            if not p or len(p) < 2:
+                continue
+            nx, ny = g.nodes[p[1]]
+            if float(np.array([nx - self.pose.x, ny - self.pose.y]) @ away) > 0:
+                options.append(p)
+        if options:
+            p = options[int(self.rng.integers(len(options)))]
+            self.path, self.node = p[1:], p[-1]
+        else:
+            self.path, self.node, self.wait = [], here, 6.0
 
     def step(self, dt: float, world: World) -> None:
         if self.wait > 0:
@@ -220,11 +246,10 @@ class Forklift:
         th = self.pose.theta + float(np.clip(dth, -1.2 * dt, 1.2 * dt))
         blocked = self._blocked(world)
         self.blocked_for = self.blocked_for + dt if blocked else 0.0
-        if self.blocked_for > 8.0:
-            # a driver does not wait forever: pick another destination (often turning away)
+        if self.blocked_for > 4.0:
+            # a driver does not wait forever: back off toward a destination away from the blocker
             self.blocked_for = 0.0
-            self.path = []
-            self.node = self.layout.graph.nearest_node(self.pose.x, self.pose.y)
+            self._detour_away()
             return
         want = 0.0 if blocked else (self.vmax if abs(dth) < 0.3 else 0.4)
         want = min(want, math.sqrt(2 * 0.8 * dist) + 0.3)

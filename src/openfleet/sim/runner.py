@@ -143,6 +143,7 @@ class SimRunner:
                 "truePoses": {rid: [r.pose.x, r.pose.y, r.pose.theta] for rid, r in w.robots.items()},
                 "collisions": w.collisions,
                 "humanContacts": w.human_contacts,
+                "forkImpacts": w.fork_impacts,
                 "worldEvents": [
                     {"t": round(e.t, 1), "kind": e.kind, "robot": e.robot, "detail": e.detail}
                     for e in w.events[-20:]

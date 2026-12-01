@@ -385,7 +385,8 @@ class RobotAgent:
         # intermediate node traversal
         if o.next_idx < stop:
             nx, ny = nxt["nodePosition"]["x"], nxt["nodePosition"]["y"]
-            if math.hypot(nx - self.pose.x, ny - self.pose.y) < 0.4:
+            # passed = close to the node, or the follower already moved beyond it (corners are cut)
+            if math.hypot(nx - self.pose.x, ny - self.pose.y) < 0.4 or self.follower.progress_idx >= 1:
                 self._traverse_node(o.next_idx)
         elif done:
             self._traverse_node(stop)
@@ -467,6 +468,8 @@ class RobotAgent:
             self._dock_stall = getattr(self, "_dock_stall", 0.0) + 0.05
         else:
             self._dock_stall = 0.0
+        if t - task.t_start > 150.0 and task.phase not in ("ACT", "RETREAT", "DONE"):
+            self._dock_stall = 99.0  # overall timeout (e.g. people standing in the way for minutes)
         if self._dock_stall > 4.0:
             self._dock_stall = 0.0
             msg = "docking obstructed (fork contact)"

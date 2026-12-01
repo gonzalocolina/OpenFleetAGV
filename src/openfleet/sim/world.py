@@ -135,6 +135,7 @@ class World:
         self.forklifts: list[Forklift] = spawn_forklifts(layout, n_forklifts, self.rng)
         self.collisions = 0
         self.human_contacts = 0
+        self.fork_impacts = 0
         self._last_contact: dict[tuple[str, str], float] = {}
 
     # ------------------------------------------------------------------ loads
@@ -360,7 +361,9 @@ class World:
                     )
                     speed = abs(r.v)
                     self.events.append(WorldEvent(self.t, ev, r.id, f"{kind} {oid} at {speed:.2f} m/s", oid))
-                    if speed > 0.05:
+                    if kind == "fork_impact":
+                        self.fork_impacts += 1  # docking contact with the target load (not a safety event)
+                    elif speed > 0.05:
                         self.collisions += 1
                         if kind == "human":
                             self.human_contacts += 1

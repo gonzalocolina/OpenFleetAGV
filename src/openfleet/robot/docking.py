@@ -48,6 +48,7 @@ class DockingTask:
     n_expected: int = 3
     realign: int = 0
     backward: bool = False
+    t_start: float = 0.0
     scan: np.ndarray | None = None  # latest lidar points (robot frame), set by the agent
     lidar_refined: bool = False
     vision_used: bool = False
@@ -72,6 +73,7 @@ class DockingController:
 
     def start(self, task: DockingTask, odom: Pose2D, t: float) -> None:
         task.start_odom = odom
+        task.t_start = t
         # nominal target expressed in odometry frame through the current localisation estimate
         rel = task.nominal_target.relative_to(task.pre_pose_map)
         task.target_odom = odom.compose(rel)

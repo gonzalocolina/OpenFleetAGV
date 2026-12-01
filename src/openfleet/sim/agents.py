@@ -172,16 +172,25 @@ class Forklift:
         return rect_corners(self.pose.x, self.pose.y, self.length, self.width, self.pose.theta)
 
     def _blocked(self, world: World) -> bool:
-        ahead = self.pose.compose(Pose2D(self.length / 2 + 1.2 + self.v * 0.8, 0, 0))
-        reach = 1.2 + self.v * 0.8
+        """The driver brakes for anything inside the swept box ahead of the forks."""
+        from openfleet.common.geometry import polygons_overlap
+        from openfleet.sim.world import _point_in_poly_dist
+
+        reach = 1.2 + self.v * 1.0
+        centre = self.pose.compose(Pose2D(self.length / 2 + reach / 2, 0, 0))
+        box = rect_corners(centre.x, centre.y, reach + 0.2, self.width + 0.4, self.pose.theta)
         for r in world.robots.values():
-            if math.hypot(r.pose.x - ahead.x, r.pose.y - ahead.y) < reach + r.spec.length / 2:
+            if math.hypot(r.pose.x - centre.x, r.pose.y - centre.y) < reach + r.radius + 1.0 and polygons_overlap(
+                box, r.footprint()
+            ):
                 return True
         for h in world.humans:
-            if math.hypot(h.x - ahead.x, h.y - ahead.y) < reach:
+            if math.hypot(h.x - centre.x, h.y - centre.y) < reach + 1.0 and _point_in_poly_dist(box, h.x, h.y) < 0.3:
                 return True
         for f in world.forklifts:
-            if f is not self and math.hypot(f.pose.x - ahead.x, f.pose.y - ahead.y) < reach + 1.0:
+            if f is not self and math.hypot(f.pose.x - centre.x, f.pose.y - centre.y) < reach + 2.5 and polygons_overlap(
+                box, f.corners()
+            ):
                 return True
         return False
 

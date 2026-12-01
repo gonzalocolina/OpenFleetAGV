@@ -112,6 +112,7 @@ class RobotAgent:
         self.docked_from: Pose2D | None = None  # odom pose of the node we docked from (to back out)
         self.charging = False
         self._pending_node_actions: int | None = None
+        self._blocked_since: float | None = None
         self.mode = "IDLE"
         self._path_key: tuple | None = None
         self._t_state = self._t_vis = self._t_scan = self._t_perc = self._t_cam = self._t_tel = -1e9
@@ -387,6 +388,7 @@ class RobotAgent:
         vmax = self._edge_speed(nxt["sequenceId"])
         v, w, done = self.follower.compute(self.pose, v_now, vmax, self._scan_pts)
         self.mode = "MOVING"
+        self._watch_blockage(t, v, nxt["nodeId"])
         # intermediate node traversal
         if o.next_idx < stop:
             nx, ny = nxt["nodePosition"]["x"], nxt["nodePosition"]["y"]
@@ -399,6 +401,32 @@ class RobotAgent:
             self._start_node_actions(stop, odom)
             return 0.0, 0.0
         return v, w
+
+    BLOCKED_REPORT_S = 20.0
+
+    def _watch_blockage(self, t: float, v_cmd: float, next_node: str) -> None:
+        """Report `pathBlocked` (VDA 5050 error) when an obstacle has stopped us for too long."""
+        blocked = v_cmd < 0.02 and self.follower.obstacle_dist < 1.2
+        if not blocked:
+            self._blocked_since = None
+            if any(e["errorType"] == "pathBlocked" for e in self.errors):
+                self.errors = [e for e in self.errors if e["errorType"] != "pathBlocked"]
+                self._dirty = True
+            return
+        if self._blocked_since is None:
+            self._blocked_since = t
+        elif t - self._blocked_since > self.BLOCKED_REPORT_S and not any(
+            e["errorType"] == "pathBlocked" for e in self.errors
+        ):
+            self.errors.append(
+                {
+                    "errorType": "pathBlocked",
+                    "errorLevel": "WARNING",
+                    "errorDescription": f"obstacle on the way to {next_node} for {t - self._blocked_since:.0f} s",
+                    "errorReferences": [{"referenceKey": "nodeId", "referenceValue": next_node}],
+                }
+            )
+            self._dirty = True
 
     def _start_node_actions(self, idx: int, odom: Pose2D) -> None:
         o = self.order

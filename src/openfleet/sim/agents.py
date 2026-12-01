@@ -53,6 +53,7 @@ class Human:
         self.wait = float(rng.uniform(0, 20))
         self.v = 0.0
         self.blocked_for = 0.0
+        self.forklift_wait = 0.0
         self.yield_to: str | None = None
         self.arrived_aside = False
         self.yield_wait = 0.0
@@ -68,7 +69,28 @@ class Human:
         ]
         self.node = goal
 
+    def _robot_coming(self, world: World):
+        """A robot whose driving corridor (next 3 m) contains this person, if any."""
+        for r in world.robots.values():
+            dx, dy = self.x - r.pose.x, self.y - r.pose.y
+            if dx * dx + dy * dy > 16.0:
+                continue
+            c, s = math.cos(r.pose.theta), math.sin(r.pose.theta)
+            lon, lat = dx * c + dy * s, -dx * s + dy * c
+            if r.spec.length / 2 < lon < r.spec.length / 2 + 3.0 and abs(lat) < r.spec.width / 2 + 0.5:
+                return r
+        return None
+
     def step(self, dt: float, world: World) -> None:
+        if self.yield_to is None and (self.wait > 0 or self.v < 0.2):
+            # standing in front of a robot that wants to pass: make room (people do)
+            self._t_check = getattr(self, "_t_check", 0.0) + dt
+            if self._t_check > 0.5:
+                self._t_check = 0.0
+                r = self._robot_coming(world)
+                if r is not None:
+                    self.wait = 0.0
+                    self._step_aside(world, r)
         if self.yield_to is not None and self.arrived_aside:
             r = world.robots.get(self.yield_to)
             self.yield_wait += dt
@@ -118,9 +140,20 @@ class Human:
                         self._step_aside(world, r)
                     return
         for f in world.forklifts:
-            if math.hypot(f.pose.x - nx, f.pose.y - ny) < 2.0:
+            d_next = math.hypot(f.pose.x - nx, f.pose.y - ny)
+            if d_next < 2.0 and d_next < math.hypot(f.pose.x - self.x, f.pose.y - self.y):
                 self.v = 0.0
+                self.forklift_wait += dt
+                if self.forklift_wait > 2.0:
+                    # nobody waits next to a forklift: turn round and take another way
+                    self.forklift_wait = 0.0
+                    self.node = min(
+                        self.layout.ped_nodes,
+                        key=lambda n: math.dist(self.layout.ped_nodes[n], (self.x, self.y)),
+                    )
+                    self.path = []
                 return
+        self.forklift_wait = 0.0
         self.x, self.y, self.v = nx, ny, self.speed
         self.blocked_for = 0.0
 
@@ -163,12 +196,22 @@ class Forklift:
         self.node = node
         self.pose = Pose2D(x, y, 0.0)
         self.v = 0.0
-        self.vmax = float(rng.uniform(1.5, 2.0))
+        self.vmax = float(rng.uniform(1.2, 1.6))
         self.path: list[str] = []
         self.wait = float(rng.uniform(0, 10))
         self.blocked_for = 0.0
         self.blocker = (0.0, 0.0)
-        self.targets = [n for n in layout.graph.nodes if n[:1] in ("S", "A") and not n.startswith("STORE")]
+        # working area: docks <-> rack aisles (west of the line-side lanes, like a marked forklift zone)
+        self.targets = [
+            n
+            for n in layout.graph.nodes
+            if n[:1] in ("S", "A") and not n.startswith("STORE") and layout.graph.nodes[n][0] < 31.0
+        ]
+        deg: dict[str, int] = {}
+        for a, b in layout.graph.edges:
+            deg[a] = deg.get(a, 0) + 1
+            deg[b] = deg.get(b, 0) + 1
+        self.crossings = [layout.graph.nodes[n] for n, d in deg.items() if d >= 3]
 
     def corners(self) -> np.ndarray:
         return rect_corners(self.pose.x, self.pose.y, self.length, self.width, self.pose.theta)
@@ -183,9 +226,9 @@ class Forklift:
         box = rect_corners(centre.x, centre.y, reach + 0.2, self.width + 0.4, self.pose.theta)
         near = reach + 3.5
         for r in world.robots.values():
-            if math.hypot(r.pose.x - centre.x, r.pose.y - centre.y) < near and polygons_overlap(
-                box, r.footprint()
-            ):
+            # drivers keep ~0.6 m from robots (plant traffic rule), robots are watched while they move
+            keep = rect_corners(r.pose.x, r.pose.y, r.spec.length + 1.2, r.spec.width + 1.2, r.pose.theta)
+            if math.hypot(r.pose.x - centre.x, r.pose.y - centre.y) < near and polygons_overlap(box, keep):
                 self.blocker = (r.pose.x, r.pose.y)
                 return True
         for h in world.humans:
@@ -202,10 +245,26 @@ class Forklift:
                 return True
         return False
 
+    def _swing_clear(self, world: World) -> bool:
+        from openfleet.sim.world import _point_in_poly_dist
+
+        rad = math.hypot(self.length / 2, self.width / 2) + 0.25
+        for r in world.robots.values():
+            close = math.hypot(r.pose.x - self.pose.x, r.pose.y - self.pose.y) < rad + r.radius
+            if close and _point_in_poly_dist(r.footprint(), self.pose.x, self.pose.y) < rad:
+                return False
+        return all(math.hypot(h.x - self.pose.x, h.y - self.pose.y) > rad + 0.1 for h in world.humans)
+
     def _detour_away(self) -> None:
         g = self.layout.graph
-        here = g.nearest_node(self.pose.x, self.pose.y)
         away = np.array([self.pose.x - self.blocker[0], self.pose.y - self.blocker[1]])
+        # start from the nearest node on the free side (not the one behind the blocker)
+        ahead = [
+            n
+            for n, (x, y) in g.nodes.items()
+            if float(np.array([x - self.pose.x, y - self.pose.y]) @ away) > 0
+        ]
+        here = g.nearest_node(self.pose.x, self.pose.y, ahead or None)
         options = []
         for goal in self.targets:
             p = g.shortest_path(here, goal)
@@ -244,6 +303,8 @@ class Forklift:
         target_th = math.atan2(dy, dx)
         dth = wrap_angle(target_th - self.pose.theta)
         th = self.pose.theta + float(np.clip(dth, -1.2 * dt, 1.2 * dt))
+        if abs(dth) > 0.05 and not self._swing_clear(world):
+            th = self.pose.theta  # the tail would swing into someone: wait before turning
         blocked = self._blocked(world)
         self.blocked_for = self.blocked_for + dt if blocked else 0.0
         if self.blocked_for > 4.0:
@@ -251,7 +312,9 @@ class Forklift:
             self.blocked_for = 0.0
             self._detour_away()
             return
-        want = 0.0 if blocked else (self.vmax if abs(dth) < 0.3 else 0.4)
+        near_crossing = any(math.hypot(cx - self.pose.x, cy - self.pose.y) < 3.0 for cx, cy in self.crossings)
+        cruise = min(self.vmax, 0.8) if near_crossing else self.vmax  # slow down at crossings
+        want = 0.0 if blocked else (cruise if abs(dth) < 0.3 else 0.4)
         want = min(want, math.sqrt(2 * 0.8 * dist) + 0.3)
         self.v += float(np.clip(want - self.v, -2.0 * dt, 0.8 * dt))
         step = min(self.v * dt, dist)

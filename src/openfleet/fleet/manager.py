@@ -263,6 +263,10 @@ class FleetManager:
             self._abort_job(r, "robot failure")
         self._log_vda(topic, "robot->fleet", msg)
         self._progress_job(r, msg)
+        blocked = [e for e in msg.get("errors", []) if e.get("errorType") == "pathBlocked"]
+        if blocked and r.job is not None and self.t - r.job.started > 5.0:
+            refs = {x["referenceKey"]: x["referenceValue"] for x in blocked[0].get("errorReferences", [])}
+            self._replan_around(r, refs.get("nodeId"), msg)
 
     def _on_telemetry(self, topic: str, msg: dict) -> None:
         serial = topic.split("/")[2]
@@ -425,7 +429,50 @@ class FleetManager:
             and r.maintenance is None
             and (allow_charging or not r.charging)
             and bool(r.state)
+            and not r.loaded  # a robot still holding a load first puts it down (see _rescue_loaded)
         )
+
+    def _rescue_loaded(self, t: float) -> None:
+        """A robot left with a load (e.g. after a failed drop) puts it down at the nearest free station."""
+        for r in self.robots.values():
+            if (
+                r.job is not None
+                or not r.loaded
+                or r.failed
+                or r.connection != "ONLINE"
+                or r.mode in ("PAUSED", "ERROR")
+            ):
+                continue
+            booked = {
+                o.destination for o in self.orders.values() if o.status in ("pending", "assigned", "active")
+            }
+            booked |= {
+                o.source for o in self.orders.values() if o.status in ("pending", "assigned", "active")
+            }
+            kinds = ("store", "dock") if r.kind == "pallet" else ("kit", "lineside")
+            free = [
+                sid
+                for sid, st in self.layout.stations.items()
+                if st.kind in kinds and not self.stations_state.get(sid) and sid not in booked
+            ]
+            if not free:
+                continue
+            sid = min(free, key=lambda x: self.dist(self._robot_node(r), x))
+            st = self.layout.stations[sid]
+            x, y, th = st.load_pose
+            drop = vda.action(
+                "drop",
+                f"a-{next(self._action_seq)}",
+                "HARD",
+                {
+                    "loadType": r.kind,
+                    "stationId": sid,
+                    "loadPose": {"x": x, "y": y, "theta": th},
+                },
+            )
+            ok, _ = self._start_job(r, "putdown", st.node, {"__end__": [drop]}, station=sid)
+            if ok:
+                self._event("warn", r.serial, f"still holding a load: putting it down at {sid}")
 
     def _free_stations(self, kind: str) -> list[str]:
         used = {r.job.station for r in self.robots.values() if r.job and r.job.station}
@@ -624,6 +671,42 @@ class FleetManager:
                 self._event("info", r.serial, f"charging at {job.station}")
             self._finish_job(r)
 
+    def _replan_around(self, r: RobotRecord, blocked_node: str | None, st: dict) -> None:
+        """The robot reports a blocked path: cancel its order and send a new one around the obstacle."""
+        job = r.job
+        assert job is not None
+        done = {
+            a["actionId"] for a in st.get("actionStates", []) if a["actionStatus"] in ("FINISHED", "FAILED")
+        }
+        here = st.get("lastNodeSequenceId", 0) // 2
+        remaining = [
+            (job.route[i], acts)
+            for i, acts in sorted(job.actions.items())
+            if i > here or any(a["actionId"] not in done for a in acts)
+        ]
+        goals = [n for n, _ in remaining] or [job.route[-1]]
+        start = self._robot_node(r)
+        avoid = {blocked_node} if blocked_node and blocked_node not in goals else set()
+        route, actions = [start], {}
+        for node, acts in remaining or [(job.route[-1], [])]:
+            seg = self.graph.shortest_path(route[-1], node, blocked=avoid)
+            if seg is None:
+                return  # no way around: keep waiting
+            route += seg[1:]
+            fresh = [a for a in acts if a["actionId"] not in done]
+            if fresh:
+                actions[len(route) - 1] = [{**a, "actionId": f"a-{next(self._action_seq)}"} for a in fresh]
+        if route == job.route[here:]:
+            return
+        self._send_instant(r, "cancelOrder")
+        kind, task_id, station = job.kind, job.task_id, job.station
+        self.traffic.clear_route(r.serial, None)
+        r.job = None
+        self._start_job(r, kind, None, actions, station=station, route=route, task_id=task_id)
+        if task_id and task_id in self.orders:
+            self.orders[task_id].vda_order_id = r.job.order_id if r.job else None
+        self._event("warn", r.serial, f"path blocked before {blocked_node}: re-planned around it")
+
     def _finish_job(self, r: RobotRecord) -> None:
         if r.job is not None:
             r.busy_time += self.t - r.job.started if r.job.kind == "task" else 0.0
@@ -659,6 +742,7 @@ class FleetManager:
         if t - self._t_dispatch >= 1.0:
             self._t_dispatch = t
             self._dispatch(t)
+            self._rescue_loaded(t)
 
     def _resolve_deadlocks(self, t: float) -> None:
         cycle = self.traffic.find_deadlock()
@@ -686,7 +770,7 @@ class FleetManager:
         for wp in waypoints:
             seg = self.graph.shortest_path(new[-1], wp, blocked=blocked)
             if seg is None:
-                tr.waiting_since = t  # try again later
+                tr.waiting_since = t  # no way around yet: try again later
                 return
             new += seg[1:]
         if new == remaining:

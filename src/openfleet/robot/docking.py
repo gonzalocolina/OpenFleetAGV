@@ -102,7 +102,9 @@ class DockingController:
             return  # implausible: probably another object
         rng = max(math.hypot(load_pose_robot.x, load_pose_robot.y) - load_len / 2, 0.3)
         sigma_xy = 0.004 + 0.01 * rng**2
-        sigma_yaw = math.radians(1.0 + 1.2 * rng)
+        # camera yaw accuracy differs a lot per load type (see results/vision_eval.json):
+        # carts ~0.3-0.5 deg median at 1-3 m, pallets 2-4 deg
+        sigma_yaw = math.radians((0.4 + 0.3 * rng) if task.load_kind == "cart" else (1.0 + 1.2 * rng))
         task.measurements.append(face)
         task.weights.append((1 / sigma_xy**2, 1 / sigma_yaw**2))
         task.measurements, task.weights = task.measurements[-6:], task.weights[-6:]

@@ -29,7 +29,13 @@ class Route:
 
 
 class TrafficManager:
-    def __init__(self, graph: RouteGraph, lookahead_nodes: int = 4, lookahead_m: float = 9.0) -> None:
+    def __init__(
+        self,
+        graph: RouteGraph,
+        lookahead_nodes: int = 4,
+        lookahead_m: float = 9.0,
+        conflict_radius: float = 2.6,
+    ) -> None:
         self.graph = graph
         self.lookahead_nodes = lookahead_nodes
         self.lookahead_m = lookahead_m
@@ -37,6 +43,18 @@ class TrafficManager:
         self.routes: dict[str, Route] = {}
         self.positions: dict[str, tuple[float, float]] = {}
         self.parked: dict[str, str] = {}  # robot -> node it stands on when idle
+        # conflict zones between *lane* nodes only: station nodes are dead ends that parked/charging
+        # robots hold for a long time and must not block the lane next to them
+        deg: dict[str, int] = {n: 0 for n in graph.nodes}
+        for a, b in graph.edges:
+            deg[a] += 1
+            deg[b] += 1
+        lane = [n for n, d in deg.items() if d >= 2]
+        self.conflicts: dict[str, list[str]] = {n: [] for n in graph.nodes}
+        for a in lane:
+            self.conflicts[a] = [
+                b for b in lane if b != a and math.dist(graph.nodes[a], graph.nodes[b]) < conflict_radius
+            ]
 
     # ----------------------------------------------------------------- queries
     def held_by(self, robot: str) -> set[str]:
@@ -112,11 +130,16 @@ class TrafficManager:
                 if i - r.progress > self.lookahead_nodes and dist > self.lookahead_m:
                     break
                 h = self.holder.get(n)
+                if h is None or h == rid:
+                    # nodes closer than a robot length form one conflict zone (a robot standing or
+                    # turning on one of them would overlap a robot on the other)
+                    h = next(
+                        (self.holder[c] for c in self.conflicts[n] if self.holder.get(c) not in (None, rid)),
+                        None,
+                    )
                 if h is not None and h != rid:
                     r.waiting_for = h
                     break
-                # do not release a node whose *next* step would put us head-on with a robot
-                # standing on the node right after it while it is waiting toward us
                 self.holder[n] = rid
                 dist += self.graph.dist(r.nodes[i - 1], n)
                 new_rel = i

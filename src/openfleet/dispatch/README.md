@@ -1,5 +1,13 @@
 # Fleet task dispatching
 
+> **Update (final layout).** The hall later moved to a one-way circulation scheme
+> (`docs/decisions.md` §3b) and the dispatcher was retrained on it (`scripts/train_dispatch.py
+> --max-minutes 35`, 305 generations). Current held-out results (8 scenarios × 30 shifts,
+> `results/dispatch_benchmark.json`): AI mean lead ×0.51, p95 ×0.47, 152 SLA misses/shift vs
+> 283 for FIFO + nearest; prior rule alone ×0.54 / ×0.62. Tables further down are from the first
+> training on the two-way graph and are kept for the record.
+
+
 Which idle robot takes which transport order, when does it go to charge, when should it
 wait. One `Dispatcher` object (`interface.py`) runs unchanged in the abstract simulator
 used here and in the fleet manager; runtime inference uses onnxruntime only.

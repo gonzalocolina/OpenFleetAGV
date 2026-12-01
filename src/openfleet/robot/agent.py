@@ -517,7 +517,13 @@ class RobotAgent:
         st = self.docking_action
         # obstruction watchdog (fork tip / bumper contact): commanded motion but no progress
         v_now, _ = self.hw.velocity()
-        if task.phase in ("TO_PRE", "INSERT") and v > 0.02 and abs(v_now) < 0.01:
+        # (a protective stop for a person crossing is not a contact: wait for the field to clear)
+        if (
+            task.phase in ("TO_PRE", "INSERT")
+            and v > 0.02
+            and abs(v_now) < 0.01
+            and self.safety.state == "clear"
+        ):
             self._dock_stall = getattr(self, "_dock_stall", 0.0) + 0.05
         else:
             self._dock_stall = 0.0

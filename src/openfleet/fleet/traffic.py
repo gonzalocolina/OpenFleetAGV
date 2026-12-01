@@ -50,6 +50,7 @@ class TrafficManager:
             deg[a] += 1
             deg[b] += 1
         lane = [n for n, d in deg.items() if d >= 2]
+        self.dead_ends = {n for n, d in deg.items() if d == 1}
         self.conflicts: dict[str, list[str]] = {n: [] for n in graph.nodes}
         for a in lane:
             self.conflicts[a] = [
@@ -137,6 +138,12 @@ class TrafficManager:
                         (self.holder[c] for c in self.conflicts[n] if self.holder.get(c) not in (None, rid)),
                         None,
                     )
+                if (h is None or h == rid) and i + 1 < len(r.nodes) and r.nodes[i + 1] in self.dead_ends:
+                    # never queue on the access node of a dead-end spur someone else is in: that robot
+                    # has to leave through this very node
+                    occ = self.holder.get(r.nodes[i + 1])
+                    if occ not in (None, rid):
+                        h = occ
                 if h is not None and h != rid:
                     r.waiting_for = h
                     break

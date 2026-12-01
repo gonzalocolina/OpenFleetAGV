@@ -236,6 +236,27 @@ def _aliases(prefixes: list[str], n: int) -> list[str]:
     return [f"{p} {w}" for p in prefixes for w in _num_words(n)]
 
 
+def _subdivide(
+    nodes: dict[str, tuple[float, float]], edges: list[tuple[str, str]], max_len: float, keep: set[str]
+) -> None:
+    """Split long lane edges with intermediate nodes (finer-grained traffic reservations)."""
+    out: list[tuple[str, str]] = []
+    for a, b in edges:
+        (xa, ya), (xb, yb) = nodes[a], nodes[b]
+        n = int(math.ceil(math.hypot(xb - xa, yb - ya) / max_len))
+        if n <= 1 or a in keep or b in keep:
+            out.append((a, b))
+            continue
+        prev = a
+        for k in range(1, n):
+            mid = f"{a}_{b}_{k}"
+            nodes[mid] = (xa + (xb - xa) * k / n, ya + (yb - ya) * k / n)
+            out.append((prev, mid))
+            prev = mid
+        out.append((prev, b))
+    edges[:] = out
+
+
 def default_layout() -> Layout:
     """Build the reference warehouse used throughout the project."""
     W, H = 50.0, 30.0
@@ -429,6 +450,8 @@ def default_layout() -> Layout:
             "cart",
             (35.0, y, math.pi),
         )
+
+    _subdivide(nodes, edges, max_len=4.5, keep=set(stations))
 
     zones = [
         Zone("dock_area", "speed_limit", [(3, 0), (29, 0), (29, 4.6), (3, 4.6)], 0.6),

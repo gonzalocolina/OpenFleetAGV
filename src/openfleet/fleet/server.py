@@ -41,7 +41,7 @@ class SpeedIn(BaseModel):
 
 
 class FaultIn(BaseModel):
-    component: str = "drive_motor"
+    component: str = "battery"
     timeToFailure: float = 240.0
 
 

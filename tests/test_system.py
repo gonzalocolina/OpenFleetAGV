@@ -40,14 +40,14 @@ def test_traffic_never_double_books_nodes():
 
 
 def test_predictive_maintenance_prevents_breakdown():
-    """A developing motor fault is predicted and the robot is serviced before it breaks down."""
+    """A developing battery-cell fault is predicted and the robot is serviced before it breaks down."""
     runner, fm, _ = build(dispatcher="ai", seed=2, use_vision=False)
 
     def inject(k: int) -> None:
-        if k == 1200:  # t = 60 s: a drive-motor fault that would break the robot ~6 min later
+        if k == 1200:  # t = 60 s: a battery-cell fault that would break the robot ~6 min later
             fm.bus.publish(
                 "openfleet/sim/control",
-                {"injectFault": {"robot": "AMR-02", "component": "drive_motor", "timeToFailure": 360}},
+                {"injectFault": {"robot": "AMR-02", "component": "battery", "timeToFailure": 360}},
             )
 
     run(runner, fm, 480.0, callback=inject)

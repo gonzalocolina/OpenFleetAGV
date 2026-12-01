@@ -116,6 +116,7 @@ class RobotRecord:
 class FleetManager:
     MAINTENANCE_RISK = 0.6
     REPAIR_TIME = 45.0
+    CRITICAL_RISK = 0.85
 
     def __init__(self, bus, layout: Layout, dispatcher: str = "ai", maintenance: bool = True) -> None:
         self.bus, self.layout = bus, layout
@@ -803,6 +804,24 @@ class FleetManager:
                 self._event(
                     "warn", r.serial, f"predicted failure risk {risk:.0%} ({comp}): pulled from service"
                 )
+            if r.maintenance in ("pending", "in_service") and risk >= self.CRITICAL_RISK and not r.failed:
+                # failure imminent and the robot is not at the workshop yet: controlled stop where it
+                # is (a breakdown in the middle of an aisle or with a load is what we want to avoid)
+                self._send_instant(r, "startPause")
+                self.bus.publish("openfleet/sim/control", {"repair": r.serial})
+                r.maintenance, r.maintenance_since = "on_site", t
+                self.prevented += 1
+                self._event(
+                    "warn", r.serial, f"failure imminent ({risk:.0%}): controlled stop, technician on site"
+                )
+            if r.maintenance == "on_site" and t - r.maintenance_since > self.REPAIR_TIME:
+                self._send_instant(r, "stopPause")
+                r.maintenance = None
+                if r.health is not None and hasattr(r.health, "reset"):
+                    r.health.reset()
+                r.health_snapshot = {}
+                self._event("info", r.serial, "serviced on site, back in operation")
+                continue
             if r.maintenance == "pending" and r.job is not None and not r.failed:
                 self._interrupt_for_maintenance(r)
             if r.maintenance == "pending" and r.job is None and not r.failed:

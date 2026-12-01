@@ -83,10 +83,15 @@ class Zone:
 
 @dataclass
 class RouteGraph:
-    """Bidirectional lane graph used for VDA 5050 orders and traffic control."""
+    """Lane graph used for VDA 5050 orders and traffic control.
+
+    Edges are two-way unless listed in `oneway` (then only a -> b), which is how the
+    hall's circulation scheme rules out head-on encounters on single lanes.
+    """
 
     nodes: dict[str, tuple[float, float]]
     edges: list[tuple[str, str]]
+    oneway: set[tuple[str, str]] = field(default_factory=set)
 
     @cached_property
     def adjacency(self) -> dict[str, list[tuple[str, float]]]:
@@ -94,7 +99,8 @@ class RouteGraph:
         for a, b in self.edges:
             d = self.dist(a, b)
             adj[a].append((b, d))
-            adj[b].append((a, d))
+            if (a, b) not in self.oneway:
+                adj[b].append((a, d))
         return adj
 
     def dist(self, a: str, b: str) -> float:
@@ -217,6 +223,7 @@ class Layout:
             "stations": {k: asdict(v) for k, v in self.stations.items()},
             "nodes": {k: list(v) for k, v in self.graph.nodes.items()},
             "edges": [list(e) for e in self.graph.edges],
+            "oneway": [list(e) for e in sorted(self.graph.oneway)],
             "zones": [asdict(z) for z in self.zones],
             "pedNodes": {k: list(v) for k, v in self.ped_nodes.items()},
             "pedEdges": [list(e) for e in self.ped_edges],
@@ -237,24 +244,38 @@ def _aliases(prefixes: list[str], n: int) -> list[str]:
 
 
 def _subdivide(
-    nodes: dict[str, tuple[float, float]], edges: list[tuple[str, str]], max_len: float, keep: set[str]
+    nodes: dict[str, tuple[float, float]],
+    edges: list[tuple[str, str]],
+    max_len: float,
+    keep: set[str],
+    oneway: set[tuple[str, str]],
 ) -> None:
     """Split long lane edges with intermediate nodes (finer-grained traffic reservations)."""
     out: list[tuple[str, str]] = []
+    new_oneway: set[tuple[str, str]] = set()
     for a, b in edges:
+        directed = (a, b) in oneway
         (xa, ya), (xb, yb) = nodes[a], nodes[b]
         n = int(math.ceil(math.hypot(xb - xa, yb - ya) / max_len))
         if n <= 1 or a in keep or b in keep:
             out.append((a, b))
+            if directed:
+                new_oneway.add((a, b))
             continue
         prev = a
         for k in range(1, n):
             mid = f"{a}_{b}_{k}"
             nodes[mid] = (xa + (xb - xa) * k / n, ya + (yb - ya) * k / n)
             out.append((prev, mid))
+            if directed:
+                new_oneway.add((prev, mid))
             prev = mid
         out.append((prev, b))
+        if directed:
+            new_oneway.add((prev, b))
     edges[:] = out
+    oneway.clear()
+    oneway.update(new_oneway)
 
 
 def default_layout() -> Layout:
@@ -297,8 +318,13 @@ def default_layout() -> Layout:
     nodes: dict[str, tuple[float, float]] = {}
     edges: list[tuple[str, str]] = []
 
-    def chain(names: list[str]) -> None:
-        edges.extend(zip(names, names[1:], strict=False))
+    oneway: set[tuple[str, str]] = set()
+
+    def chain(names: list[str], one_way: bool = False) -> None:
+        pairs = list(zip(names, names[1:], strict=False))
+        edges.extend(pairs)
+        if one_way:
+            oneway.update(pairs)
 
     lane_x = {"W": 2.5, "C": 18.0, "E": 33.0, "L": 37.0}
     lane_y = {"S": 5.6, "A1": 12.7, "A2": 16.9, "A3": 21.1, "N": 25.7}
@@ -331,16 +357,25 @@ def default_layout() -> Layout:
 
     south = lane_sorted(lambda n: n.startswith("S"), lambda n: nodes[n][0])
     north = lane_sorted(lambda n: n.startswith("N"), lambda n: nodes[n][0])
-    chain(south)
-    chain(north)
-    for a in ("A1", "A2", "A3"):
-        chain([f"{a}W", f"{a}C", f"{a}E"])
-    for kx in ("W", "C", "E"):
-        chain([f"S{kx}", f"A1{kx}", f"A2{kx}", f"A3{kx}", f"N{kx}"])
+    # Circulation scheme (one-way lanes, as usually painted in AMR plants): an outer loop
+    # south lane eastbound -> line lane northbound -> north lane westbound -> west lane southbound,
+    # cross aisle southbound, east lane northbound, rack aisles alternating. Station spurs and the
+    # short dead-end stretch to the kitting area stay two-way.
+    chain(south, one_way=True)
+    nl = north.index("NL")
+    chain(north[: nl + 1][::-1], one_way=True)  # NL -> ... -> NW (westbound)
+    chain(north[nl:])  # NL <-> NP3 <-> NK <-> NK2 (dead end, two-way)
+    chain(["A1W", "A1C", "A1E"], one_way=True)  # eastbound
+    chain(["A2E", "A2C", "A2W"], one_way=True)  # westbound
+    chain(["A3W", "A3C", "A3E"], one_way=True)  # eastbound
+    chain(["NW", "A3W", "A2W", "A1W", "SW"], one_way=True)  # west lane southbound
+    chain(["NC", "A3C", "A2C", "A1C", "SC"], one_way=True)  # cross aisle southbound
+    chain(["SE", "A1E", "A2E", "A3E", "NE"], one_way=True)  # east lane northbound
     chain(
         sorted([n for n in nodes if n.startswith(("L", "SL", "NL")) and n != "NL"], key=lambda n: nodes[n][1])
-        + ["NL"]
-    )
+        + ["NL"],
+        one_way=True,
+    )  # line lane northbound
     # Station nodes (pre-dock poses)
     stations: dict[str, Station] = {}
     for i, x in enumerate(dock_x):
@@ -451,7 +486,7 @@ def default_layout() -> Layout:
             (35.0, y, math.pi),
         )
 
-    _subdivide(nodes, edges, max_len=4.5, keep=set(stations))
+    _subdivide(nodes, edges, max_len=4.5, keep=set(stations), oneway=oneway)
 
     zones = [
         Zone("dock_area", "speed_limit", [(3, 0), (29, 0), (29, 4.6), (3, 4.6)], 0.6),
@@ -515,4 +550,4 @@ def default_layout() -> Layout:
         ("P_cross_n", "P_store"),
         ("P_store", "P_walk_n"),
     ]
-    return Layout(W, H, boxes, stations, RouteGraph(nodes, edges), zones, ped_nodes, ped_edges)
+    return Layout(W, H, boxes, stations, RouteGraph(nodes, edges, oneway), zones, ped_nodes, ped_edges)

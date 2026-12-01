@@ -1,0 +1,114 @@
+# Architecture
+
+OpenFleetAGV is split the way a real deployment is: **robots** (onboard software), a
+**fleet manager** (master control) and **plant systems** (WMS/MES) that only talk to
+each other through messages. The simulator replaces the physical world and nothing else.
+
+```mermaid
+flowchart LR
+  subgraph SIM["Simulator process (openfleet sim)"]
+    W["World physics<br/>diff-drive · collisions<br/>people · forklifts · loads"]
+    S["Sensors<br/>2D lidar 360° · wheel odometry<br/>RGB camera (software renderer)"]
+    P["Plant / WMS emulation<br/>trucks · lines · kitting"]
+    subgraph R["Onboard stack × N robots"]
+      L["MCL localisation<br/>on the SLAM map"]
+      N["Path following<br/>(regulated pure pursuit)"]
+      SF["Safety scanner fields<br/>(speed-dependent)"]
+      V["Vision: detector + PnP<br/>pose of pallets/carts/people"]
+      D["Docking controller<br/>(visual servoing)"]
+      VC["VDA 5050 v3 client"]
+    end
+    W --> S --> R
+  end
+  B(("MQTT broker"))
+  subgraph FM["Fleet manager process (openfleet fleet)"]
+    O["Transport orders"]
+    DI["Dispatcher<br/>baseline | AI (RL policy, ONNX)"]
+    T["Traffic control<br/>node reservation = VDA base/horizon"]
+    H["Predictive maintenance & battery<br/>(LightGBM)"]
+    API["REST + WebSocket API"]
+    LLM["NL assistant<br/>LLM tool calling (llama.cpp / any OpenAI-compatible)"]
+  end
+  UI["Web dashboard<br/>React + canvas"]
+  VC <-- "order · instantActions · state<br/>visualization · connection · factsheet" --> B
+  P -- "wms/requests · wms/stations" --> B
+  B <--> FM
+  UI <--> API
+  LLM --> O
+```
+
+## Processes and topics
+
+`openfleet demo` starts three processes (plus an optional `llama-server`):
+
+| Process | Responsibility |
+| --- | --- |
+| `openfleet broker` | MQTT 3.1.1 broker (amqtt, pure Python). Any broker works (mosquitto, EMQX…). |
+| `openfleet sim` | World physics + the onboard software of every robot + plant emulation + digital-twin publisher. Each robot opens **its own MQTT connection** with a VDA 5050 last-will `connection` message. |
+| `openfleet fleet` | Fleet manager, REST/WebSocket API, dashboard static files, NL assistant. |
+
+| Topic | Direction | Content |
+| --- | --- | --- |
+| `uagv/v3/OpenFleet/<serial>/order` | fleet → robot | VDA 5050 order (nodes/edges, base & horizon, node actions `pick`, `drop`, `startCharging`) |
+| `uagv/v3/OpenFleet/<serial>/instantActions` | fleet → robot | `startPause`, `stopPause`, `cancelOrder`, `initPosition`, `clearErrors`… |
+| `uagv/v3/OpenFleet/<serial>/state` | robot → fleet | VDA 5050 state (1 Hz + on change) |
+| `uagv/v3/OpenFleet/<serial>/visualization` | robot → fleet | pose/velocity at 5 Hz |
+| `uagv/v3/OpenFleet/<serial>/connection`, `/factsheet` | robot → fleet | retained |
+| `openfleet/v1/<serial>/telemetry` | robot → fleet | *extension*: battery, motor, vibration, safety and localisation telemetry (1 Hz) — input of the predictive models |
+| `openfleet/v1/<serial>/perception` | robot → fleet | *extension*: lidar points, detections, remaining path (2 Hz) for the dashboard |
+| `openfleet/v1/<serial>/camera` | robot → fleet | *extension*: JPEG of the onboard camera with detections |
+| `openfleet/wms/requests`, `openfleet/wms/stations`, `openfleet/wms/orders` | plant ⇄ fleet | transport requests and station occupancy (MES/WMS integration) |
+| `openfleet/twin/snapshot` | sim → fleet | ground truth for the digital-twin view and evaluation **only** (never used for decisions) |
+| `openfleet/sim/control` | fleet → sim | simulation speed, demo fault injection, repair |
+
+Every VDA 5050 message is validated against the official v3.0.0 JSON schemas in the
+test suite (`tests/test_vda5050.py`), and robots validate incoming orders at runtime.
+
+## What runs on the robot
+
+`src/openfleet/robot/agent.py` is the onboard software. It only sees the world through
+`SimHardware` (lidar, odometry, camera, lift, charger contacts) — the same seam where real
+drivers would plug in.
+
+1. **Localisation** (`robot/slam/localization.py`): Monte-Carlo localisation on the map
+   built once during commissioning with the graph SLAM (`robot/slam/slam.py`), no reflectors
+   or markers. During docking the filter is frozen and the manoeuvre runs on odometry.
+2. **Order execution**: VDA 5050 semantics — base vs horizon, order updates stitched at the
+   last base node, node actions with blocking types, `actionStates`, `cancelOrder`.
+3. **Navigation** (`robot/navigation.py`): regulated pure pursuit along the released nodes,
+   in-place rotations, obstacle-aware speed regulation within the edge corridor and the
+   zone speed limits that the fleet manager sets as `maximumSpeed` on edges.
+4. **Safety** (`robot/safety.py`): emulated safety laser scanner with speed-dependent
+   protective/warning fields sized as *S = v·t_r + v²/2a + C*; it overrides navigation,
+   counts protective stops, mutes only the docking target during docking, and enlarges the
+   warning field when the camera classifies a person ahead.
+5. **Perception** (`vision/`): detector (pallet, cart, person, forklift, robot) + keypoints →
+   PnP pose of the load; ground-plane position of people.
+6. **Docking** (`robot/docking.py`): vision-guided approach with repeated measurements fused
+   in the odometry frame, straight insertion, lift, retreat; an obstruction watchdog aborts
+   on fork contact.
+
+## What runs in the fleet manager
+
+`src/openfleet/fleet/manager.py`:
+
+* **Transport orders** from the plant (WMS requests), the REST API or the NL assistant,
+  validated against station occupancy.
+* **Dispatching** through the `Dispatcher` protocol (`dispatch/interface.py`): the same object
+  runs in the fast abstract simulator used for RL training and in the real fleet manager.
+* **Traffic control** (`fleet/traffic.py`): each robot only gets released (VDA 5050 *base*)
+  the next nodes it could reserve exclusively; the rest stays *horizon*. Holding the target
+  node before entering an edge excludes head-on conflicts; circular waits are detected on the
+  wait-for graph and resolved by re-routing around the nodes held by others (horizon change).
+* **Charging & parking**: dispatcher decisions plus fleet hygiene (idle robots never stay on a lane).
+* **Predictive maintenance**: a `HealthMonitor` per robot consumes telemetry; robots whose
+  predicted failure risk crosses the threshold are pulled out of service before failing.
+* **KPIs**: throughput, lead times, utilisation, empty travel, protective stops, collisions
+  (ground truth), localisation error (ground truth).
+
+## Two ways to run the same code
+
+* **Live** (`openfleet demo`): separate processes over a real MQTT broker, paced in real time
+  (speed factor adjustable from the dashboard).
+* **Headless** (`openfleet headless`, `openfleet.sim.headless`): the identical classes over a
+  deterministic in-process bus, faster than real time. Benchmarks and tests use this mode.

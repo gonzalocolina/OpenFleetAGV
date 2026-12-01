@@ -41,6 +41,8 @@ export const api = {
   pause: (robot: string) => request<{ ok: boolean }>('POST', `/api/robots/${id(robot)}/pause`),
   resume: (robot: string) => request<{ ok: boolean }>('POST', `/api/robots/${id(robot)}/resume`),
   charge: (robot: string) => request<{ ok: boolean }>('POST', `/api/robots/${id(robot)}/charge`),
+  injectFault: (robot: string, component = 'drive_motor', timeToFailure = 360) =>
+    request<{ ok: boolean }>('POST', `/api/robots/${id(robot)}/fault`, { component, timeToFailure }),
   goto: (robot: string, station: string) =>
     request<{ ok: boolean }>('POST', `/api/robots/${id(robot)}/goto`, { station }),
   cameraUrl: (robot: string, stamp: number) => `/api/robots/${id(robot)}/camera.jpg?ts=${stamp}`,

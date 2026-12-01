@@ -1,4 +1,4 @@
-import { BatteryCharging, CameraOff, Navigation, Pause, Play, Zap } from 'lucide-react'
+import { BatteryCharging, CameraOff, Navigation, Pause, Play, TriangleAlert, Zap } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { formatDuration, formatNumber, formatPercent } from '../lib/format'
@@ -103,6 +103,16 @@ function Actions({ robot, layout }: { robot: RobotView; layout: Layout | null })
           {t('robot.charge')}
         </button>
       </div>
+      <button
+        type="button"
+        className="btn"
+        title={t('robot.faultHint')}
+        disabled={disabled}
+        onClick={() => void run(() => api.injectFault(id), () => t('toast.fault', { id }))}
+      >
+        <TriangleAlert size={14} />
+        {t('robot.fault')}
+      </button>
       <form
         className="flex gap-1.5"
         onSubmit={(e) => {

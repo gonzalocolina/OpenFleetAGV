@@ -92,6 +92,8 @@ export const es = {
   'robot.pause': 'Pausar',
   'robot.resume': 'Reanudar',
   'robot.charge': 'Enviar a cargar',
+  'robot.fault': 'Simular avería (demo)',
+  'robot.faultHint': 'Inyecta un desgaste de motor que fallaría en ~6 min: el mantenimiento predictivo debería retirar el robot antes',
   'robot.goto': 'Ir a estación',
   'robot.go': 'Enviar',
   'robot.selectStation': 'Selecciona estación…',
@@ -192,6 +194,7 @@ export const es = {
   'toast.paused': '{id}: pausa solicitada',
   'toast.resumed': '{id}: reanudación solicitada',
   'toast.charge': '{id}: enviado a cargar',
+  'toast.fault': '{id}: avería inyectada',
   'toast.goto': '{id}: enviado a {station}',
   'error.generic': 'Error: {message}',
 }
@@ -290,6 +293,8 @@ export const en: Dictionary = {
   'robot.pause': 'Pause',
   'robot.resume': 'Resume',
   'robot.charge': 'Send to charge',
+  'robot.fault': 'Simulate fault (demo)',
+  'robot.faultHint': 'Injects motor wear that would fail in ~6 min: predictive maintenance should pull the robot out first',
   'robot.goto': 'Go to station',
   'robot.go': 'Send',
   'robot.selectStation': 'Select station…',
@@ -390,6 +395,7 @@ export const en: Dictionary = {
   'toast.paused': '{id}: pause requested',
   'toast.resumed': '{id}: resume requested',
   'toast.charge': '{id}: sent to charge',
+  'toast.fault': '{id}: fault injected',
   'toast.goto': '{id}: sent to {station}',
   'error.generic': 'Error: {message}',
 }

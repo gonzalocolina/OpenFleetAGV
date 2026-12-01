@@ -720,6 +720,8 @@ async function api(req, res, path) {
       event('info', r.id, 'Enviado a cargar')
       return send(res, 200, { ok: true })
     }
+    case 'POST robots/:id/fault':
+      return send(res, 200, { ok: true })
     case 'POST robots/:id/goto': {
       const r = requireRobot(id)
       const { station: sid } = await readBody(req)

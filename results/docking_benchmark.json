@@ -48,10 +48,10 @@
     "cart/camera": {
       "trials": 20,
       "success_rate": 1.0,
-      "lateral_error_mm_median": 3.0,
-      "lateral_error_mm_p95": 10.1,
-      "yaw_error_deg_median": 0.4,
-      "mean_duration_s": 39.3
+      "lateral_error_mm_median": 2.0,
+      "lateral_error_mm_p95": 4.3,
+      "yaw_error_deg_median": 0.2,
+      "mean_duration_s": 39.6
     }
   },
   "rows": [
@@ -114,7 +114,7 @@
       "lateral_mm": 9.0,
       "yaw_deg": 0.5,
       "duration_s": 41.6,
-      "wall_s": 0.86,
+      "wall_s": 0.85,
       "events": [
         "pick: lateral 9 mm, yaw 0.5 deg"
       ]
@@ -162,7 +162,7 @@
       "lateral_mm": null,
       "yaw_deg": null,
       "duration_s": 41.5,
-      "wall_s": 0.88,
+      "wall_s": 0.87,
       "events": [
         "pick_failed: misaligned: depth 0.003 m, lateral 0.025 m, yaw 3.1 deg"
       ]
@@ -226,7 +226,7 @@
       "lateral_mm": 3.0,
       "yaw_deg": 0.3,
       "duration_s": 41.8,
-      "wall_s": 0.89,
+      "wall_s": 0.87,
       "events": [
         "pick: lateral 3 mm, yaw 0.3 deg"
       ]
@@ -242,7 +242,7 @@
       "lateral_mm": 8.0,
       "yaw_deg": 0.7,
       "duration_s": 42.8,
-      "wall_s": 0.89,
+      "wall_s": 0.88,
       "events": [
         "pick: lateral 8 mm, yaw 0.7 deg"
       ]
@@ -290,7 +290,7 @@
       "lateral_mm": 8.0,
       "yaw_deg": 1.0,
       "duration_s": 31.8,
-      "wall_s": 0.61,
+      "wall_s": 0.6,
       "events": [
         "pick: lateral 8 mm, yaw 1.0 deg"
       ]
@@ -371,7 +371,7 @@
       "lateral_mm": 9.0,
       "yaw_deg": 0.8,
       "duration_s": 42.7,
-      "wall_s": 0.86,
+      "wall_s": 0.85,
       "events": [
         "pick: lateral 9 mm, yaw 0.8 deg"
       ]
@@ -419,7 +419,7 @@
       "lateral_mm": 19.0,
       "yaw_deg": 2.2,
       "duration_s": 31.3,
-      "wall_s": 0.57,
+      "wall_s": 0.56,
       "events": [
         "pick: lateral 19 mm, yaw 2.2 deg"
       ]
@@ -435,7 +435,7 @@
       "lateral_mm": 5.0,
       "yaw_deg": 0.6,
       "duration_s": 42.8,
-      "wall_s": 0.84,
+      "wall_s": 0.83,
       "events": [
         "pick: lateral 5 mm, yaw 0.6 deg"
       ]
@@ -467,7 +467,7 @@
       "lateral_mm": null,
       "yaw_deg": null,
       "duration_s": 34.5,
-      "wall_s": 0.28,
+      "wall_s": 0.29,
       "events": [
         "fork_impact: fork_impact PAL-0001 at 0.12 m/s",
         "pick: lateral 4 mm, yaw 0.1 deg"
@@ -484,7 +484,7 @@
       "lateral_mm": 9.0,
       "yaw_deg": 1.5,
       "duration_s": 42.5,
-      "wall_s": 0.87,
+      "wall_s": 0.88,
       "events": [
         "pick: lateral 9 mm, yaw 1.5 deg"
       ]
@@ -548,7 +548,7 @@
       "lateral_mm": null,
       "yaw_deg": null,
       "duration_s": 45.8,
-      "wall_s": 0.89,
+      "wall_s": 0.88,
       "events": [
         "fork_impact: fork_impact PAL-0001 at 0.12 m/s",
         "pick: lateral 9 mm, yaw 0.1 deg"
@@ -565,7 +565,7 @@
       "lateral_mm": 6.0,
       "yaw_deg": 0.7,
       "duration_s": 45.3,
-      "wall_s": 0.89,
+      "wall_s": 0.88,
       "events": [
         "pick: lateral 6 mm, yaw 0.7 deg"
       ]
@@ -613,7 +613,7 @@
       "lateral_mm": null,
       "yaw_deg": null,
       "duration_s": 32.1,
-      "wall_s": 0.8,
+      "wall_s": 0.79,
       "events": [
         "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
       ]
@@ -629,7 +629,7 @@
       "lateral_mm": 5.0,
       "yaw_deg": 0.1,
       "duration_s": 43.7,
-      "wall_s": 0.92,
+      "wall_s": 0.89,
       "events": [
         "pick: lateral 5 mm, yaw 0.1 deg"
       ]
@@ -645,7 +645,7 @@
       "lateral_mm": null,
       "yaw_deg": null,
       "duration_s": 25.9,
-      "wall_s": 0.22,
+      "wall_s": 0.21,
       "events": [
         "pick_failed: misaligned: depth 0.018 m, lateral 0.040 m, yaw 2.0 deg"
       ]
@@ -661,7 +661,7 @@
       "lateral_mm": 7.0,
       "yaw_deg": 0.4,
       "duration_s": 28.1,
-      "wall_s": 0.23,
+      "wall_s": 0.21,
       "events": [
         "pick: lateral 7 mm, yaw 0.4 deg"
       ]
@@ -677,7 +677,7 @@
       "lateral_mm": 17.0,
       "yaw_deg": 2.2,
       "duration_s": 45.2,
-      "wall_s": 0.89,
+      "wall_s": 0.88,
       "events": [
         "pick: lateral 17 mm, yaw 2.2 deg"
       ]
@@ -693,7 +693,7 @@
       "lateral_mm": 8.0,
       "yaw_deg": 0.1,
       "duration_s": 43.8,
-      "wall_s": 0.87,
+      "wall_s": 0.86,
       "events": [
         "pick: lateral 8 mm, yaw 0.1 deg"
       ]
@@ -709,7 +709,7 @@
       "lateral_mm": 15.0,
       "yaw_deg": 1.8,
       "duration_s": 28.3,
-      "wall_s": 0.23,
+      "wall_s": 0.22,
       "events": [
         "pick: lateral 15 mm, yaw 1.8 deg"
       ]
@@ -741,7 +741,7 @@
       "lateral_mm": 12.0,
       "yaw_deg": 1.5,
       "duration_s": 40.0,
-      "wall_s": 0.85,
+      "wall_s": 0.84,
       "events": [
         "pick: lateral 12 mm, yaw 1.5 deg"
       ]
@@ -757,7 +757,7 @@
       "lateral_mm": 7.0,
       "yaw_deg": 0.2,
       "duration_s": 40.9,
-      "wall_s": 0.84,
+      "wall_s": 0.83,
       "events": [
         "pick: lateral 7 mm, yaw 0.2 deg"
       ]
@@ -805,7 +805,7 @@
       "lateral_mm": 24.0,
       "yaw_deg": 2.7,
       "duration_s": 32.3,
-      "wall_s": 0.62,
+      "wall_s": 0.61,
       "events": [
         "pick: lateral 24 mm, yaw 2.7 deg"
       ]
@@ -869,7 +869,7 @@
       "lateral_mm": null,
       "yaw_deg": null,
       "duration_s": 43.0,
-      "wall_s": 0.93,
+      "wall_s": 0.91,
       "events": [
         "pick_failed: misaligned: depth 0.011 m, lateral 0.018 m, yaw 3.7 deg"
       ]
@@ -885,7 +885,7 @@
       "lateral_mm": 0.0,
       "yaw_deg": 0.3,
       "duration_s": 46.8,
-      "wall_s": 0.92,
+      "wall_s": 0.91,
       "events": [
         "pick: lateral 0 mm, yaw 0.3 deg"
       ]
@@ -949,7 +949,7 @@
       "lateral_mm": 5.0,
       "yaw_deg": 0.7,
       "duration_s": 39.7,
-      "wall_s": 0.82,
+      "wall_s": 0.81,
       "events": [
         "pick: lateral 5 mm, yaw 0.7 deg"
       ]
@@ -997,7 +997,7 @@
       "lateral_mm": 5.0,
       "yaw_deg": 0.8,
       "duration_s": 31.2,
-      "wall_s": 0.61,
+      "wall_s": 0.6,
       "events": [
         "pick: lateral 5 mm, yaw 0.8 deg"
       ]
@@ -1205,7 +1205,7 @@
       "lateral_mm": 4.0,
       "yaw_deg": 0.4,
       "duration_s": 43.2,
-      "wall_s": 0.91,
+      "wall_s": 0.9,
       "events": [
         "pick: lateral 4 mm, yaw 0.4 deg"
       ]
@@ -1221,7 +1221,7 @@
       "lateral_mm": null,
       "yaw_deg": null,
       "duration_s": 17.7,
-      "wall_s": 0.15,
+      "wall_s": 0.14,
       "events": [
         "fork_impact: fork_impact PAL-0001 at 0.12 m/s"
       ]
@@ -1253,7 +1253,7 @@
       "lateral_mm": 7.0,
       "yaw_deg": 1.2,
       "duration_s": 43.1,
-      "wall_s": 0.88,
+      "wall_s": 0.87,
       "events": [
         "pick: lateral 7 mm, yaw 1.2 deg"
       ]
@@ -1269,7 +1269,7 @@
       "lateral_mm": 1.0,
       "yaw_deg": 0.2,
       "duration_s": 30.4,
-      "wall_s": 0.58,
+      "wall_s": 0.57,
       "events": [
         "pick: lateral 1 mm, yaw 0.2 deg"
       ]
@@ -1285,7 +1285,7 @@
       "lateral_mm": null,
       "yaw_deg": null,
       "duration_s": 24.8,
-      "wall_s": 0.21,
+      "wall_s": 0.2,
       "events": [
         "pick_failed: misaligned: depth 0.023 m, lateral 0.049 m, yaw 2.4 deg"
       ]
@@ -1317,7 +1317,7 @@
       "lateral_mm": 1.0,
       "yaw_deg": 0.3,
       "duration_s": 42.0,
-      "wall_s": 0.88,
+      "wall_s": 0.87,
       "events": [
         "pick: lateral 1 mm, yaw 0.3 deg"
       ]
@@ -1349,7 +1349,7 @@
       "lateral_mm": null,
       "yaw_deg": null,
       "duration_s": 19.5,
-      "wall_s": 0.21,
+      "wall_s": 0.22,
       "events": [
         "fork_impact: fork_impact CRT-0001 at 0.12 m/s"
       ]
@@ -1363,11 +1363,11 @@
       "visionUsed": true,
       "measurements": 6,
       "lateral_mm": 2.0,
-      "yaw_deg": 0.3,
+      "yaw_deg": 0.4,
       "duration_s": 36.0,
       "wall_s": 0.73,
       "events": [
-        "pick: lateral 2 mm, yaw 0.3 deg"
+        "pick: lateral 2 mm, yaw 0.4 deg"
       ]
     },
     {
@@ -1394,12 +1394,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 1.0,
-      "yaw_deg": 0.4,
+      "lateral_mm": 3.0,
+      "yaw_deg": 0.2,
       "duration_s": 37.2,
       "wall_s": 0.74,
       "events": [
-        "pick: lateral 1 mm, yaw 0.4 deg"
+        "pick: lateral 3 mm, yaw 0.2 deg"
       ]
     },
     {
@@ -1426,12 +1426,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 6.0,
-      "yaw_deg": 0.5,
-      "duration_s": 36.9,
-      "wall_s": 0.9,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.3,
+      "duration_s": 37.6,
+      "wall_s": 0.91,
       "events": [
-        "pick: lateral 6 mm, yaw 0.5 deg"
+        "pick: lateral 1 mm, yaw 0.3 deg"
       ]
     },
     {
@@ -1458,12 +1458,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 3.0,
-      "yaw_deg": 0.4,
-      "duration_s": 44.9,
-      "wall_s": 1.05,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.5,
+      "duration_s": 45.0,
+      "wall_s": 1.03,
       "events": [
-        "pick: lateral 3 mm, yaw 0.4 deg"
+        "pick: lateral 1 mm, yaw 0.5 deg"
       ]
     },
     {
@@ -1490,12 +1490,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 0.0,
-      "yaw_deg": 0.5,
-      "duration_s": 40.6,
-      "wall_s": 1.0,
+      "lateral_mm": 3.0,
+      "yaw_deg": 0.2,
+      "duration_s": 41.7,
+      "wall_s": 0.99,
       "events": [
-        "pick: lateral 0 mm, yaw 0.5 deg"
+        "pick: lateral 3 mm, yaw 0.2 deg"
       ]
     },
     {
@@ -1522,12 +1522,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 3.0,
-      "yaw_deg": 0.4,
-      "duration_s": 41.2,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.1,
+      "duration_s": 41.4,
       "wall_s": 0.9,
       "events": [
-        "pick: lateral 3 mm, yaw 0.4 deg"
+        "pick: lateral 2 mm, yaw 0.1 deg"
       ]
     },
     {
@@ -1554,12 +1554,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 4.0,
-      "yaw_deg": 0.5,
-      "duration_s": 34.9,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.2,
+      "duration_s": 35.1,
       "wall_s": 0.69,
       "events": [
-        "pick: lateral 4 mm, yaw 0.5 deg"
+        "pick: lateral 1 mm, yaw 0.2 deg"
       ]
     },
     {
@@ -1573,7 +1573,7 @@
       "lateral_mm": 16.0,
       "yaw_deg": 1.8,
       "duration_s": 31.6,
-      "wall_s": 0.33,
+      "wall_s": 0.32,
       "events": [
         "pick: lateral 16 mm, yaw 1.8 deg"
       ]
@@ -1587,11 +1587,11 @@
       "visionUsed": true,
       "measurements": 6,
       "lateral_mm": 4.0,
-      "yaw_deg": 0.4,
-      "duration_s": 35.6,
+      "yaw_deg": 0.2,
+      "duration_s": 35.5,
       "wall_s": 0.73,
       "events": [
-        "pick: lateral 4 mm, yaw 0.4 deg"
+        "pick: lateral 4 mm, yaw 0.2 deg"
       ]
     },
     {
@@ -1618,12 +1618,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 12.0,
-      "yaw_deg": 1.0,
-      "duration_s": 36.7,
-      "wall_s": 0.95,
+      "lateral_mm": 4.0,
+      "yaw_deg": 0.1,
+      "duration_s": 37.7,
+      "wall_s": 0.93,
       "events": [
-        "pick: lateral 12 mm, yaw 1.0 deg"
+        "pick: lateral 4 mm, yaw 0.1 deg"
       ]
     },
     {
@@ -1637,7 +1637,7 @@
       "lateral_mm": 53.0,
       "yaw_deg": 2.1,
       "duration_s": 31.8,
-      "wall_s": 0.35,
+      "wall_s": 0.34,
       "events": [
         "pick: lateral 53 mm, yaw 2.1 deg"
       ]
@@ -1650,12 +1650,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 5.0,
-      "yaw_deg": 0.1,
-      "duration_s": 51.0,
-      "wall_s": 1.17,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.3,
+      "duration_s": 51.4,
+      "wall_s": 1.14,
       "events": [
-        "pick: lateral 5 mm, yaw 0.1 deg"
+        "pick: lateral 1 mm, yaw 0.3 deg"
       ]
     },
     {
@@ -1669,7 +1669,7 @@
       "lateral_mm": 6.0,
       "yaw_deg": 1.6,
       "duration_s": 32.2,
-      "wall_s": 0.36,
+      "wall_s": 0.34,
       "events": [
         "pick: lateral 6 mm, yaw 1.6 deg"
       ]
@@ -1683,11 +1683,11 @@
       "visionUsed": true,
       "measurements": 6,
       "lateral_mm": 10.0,
-      "yaw_deg": 0.5,
-      "duration_s": 50.5,
+      "yaw_deg": 0.1,
+      "duration_s": 51.0,
       "wall_s": 1.01,
       "events": [
-        "pick: lateral 10 mm, yaw 0.5 deg"
+        "pick: lateral 10 mm, yaw 0.1 deg"
       ]
     },
     {
@@ -1714,12 +1714,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 1.0,
-      "yaw_deg": 0.5,
-      "duration_s": 40.0,
-      "wall_s": 0.9,
+      "lateral_mm": 3.0,
+      "yaw_deg": 0.2,
+      "duration_s": 40.2,
+      "wall_s": 0.91,
       "events": [
-        "pick: lateral 1 mm, yaw 0.5 deg"
+        "pick: lateral 3 mm, yaw 0.2 deg"
       ]
     },
     {
@@ -1746,12 +1746,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 2.0,
-      "yaw_deg": 1.0,
-      "duration_s": 47.5,
-      "wall_s": 0.99,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.3,
+      "duration_s": 48.1,
+      "wall_s": 0.98,
       "events": [
-        "pick: lateral 2 mm, yaw 1.0 deg"
+        "pick: lateral 1 mm, yaw 0.3 deg"
       ]
     },
     {
@@ -1765,7 +1765,7 @@
       "lateral_mm": 14.0,
       "yaw_deg": 1.4,
       "duration_s": 31.6,
-      "wall_s": 0.33,
+      "wall_s": 0.32,
       "events": [
         "pick: lateral 14 mm, yaw 1.4 deg"
       ]
@@ -1778,12 +1778,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 0.0,
-      "yaw_deg": 0.1,
-      "duration_s": 34.5,
-      "wall_s": 0.69,
+      "lateral_mm": 1.0,
+      "yaw_deg": 0.2,
+      "duration_s": 34.4,
+      "wall_s": 0.68,
       "events": [
-        "pick: lateral 0 mm, yaw 0.1 deg"
+        "pick: lateral 1 mm, yaw 0.2 deg"
       ]
     },
     {
@@ -1810,12 +1810,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 3.0,
-      "yaw_deg": 0.0,
-      "duration_s": 35.4,
-      "wall_s": 0.84,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.1,
+      "duration_s": 35.7,
+      "wall_s": 0.83,
       "events": [
-        "pick: lateral 3 mm, yaw 0.0 deg"
+        "pick: lateral 2 mm, yaw 0.1 deg"
       ]
     },
     {
@@ -1829,7 +1829,7 @@
       "lateral_mm": 30.0,
       "yaw_deg": 1.1,
       "duration_s": 32.0,
-      "wall_s": 0.33,
+      "wall_s": 0.32,
       "events": [
         "pick: lateral 30 mm, yaw 1.1 deg"
       ]
@@ -1842,12 +1842,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 1.0,
-      "yaw_deg": 0.0,
-      "duration_s": 34.1,
-      "wall_s": 0.69,
+      "lateral_mm": 0.0,
+      "yaw_deg": 0.1,
+      "duration_s": 33.7,
+      "wall_s": 0.67,
       "events": [
-        "pick: lateral 1 mm, yaw 0.0 deg"
+        "pick: lateral 0 mm, yaw 0.1 deg"
       ]
     },
     {
@@ -1874,12 +1874,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 5.0,
+      "lateral_mm": 4.0,
       "yaw_deg": 0.2,
       "duration_s": 36.7,
       "wall_s": 0.72,
       "events": [
-        "pick: lateral 5 mm, yaw 0.2 deg"
+        "pick: lateral 4 mm, yaw 0.2 deg"
       ]
     },
     {
@@ -1893,7 +1893,7 @@
       "lateral_mm": 50.0,
       "yaw_deg": 1.9,
       "duration_s": 37.0,
-      "wall_s": 0.36,
+      "wall_s": 0.35,
       "events": [
         "pick: lateral 50 mm, yaw 1.9 deg"
       ]
@@ -1906,12 +1906,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 6,
-      "lateral_mm": 3.0,
-      "yaw_deg": 0.1,
-      "duration_s": 40.6,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.2,
+      "duration_s": 40.9,
       "wall_s": 0.96,
       "events": [
-        "pick: lateral 3 mm, yaw 0.1 deg"
+        "pick: lateral 2 mm, yaw 0.2 deg"
       ]
     },
     {
@@ -1941,7 +1941,7 @@
       "lateral_mm": 0.0,
       "yaw_deg": 0.6,
       "duration_s": 35.8,
-      "wall_s": 0.85,
+      "wall_s": 0.84,
       "events": [
         "pick: lateral 0 mm, yaw 0.6 deg"
       ]
@@ -1970,12 +1970,12 @@
       "success": true,
       "visionUsed": true,
       "measurements": 5,
-      "lateral_mm": 4.0,
-      "yaw_deg": 0.5,
-      "duration_s": 36.1,
+      "lateral_mm": 2.0,
+      "yaw_deg": 0.0,
+      "duration_s": 36.5,
       "wall_s": 0.75,
       "events": [
-        "pick: lateral 4 mm, yaw 0.5 deg"
+        "pick: lateral 2 mm, yaw 0.0 deg"
       ]
     }
   ]

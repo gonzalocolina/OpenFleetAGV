@@ -1,0 +1,12 @@
+.git
+.venv
+**/__pycache__
+web/node_modules
+web/dist
+data
+runs
+ros2/.pixi
+ros2/build
+ros2/install
+ros2/log
+*.log

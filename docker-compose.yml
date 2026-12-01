@@ -1,0 +1,14 @@
+# docker compose up  ->  http://localhost:8000
+services:
+  openfleet:
+    build: .
+    image: openfleetagv:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # Optional: any OpenAI-compatible endpoint for the natural-language assistant
+      # (llama.cpp server, Ollama, vLLM, a hosted API...). Without it the assistant
+      # falls back to the offline rule-based parser.
+      OPENFLEET_LLM_BASE_URL: ${OPENFLEET_LLM_BASE_URL:-}
+      OPENFLEET_LLM_MODEL: ${OPENFLEET_LLM_MODEL:-}
+      OPENFLEET_LLM_API_KEY: ${OPENFLEET_LLM_API_KEY:-}

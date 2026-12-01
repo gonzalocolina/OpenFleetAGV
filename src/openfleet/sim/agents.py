@@ -157,9 +157,30 @@ class Human:
         self.x, self.y, self.v = nx, ny, self.speed
         self.blocked_for = 0.0
 
+    @staticmethod
+    def _spot_free(world: World, px: float, py: float) -> bool:
+        """A place a person can actually stand: away from walls, racks, loads, robots and forklifts."""
+        from openfleet.common.geometry import point_segment_distance
+        from openfleet.sim.world import _point_in_poly_dist
+
+        if float(point_segment_distance(np.array([px, py]), world.static_segments).min()) < 0.3:
+            return False
+        for ld in world.loads.values():
+            if (
+                math.hypot(ld.pose.x - px, ld.pose.y - py) < 1.5
+                and _point_in_poly_dist(ld.corners(), px, py) < 0.35
+            ):
+                return False
+        for r in world.robots.values():
+            if (
+                math.hypot(r.pose.x - px, r.pose.y - py) < r.radius + 0.5
+                and _point_in_poly_dist(r.footprint(), px, py) < 0.4
+            ):
+                return False
+        return all(math.hypot(f.pose.x - px, f.pose.y - py) > 2.0 for f in world.forklifts)
+
     def _step_aside(self, world: World, robot) -> None:
         """People make room for a machine: move out of its lane, wait until it passed."""
-        from openfleet.common.geometry import point_segment_distance
 
         self.blocked_for = 0.0
         rh = robot.pose.theta
@@ -175,7 +196,7 @@ class Human:
                 d = side * max(hw + extra, math.sqrt(max(clear_r**2 - lon**2, 0.0)))
                 px = robot.pose.x + d * nx + lon * fx
                 py = robot.pose.y + d * ny + lon * fy
-                if float(point_segment_distance(np.array([px, py]), world.static_segments).min()) > 0.3:
+                if self._spot_free(world, px, py):
                     self.path.insert(0, (px, py))
                     self.wait = 0.0
                     self.yield_to = robot.id

@@ -30,10 +30,10 @@ def test_lanes_keep_clear_of_static_obstacles():
 def test_station_spurs_are_off_the_lane():
     layout = default_layout()
     for sid, st in layout.stations.items():
-        if st.kind in ("store", "charger", "park"):
+        if st.kind in ("store", "charger", "park", "dock"):
             x, y = layout.graph.nodes[st.node]
             for n, _ in layout.graph.adjacency[st.node]:
-                assert np.hypot(x - layout.graph.nodes[n][0], y - layout.graph.nodes[n][1]) >= 1.4, sid
+                assert np.hypot(x - layout.graph.nodes[n][0], y - layout.graph.nodes[n][1]) >= 1.65, sid
 
 
 def test_conflict_zones_only_between_lane_nodes():

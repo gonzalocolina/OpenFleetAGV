@@ -124,6 +124,17 @@ class VisionDataset(Dataset):
         return x.transpose(2, 0, 1).copy(), targets
 
 
+def _to(obj, dev):
+    """Move a (nested) batch of tensors to the training device."""
+    if isinstance(obj, torch.Tensor):
+        return obj.to(dev, non_blocking=True)
+    if isinstance(obj, dict):
+        return {k: _to(v, dev) for k, v in obj.items()}
+    if isinstance(obj, list | tuple):
+        return type(obj)(_to(v, dev) for v in obj)
+    return obj
+
+
 def _worker_init(_):
     cv2.setNumThreads(1)
     torch.set_num_threads(1)
@@ -185,7 +196,17 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--resume", action="store_true", help="start from the weights of the last checkpoint")
     ap.add_argument("--export-only", action="store_true", help="export the last checkpoint")
+    ap.add_argument(
+        "--device",
+        default="auto",
+        help="auto | cpu | cuda. 'cuda' also covers AMD GPUs with a ROCm build of PyTorch (see docs/benchmarks.md)",
+    )
     args = ap.parse_args()
+    dev = torch.device("cuda" if args.device in ("auto", "cuda") and torch.cuda.is_available() else "cpu")
+    print(
+        f"training on {dev}" + (f" ({torch.cuda.get_device_name(0)})" if dev.type == "cuda" else ""),
+        flush=True,
+    )
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
 
@@ -208,7 +229,7 @@ def main() -> None:
             model.load_state_dict(torch.load(ckpt, map_location="cpu", weights_only=True))
             if info_path.is_file():
                 previous = json.loads(info_path.read_text())
-        model = model.to(memory_format=torch.channels_last)
+        model = model.to(dev, memory_format=torch.channels_last)
         ema = copy.deepcopy(model).eval()
         loader = DataLoader(
             VisionDataset(records, True, tuple(args.crop)),
@@ -243,8 +264,8 @@ def main() -> None:
                 lr = args.lr * warm * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * frac)))
                 for g in opt.param_groups:
                     g["lr"] = lr * g["scale"]
-                out = model(x.to(memory_format=torch.channels_last))
-                loss, parts = detection_loss(out, tgt)
+                out = model(x.to(dev, memory_format=torch.channels_last))
+                loss, parts = detection_loss(out, _to(tgt, dev))
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 20.0)
@@ -271,7 +292,11 @@ def main() -> None:
                 vl = float(
                     np.mean(
                         [
-                            float(detection_loss(ema(x.to(memory_format=torch.channels_last)), t)[0])
+                            float(
+                                detection_loss(
+                                    ema(x.to(dev, memory_format=torch.channels_last)), _to(t, dev)
+                                )[0]
+                            )
                             for x, t in val_loader
                         ]
                     )
@@ -289,7 +314,7 @@ def main() -> None:
             running = []
             print(f"== epoch {epoch}: val loss {vl:.3f} ({el:.1f} min)", flush=True)
             torch.save(ema.state_dict(), ckpt)
-        model = ema
+        model = ema.cpu()
         training = {
             "minutes": round((time.time() - t0) / 60, 1),
             "steps": step,
@@ -297,6 +322,7 @@ def main() -> None:
             "epochs": round(step / len(loader), 2),
             "train_images": len(records),
             "threads": args.threads,
+            "device": torch.cuda.get_device_name(0) if dev.type == "cuda" else "cpu",
             "batch": args.batch,
             "train_crop": list(args.crop),
             "parameters": sum(p.numel() for p in model.parameters()),

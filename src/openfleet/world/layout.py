@@ -302,7 +302,7 @@ def default_layout() -> Layout:
         for s, (x0, x1) in enumerate([(5.0, 16.5), (19.5, 31.0)]):
             boxes.append(Box(f"rack_{r + 1}{'ab'[s]}", "rack", (x0 + x1) / 2, y, x1 - x0, 1.2, 0, 6.0))
     # Production lines: conveyors on the east side
-    line_y = [7.0, 14.0, 21.0]
+    line_y = [8.2, 14.0, 21.0]
     for i, y in enumerate(line_y):
         boxes.append(Box(f"conveyor_{i + 1}", "conveyor", 46.0, y, 7.0, 1.2, 0, 1.0))
     # Chargers on the north wall
@@ -327,7 +327,7 @@ def default_layout() -> Layout:
             oneway.update(pairs)
 
     lane_x = {"W": 2.5, "C": 18.0, "E": 33.0, "L": 37.0}
-    lane_y = {"S": 5.6, "A1": 12.7, "A2": 16.9, "A3": 21.1, "N": 25.2}
+    lane_y = {"S": 5.9, "A1": 12.7, "A2": 16.9, "A3": 21.1, "N": 25.2}
     # Rack aisles only run between racks (x 2.5..33); south & north lanes run full width.
     for ky, y in lane_y.items():
         xs = dict(lane_x) if ky in ("S", "N") else {k: v for k, v in lane_x.items() if k != "L"}
@@ -413,7 +413,7 @@ def default_layout() -> Layout:
         )
     for i, x in enumerate(store_x):
         sid = f"STORE_{i + 1}"
-        nodes[sid] = (x, 26.7)  # pre-dock pose 1.5 m off the lane, 1.7 m before the pick pose
+        nodes[sid] = (x, 26.9)  # pre-dock pose 1.7 m off the lane, 1.5 m before the pick pose
         edges.append((f"N{i + 1}", sid))
         stations[sid] = Station(
             sid,
@@ -499,10 +499,10 @@ def default_layout() -> Layout:
 
     # ------------------------------------------------- pedestrian waypoints
     ped_nodes = {
-        "P_line1": (44.0, 8.3),
+        "P_line1": (44.0, 9.5),
         "P_line2": (44.0, 15.3),
         "P_line3": (44.0, 22.3),
-        "P_line1b": (48.0, 8.3),
+        "P_line1b": (48.0, 9.5),
         "P_line2b": (48.0, 15.3),
         "P_line3b": (48.0, 22.3),
         "P_walk_s": (40.0, 5.0),

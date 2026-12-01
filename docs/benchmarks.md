@@ -16,3 +16,19 @@ Timings are for the development machine (Ryzen 5 6600H, 6 cores, no GPU).
 | Predictive maintenance & battery | `gen_telemetry.py`, `train_predictive.py`, `eval_predictive.py` | `results/predict_eval.json`, `docs/img/predict_*.png` | Train/test split by robot (no leakage); thresholds chosen on validation robots only. |
 | ROS 2 | `cd ros2 && pixi run slam`, `pixi run eval-map` | `ros2/results.json`, `docs/img/ros2_slam_toolbox_map.png` | ROS 2 Lyrical from RoboStack; see `docs/ros2.md`. |
 | VDA 5050 conformance | `pytest tests/test_vda5050.py` | – | Every message exchanged during a simulated shift is validated against the official v3.0.0 JSON schemas. |
+
+## Optional GPU training (AMD ROCm or NVIDIA CUDA)
+
+Everything above runs on the CPU. Only the vision detector training benefits from a GPU
+(`scripts/train_detector.py --device auto` picks it up when PyTorch sees one). On the development
+machine the integrated **AMD Radeon 680M** works with a ROCm 7.14 build of PyTorch, which does not
+officially support this GPU (gfx1035) but runs with the usual override:
+
+```bash
+HSA_OVERRIDE_GFX_VERSION=10.3.0 HSA_ENABLE_SDMA=0 \
+  .venv-rocm/bin/python scripts/train_detector.py --resume --minutes 45 --workers 4
+```
+
+Measured on that machine: 44 images/s on the iGPU vs 15 images/s on 4 CPU threads (≈3×). `.venv-rocm`
+is a separate, git-ignored environment (Python 3.13 + ROCm wheels + `pip install -e .`); the project
+environment managed by `uv` stays CPU-only so that the demo and CI never depend on a GPU.

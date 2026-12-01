@@ -1,0 +1,120 @@
+# Design decisions
+
+Each entry records what was chosen, what the current alternatives were (checked in
+December 2026, not from memory) and why. Hardware constraint behind most of them:
+the project must train and run on a laptop-class CPU (AMD Ryzen 5 6600H, 6 cores /
+12 threads, 14 GB RAM, **no NVIDIA GPU**), and the demo must run without a GPU.
+
+## 1. Simulator: own lightweight 2.5D simulator, with a ROS 2 bridge and an SDF export
+
+* **Alternatives:** Gazebo (Jetty LTS, Harmonic), NVIDIA Isaac Sim, Webots, Nav2's loopback sim.
+* **Choice:** a purpose-built simulator in Python/NumPy (`openfleet.sim`): rigid 2D physics for
+  differential-drive robots, analytical lidar ray casting (~1 ms per 360-beam scan), wheel odometry
+  with scale error and slip, people and manually driven forklifts with realistic (non-cooperative)
+  behaviour, and a software renderer for the onboard RGB camera (`openfleet.vision.render`).
+* **Why:** six robots with lidar + camera, plus training data generation, plus CI, must run on a
+  CPU. Gazebo with six camera sensors needs a GPU for rendering at useful rates, and Isaac Sim
+  requires an RTX GPU. A custom sim also gives exact ground truth for every metric (localisation
+  error, docking alignment, human clearance), and makes runs deterministic and faster than real time.
+* **Cost:** physics and rendering are simplified (no suspension, no 3D dynamics, flat-shaded
+  images). This is mitigated by a ROS 2 bridge (so standard tools such as slam_toolbox run against
+  the same world, see `docs/ros2.md`) and an exporter of the layout to a Gazebo SDF world for
+  people with a GPU.
+
+## 2. Robotics middleware: ROS 2 at the edges, not in the core
+
+* **Status checked:** ROS 2 **Lyrical Luth** (May 2026) is the current LTS (supported to 2031,
+  Tier 1 on Ubuntu 26.04); Jazzy (2024) is the previous LTS. Binary packages target Ubuntu; this
+  development machine runs Debian 13 without Docker or root access.
+* **Choice:** the core (simulation, robot software, fleet manager) is plain Python so that it runs
+  anywhere with `uv` and in CI. ROS 2 is supported through `ros2/openfleet_ros` (bridge publishing
+  `LaserScan`, `Odometry`, TF and `/clock`, consuming `cmd_vel`), installed with **RoboStack via
+  pixi** (conda-forge builds of ROS 2, no root needed). The distribution actually used and verified
+  is documented in `docs/ros2.md`.
+* **Why:** an industrial fleet manager talks VDA 5050, not ROS; ROS 2 is what runs *inside* the
+  robot. Keeping the core ROS-free removes a 2–3 GB, Ubuntu-only dependency from the one-command
+  demo while still proving interoperability.
+
+## 3. Fleet ⇄ robot protocol: VDA 5050 v3.0.0 over MQTT
+
+* **Status checked:** VDA 5050 **3.0.0** was published in 2026 (focus on free-navigating robots;
+  topics `uagv/v3/...`, `mobileRobotPosition`, `powerSupply`, `safetyState`, corridors, zones).
+* **Choice:** v3.0.0, with the official JSON schemas vendored (MIT licence) and every message
+  validated in the tests. Broker: **amqtt** (pure-Python MQTT 3.1.1 broker) so the demo needs no
+  system service; any broker (mosquitto, EMQX, HiveMQ) works.
+* **Traffic control** uses the protocol's own mechanism — *base* (released) vs *horizon* nodes,
+  with exclusive node reservation in the fleet manager. This is how industrial fleet managers
+  coordinate free-navigating robots on a lane graph; it is deterministic and deadlock handling is
+  explicit (wait-for graph + re-routing).
+* **Extensions** that VDA 5050 does not cover (telemetry for predictive maintenance, lidar points
+  for the dashboard, camera JPEGs) live under a separate `openfleet/v1/...` namespace so the
+  standard topics stay clean.
+
+## 4. Mapping and localisation: own graph SLAM + Monte-Carlo localisation
+
+* **Alternatives:** slam_toolbox, Cartographer (unmaintained since 2023), Nav2 AMCL.
+* **Choice:** a pure NumPy/SciPy/OpenCV implementation (`robot/slam`): correlative scan matching
+  with Gauss–Newton refinement, keyframe pose graph with loop closures and robust kernels, and
+  MCL with a likelihood field for operation. Maps are saved in ROS `map_server` format.
+* **Why:** no compiled ROS dependency in the core, runs in CI, and is fast enough for six robots
+  in one process. slam_toolbox is run through the ROS 2 bridge on the same world for comparison.
+* **Operational choice:** like real deployments, the map is built once during commissioning and
+  robots then localise on it; during docking the filter is frozen and the manoeuvre runs on
+  odometry plus the camera measurement.
+
+## 5. Vision: permissively licensed CenterNet-style detector, not YOLO
+
+* **Status checked:** Ultralytics YOLO26 (2025/26) is the de-facto standard, but Ultralytics is
+  **AGPL-3.0**, incompatible with an MIT project that others may embed.
+* **Choice:** an anchor-free CenterNet-style detector with keypoint heads on a torchvision
+  backbone (BSD), trained on CPU on synthetic images from the simulator's renderer with domain
+  randomisation, exported to ONNX and run with ONNX Runtime. Pallet/cart pose comes from
+  keypoints + `solvePnP` (OpenCV, Apache-2.0) constrained to the floor plane.
+* **Why:** licence-clean, trainable on this CPU, and keypoints give the *pose* (not only a box),
+  which is what docking needs. Details and numbers in `src/openfleet/vision/README.md`.
+
+## 6. Fleet orchestration: reinforcement learning against an industry-standard heuristic
+
+* **Baseline:** FIFO + nearest idle robot + charge below a SOC threshold — the default dispatching
+  rule of many fleet managers.
+* **AI dispatcher:** policy trained with **MaskablePPO** (Stable-Baselines3 contrib) on a fast
+  event-driven abstraction of the plant, exported to ONNX (no PyTorch at runtime). The same
+  `Dispatcher` object runs in the abstract simulator and in the real fleet manager.
+* **Why RL here:** dispatching is a sequential decision problem with delayed effects (empty
+  travel, battery, congestion), where learned policies can beat myopic rules; training on an
+  abstract simulator is the only way to get millions of decisions on a CPU. The gap between the
+  abstract and the full simulation is measured, not assumed (`results/fullsim_benchmark.json`).
+
+## 7. Predictive maintenance and battery: gradient boosting on physics-based telemetry
+
+* **Choice:** LightGBM models (battery minutes-to-empty, failure-within-horizon classifier with
+  component attribution) trained on telemetry from a physically motivated degradation simulator,
+  compared against coulomb counting and threshold rules.
+* **Why:** tabular, small, fast on CPU, and robust; deep sequence models would not be justified by
+  the data. Limitation stated plainly: the data are synthetic.
+
+## 8. No natural-language assistant
+
+An LLM assistant with tool calling over the fleet API (small local model on CPU via llama.cpp,
+with a rule-based fallback) was prototyped and then **removed on purpose**: a 2–4B model on this
+CPU added latency and fragility to the demo, and the deterministic dashboard controls and REST API
+cover the same operations reliably. The fleet API (`fleet/service.py`) is tool-shaped, so an
+assistant could be added on top later without touching the core.
+
+## 9. Dashboard: React + Vite + TypeScript + Tailwind, canvas map
+
+* Current versions at the time of writing: React 19.3, Vite 8.4, TypeScript 7.0, Tailwind CSS 4.3.
+* The map is drawn on a `<canvas>` (pan/zoom, ~20 layers) rather than SVG/WebGL libraries: a few
+  hundred primitives per frame at 5 Hz do not need more, and it keeps the bundle small.
+* One WebSocket snapshot per 200 ms; REST for actions. A mock server (`web/mock`) lets the
+  frontend be developed without the backend.
+
+## 10. Tooling
+
+* **Python 3.12** (best wheel coverage for PyTorch CPU, ONNX Runtime, LightGBM; RoboStack
+  builds also use 3.12), **uv** for environments and the lockfile, **ruff** for lint/format,
+  **pytest**. PyTorch is only in the optional `train` group (CPU wheels index), so the demo
+  installs without it.
+* **One command:** `make demo` (installs uv if needed, syncs, builds the dashboard, starts
+  broker + simulator + fleet manager). `docker compose up` for a container. CI builds the image
+  and runs an end-to-end smoke test against it.

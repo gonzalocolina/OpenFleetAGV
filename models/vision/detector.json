@@ -1,0 +1,165 @@
+{
+ "architecture": "CenterNet-style anchor-free detector, MobileNetV3-Small backbone (torchvision, ImageNet weights)",
+ "license": "MIT (this project); backbone weights from torchvision (BSD-3-Clause)",
+ "input": {
+  "width": 320,
+  "height": 240,
+  "channel_order": "RGB",
+  "layout": "NCHW"
+ },
+ "normalisation": {
+  "scale": 0.00392156862745098,
+  "mean": [
+   0.485,
+   0.456,
+   0.406
+  ],
+  "std": [
+   0.229,
+   0.224,
+   0.225
+  ]
+ },
+ "stride": 4,
+ "outputs": {
+  "heat": 5,
+  "wh": 2,
+  "off": 2,
+  "kps": 16,
+  "kpvis": 8,
+  "kpheat": 14,
+  "kpoff": 2
+ },
+ "classes": [
+  "pallet",
+  "cart",
+  "person",
+  "forklift",
+  "robot"
+ ],
+ "keypoints": {
+  "pallet": {
+   "names": [
+    "top_left",
+    "top_right",
+    "bottom_right",
+    "bottom_left",
+    "pocket_left",
+    "pocket_right"
+   ],
+   "xyz_load_frame_m": [
+    [
+     -0.6,
+     0.4,
+     0.144
+    ],
+    [
+     -0.6,
+     -0.4,
+     0.144
+    ],
+    [
+     -0.6,
+     -0.4,
+     0.0
+    ],
+    [
+     -0.6,
+     0.4,
+     0.0
+    ],
+    [
+     -0.6,
+     0.18625,
+     0.05
+    ],
+    [
+     -0.6,
+     -0.18625,
+     0.05
+    ]
+   ]
+  },
+  "cart": {
+   "names": [
+    "near_left_foot",
+    "near_right_foot",
+    "near_left_top",
+    "near_right_top",
+    "far_left_foot",
+    "far_right_foot",
+    "far_left_top",
+    "far_right_top"
+   ],
+   "xyz_load_frame_m": [
+    [
+     -0.45,
+     0.35,
+     0.0
+    ],
+    [
+     -0.45,
+     -0.35,
+     0.0
+    ],
+    [
+     -0.45,
+     0.35,
+     0.9
+    ],
+    [
+     -0.45,
+     -0.35,
+     0.9
+    ],
+    [
+     0.45,
+     0.35,
+     0.0
+    ],
+    [
+     0.45,
+     -0.35,
+     0.0
+    ],
+    [
+     0.45,
+     0.35,
+     0.9
+    ],
+    [
+     0.45,
+     -0.35,
+     0.9
+    ]
+   ]
+  }
+ },
+ "intrinsics": {
+  "width": 320,
+  "height": 240,
+  "fx": 228.50368107873834,
+  "fy": 228.50368107873834,
+  "cx": 159.5,
+  "cy": 119.5
+ },
+ "min_visibility_label": 0.2,
+ "naive_baseline_k_m_px": {
+  "pallet": 62.679100000000005,
+  "cart": 252.28359999999998
+ },
+ "training": {
+  "minutes": 60.2,
+  "steps": 2856,
+  "images_seen": 68544,
+  "epochs": 4.57,
+  "train_images": 15000,
+  "threads": 4,
+  "batch": 24,
+  "train_crop": [
+   256,
+   192
+  ],
+  "parameters": 1002513
+ }
+}

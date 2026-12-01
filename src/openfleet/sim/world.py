@@ -270,6 +270,7 @@ class World:
         ld = self.loads[r.load_id]
         ld.carried_by = None
         r.load_id = None
+        r.docking_target = ld.id  # forks are still inside: allow pulling out of it
         # snap to a station if close enough
         for sid, st in self.layout.stations.items():
             if (

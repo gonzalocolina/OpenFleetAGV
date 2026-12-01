@@ -47,6 +47,7 @@ class DockingTask:
     sub: str = "TURN1"
     n_expected: int = 3
     realign: int = 0
+    backward: bool = False
     scan: np.ndarray | None = None  # latest lidar points (robot frame), set by the agent
     lidar_refined: bool = False
     vision_used: bool = False
@@ -173,33 +174,31 @@ class DockingController:
 
     @staticmethod
     def _goto(task: DockingTask, odom: Pose2D, goal: Pose2D) -> tuple[float, float, bool]:
-        """Rotate - drive straight - rotate to `goal` (precise and predictable for a diff-drive)."""
+        """Rotate - drive straight - rotate to `goal` (precise and predictable for a diff-drive).
+
+        Close goals behind the robot are reached driving backwards (no 180-degree spins next to loads).
+        """
         rel = goal.relative_to(odom)
         dist = math.hypot(rel.x, rel.y)
-        if task.sub == "TURN1" and rel.x < 0 and dist < 0.6 and abs(rel.y) < 0.6 * abs(rel.x) + 0.02:
-            task.sub = "REVERSE"
-        if task.sub == "REVERSE":
-            if rel.x >= -0.004 or dist < 0.01:
-                task.sub = "TURN2"
-            else:
-                ang = math.atan2(-rel.y, -rel.x)
-                return -min(0.2, 0.04 + 0.8 * dist), float(np.clip(-1.5 * ang, -0.3, 0.3)), False
+        if task.sub == "TURN1":
+            task.backward = rel.x < 0 and dist < 0.8
+        sign = -1.0 if task.backward else 1.0
+        # bearing of the goal relative to the driving direction (front, or rear when backward)
+        bearing = math.atan2(rel.y * sign, rel.x * sign) if dist > 1e-6 else 0.0
         if task.sub == "TURN1":
             if dist < 0.015:
                 task.sub = "TURN2"
+            elif abs(bearing) < math.radians(0.7):
+                task.sub = "DRIVE"
             else:
-                ang = math.atan2(rel.y, rel.x)
-                if abs(ang) < math.radians(0.7):
-                    task.sub = "DRIVE"
-                else:
-                    w = float(np.clip(2.0 * ang, -0.5, 0.5))
-                    return 0.0, math.copysign(max(abs(w), 0.04), w), False
+                w = float(np.clip(2.0 * bearing, -0.5, 0.5))
+                return 0.0, math.copysign(max(abs(w), 0.04), w), False
         if task.sub == "DRIVE":
-            if rel.x <= 0.004 or dist < 0.01:
+            if rel.x * sign <= 0.004 or dist < 0.01:
                 task.sub = "TURN2"
             else:
-                ang = math.atan2(rel.y, rel.x)
-                return min(0.25, 0.04 + 0.8 * dist), float(np.clip(1.5 * ang, -0.3, 0.3)), False
+                v = min(0.25 if sign > 0 else 0.15, 0.04 + 0.8 * dist)
+                return sign * v, float(np.clip(1.5 * bearing, -0.3, 0.3)), False
         e = wrap_angle(goal.theta - odom.theta)
         if abs(e) < math.radians(0.3):
             return 0.0, 0.0, True

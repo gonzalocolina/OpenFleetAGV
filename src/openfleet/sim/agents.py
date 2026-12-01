@@ -52,6 +52,10 @@ class Human:
         self.path: list[tuple[float, float]] = []
         self.wait = float(rng.uniform(0, 20))
         self.v = 0.0
+        self.blocked_for = 0.0
+        self.yield_to: str | None = None
+        self.arrived_aside = False
+        self.yield_wait = 0.0
 
     def _new_goal(self) -> None:
         names = list(self.layout.ped_nodes)
@@ -65,6 +69,18 @@ class Human:
         self.node = goal
 
     def step(self, dt: float, world: World) -> None:
+        if self.yield_to is not None and self.arrived_aside:
+            r = world.robots.get(self.yield_to)
+            self.yield_wait += dt
+            if (
+                r is None
+                or math.hypot(r.pose.x - self.x, r.pose.y - self.y) > r.radius + 1.5
+                or self.yield_wait > 25.0
+            ):
+                self.yield_to, self.arrived_aside, self.yield_wait = None, False, 0.0
+            else:
+                self.v = 0.0
+                return
         if self.wait > 0:
             self.wait -= dt
             self.v = 0.0
@@ -82,6 +98,8 @@ class Human:
         dist = math.hypot(dx, dy)
         if dist < 0.15:
             self.path.pop(0)
+            if self.yield_to is not None:
+                self.arrived_aside = True
             return
         self.theta = math.atan2(dy, dx)
         # people stop right before walking into a machine (but not earlier)
@@ -91,14 +109,46 @@ class Human:
             if math.hypot(r.pose.x - nx, r.pose.y - ny) < r.radius + 0.6:
                 from openfleet.sim.world import _point_in_poly_dist
 
-                if _point_in_poly_dist(r.footprint(), nx, ny) < 0.45:
+                fp = r.footprint()
+                d_next = _point_in_poly_dist(fp, nx, ny)
+                if d_next < 0.45 and d_next < _point_in_poly_dist(fp, self.x, self.y):
                     self.v = 0.0
+                    self.blocked_for += dt
+                    if self.blocked_for > 1.0:
+                        self._step_aside(world, r)
                     return
         for f in world.forklifts:
             if math.hypot(f.pose.x - nx, f.pose.y - ny) < 2.0:
                 self.v = 0.0
                 return
         self.x, self.y, self.v = nx, ny, self.speed
+        self.blocked_for = 0.0
+
+    def _step_aside(self, world: World, robot) -> None:
+        """People make room for a machine: move out of its lane, wait until it passed."""
+        from openfleet.common.geometry import point_segment_distance
+
+        self.blocked_for = 0.0
+        rh = robot.pose.theta
+        nx, ny = -math.sin(rh), math.cos(rh)  # robot's left
+        fx, fy = math.cos(rh), math.sin(rh)
+        relx, rely = self.x - robot.pose.x, self.y - robot.pose.y
+        lat, lon = relx * nx + rely * ny, relx * fx + rely * fy
+        sides = [1.0, -1.0] if lat >= 0 else [-1.0, 1.0]
+        hw = robot.spec.width / 2
+        for side in sides:
+            for extra in (1.0, 0.8, 0.6):
+                d = side * (hw + extra)
+                px = robot.pose.x + d * nx + lon * fx
+                py = robot.pose.y + d * ny + lon * fy
+                if float(point_segment_distance(np.array([px, py]), world.static_segments).min()) > 0.3:
+                    self.path.insert(0, (px, py))
+                    self.wait = 0.0
+                    self.yield_to = robot.id
+                    return
+        # no room beside the robot: walk back the way we came
+        self.path.insert(0, (self.x - 2.0 * math.cos(self.theta), self.y - 2.0 * math.sin(self.theta)))
+        self.yield_to = robot.id
 
 
 class Forklift:
@@ -115,6 +165,7 @@ class Forklift:
         self.vmax = float(rng.uniform(1.5, 2.0))
         self.path: list[str] = []
         self.wait = float(rng.uniform(0, 10))
+        self.blocked_for = 0.0
         self.targets = [n for n in layout.graph.nodes if n[:1] in ("S", "A") and not n.startswith("STORE")]
 
     def corners(self) -> np.ndarray:
@@ -158,7 +209,15 @@ class Forklift:
         target_th = math.atan2(dy, dx)
         dth = wrap_angle(target_th - self.pose.theta)
         th = self.pose.theta + float(np.clip(dth, -1.2 * dt, 1.2 * dt))
-        want = 0.0 if self._blocked(world) else (self.vmax if abs(dth) < 0.3 else 0.4)
+        blocked = self._blocked(world)
+        self.blocked_for = self.blocked_for + dt if blocked else 0.0
+        if self.blocked_for > 8.0:
+            # a driver does not wait forever: pick another destination (often turning away)
+            self.blocked_for = 0.0
+            self.path = []
+            self.node = self.layout.graph.nearest_node(self.pose.x, self.pose.y)
+            return
+        want = 0.0 if blocked else (self.vmax if abs(dth) < 0.3 else 0.4)
         want = min(want, math.sqrt(2 * 0.8 * dist) + 0.3)
         self.v += float(np.clip(want - self.v, -2.0 * dt, 0.8 * dt))
         step = min(self.v * dt, dist)

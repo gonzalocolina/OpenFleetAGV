@@ -203,8 +203,12 @@ class World:
             if math.hypot(pc[0] - c[0], pc[1] - c[1]) > rad + 2.5:
                 continue
             if polygons_overlap(fp, poly):
-                if kind == "load" and oid == robot.docking_target and self._fork_aligned(robot, pose, oid):
-                    continue
+                if (
+                    kind == "load"
+                    and oid == robot.docking_target
+                    and (robot.v < 0 or self._fork_aligned(robot, pose, oid))
+                ):
+                    continue  # forks inside the pockets, or pulling out of them
                 return (kind if not (kind == "load" and oid == robot.docking_target) else "fork_impact", oid)
         for h in self.humans:
             if (

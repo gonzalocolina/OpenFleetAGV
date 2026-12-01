@@ -149,12 +149,13 @@
   "cart": 252.28359999999998
  },
  "training": {
-  "minutes": 60.2,
-  "steps": 2856,
-  "images_seen": 68544,
-  "epochs": 4.57,
+  "minutes": 108.1,
+  "steps": 7931,
+  "images_seen": 190344,
+  "epochs": 12.69,
   "train_images": 15000,
   "threads": 4,
+  "device": "AMD Radeon Graphics",
   "batch": 24,
   "train_crop": [
    256,

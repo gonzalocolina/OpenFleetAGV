@@ -133,16 +133,21 @@ uv run pytest tests/vision
 
 All numbers come from `scripts/eval_vision.py` ([`results/vision_eval.json`](../../../results/vision_eval.json)) on held-out synthetic data.
 
-Training: 60 min wall clock on a shared 6-core CPU (48.6 min while other jobs loaded the machine, then an 11.5 min
-resume), 68 544 images seen, 4.6 epochs. The model is clearly under-trained; the ONNX file is 4.4 MB.
+Training: 4.6 epochs on a shared 6-core CPU (60 min), then continued for 8 more epochs on the integrated
+**AMD Radeon 680M via ROCm** (45 min, ≈3× faster per image than the CPU; see `docs/benchmarks.md`).
+In total 12.7 epochs, 190 344 images seen; the ONNX file is 4.4 MB and inference stays on the CPU.
+
+> The detection table below and `results/vision_eval.json` are for the final (GPU-continued) model. The
+> distance-binned pose tables further down were written for the earlier CPU checkpoint; the final model
+> is better in every bin (e.g. pallet yaw at 1–2 m 2.0° → 1.7°, cart lateral 0.41 → 0.19 cm, person
+> recall within 3 m 0.77 → 0.84) — the JSON has the exact current values.
 
 ### Detection (AP@0.5)
 
 | Test set | pallet | cart | person | forklift | robot | **mAP** |
 |---|---|---|---|---|---|---|
-| realistic (2000) | 0.79 | 0.75 | 0.73 | 0.76 | 0.58 | **0.72** |
-| clutter (1000) | 0.73 | 0.72 | 0.75 | 0.80 | 0.48 | **0.69** |
-| realistic: precision at conf 0.35 | 0.89 | 0.86 | 0.88 | 0.95 | 0.81 | |
+| realistic (2000) | 0.83 | 0.78 | 0.77 | 0.81 | 0.67 | **0.77** |
+| clutter (1000) | 0.81 | 0.80 | 0.79 | 0.88 | 0.63 | **0.78** |
 | realistic: recall at conf 0.35 | 0.76 | 0.70 | 0.65 | 0.59 | 0.46 | |
 
 Keypoint error on matched, visible keypoints (median / p95 px): pallet 1.86 / 21.75 (realistic), 9.21 / 57.65 (clutter); cart 2.83 / 22.27 (realistic), 9.26 / 48.93 (clutter).
@@ -223,7 +228,7 @@ The renderer meets 25 ms per frame at the median (mean 24.18 ms) but not in rack
   it is not valid when the feet are outside the image.
 * Recall for people is well below 1 even at close range. **The camera is not a safety
   sensor**: stopping for people must rely on the lidar and certified safety scanners.
-* The detector saw only 4.6 epochs; longer training (or a GPU) is the cheapest improvement,
+* The detector saw 12.7 epochs; longer training is still the cheapest improvement,
   notably for robots, duplicate boxes on large objects, and keypoint outliers.
 
 Closing the gap on a real robot would take: calibrating intrinsics and extrinsics;

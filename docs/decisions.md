@@ -101,6 +101,9 @@ they are the kind of decisions a commissioning engineer makes:
   keypoints + `solvePnP` (OpenCV, Apache-2.0) constrained to the floor plane.
 * **Why:** licence-clean, trainable on this CPU, and keypoints give the *pose* (not only a box),
   which is what docking needs. Details and numbers in `src/openfleet/vision/README.md`.
+* **GPU, where it pays off:** the first 4.6 epochs were trained on the CPU (60 min); training was then
+  continued on the integrated AMD Radeon 680M through ROCm (≈3× faster, see `docs/benchmarks.md`).
+  Inference stays on CPU/ONNX Runtime, so nothing at runtime needs a GPU.
 
 ## 6. Fleet orchestration: a learned dispatcher against an industry-standard heuristic
 

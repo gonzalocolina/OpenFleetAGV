@@ -80,8 +80,8 @@ Errors are measured on successful pick-ups only.
 
 | Capability | Metric | Result | Baseline | Source |
 | --- | --- | ---: | ---: | --- |
-| Object detection (pallet, cart, person, forklift, robot) | mAP@0.5, held-out synthetic | **0.72** | – | [`vision_eval.json`](results/vision_eval.json) |
-| Pallet pose (1–2 m) | median error at the fork-entry face | **0.5 cm** | 2.3 cm (bbox heuristic) | [`vision_eval.json`](results/vision_eval.json) |
+| Object detection (pallet, cart, person, forklift, robot) | mAP@0.5, held-out synthetic | **0.77** | – | [`vision_eval.json`](results/vision_eval.json) |
+| Pallet pose (1–2 m) | median error at the fork-entry face | **0.46 cm** | 2.3 cm (bbox heuristic) | [`vision_eval.json`](results/vision_eval.json) |
 | SLAM map quality | F1 of occupied cells vs ground truth | **0.976** | – | [`slam_eval.json`](results/slam_eval.json) |
 | Localisation while driving (6 robots, people) | mean / p95 position error | **1.0 / 1.8 cm** | 17 / 50 cm (odometry only) | [`slam_eval.json`](results/slam_eval.json) |
 | Global localisation / kidnapped robot | success, median time | **100 % / 2.8 s**, **100 % / 6.2 s** | – | [`slam_eval.json`](results/slam_eval.json) |

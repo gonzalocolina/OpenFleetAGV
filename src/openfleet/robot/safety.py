@@ -38,7 +38,10 @@ class SafetyScanner:
         self.state = "clear"  # clear | warning | protective
         self.protective_stops = 0
         self._clear_since = 0.0
-        self.mute_box: tuple[float, float, float, float] | None = None  # robot-frame xmin,xmax,ymin,ymax
+        # muting during docking: a function returning the mask of lidar points that belong to the
+        # docking target (pallet outline or cart legs). Everything else keeps protecting.
+        self.mute = None
+        self.front_extra = 0.0  # carried pallet sticking out ahead of the forks (m)
         self.protective_len = 0.0
         self.warning_len = 0.0
 
@@ -60,16 +63,15 @@ class SafetyScanner:
     ) -> tuple[float, float]:
         """points: (N,2) lidar endpoints in the robot frame. Returns the filtered command."""
         c = self.cfg
-        if self.mute_box is not None and len(points):
-            x0, x1, y0, y1 = self.mute_box
-            m = (points[:, 0] > x0) & (points[:, 0] < x1) & (points[:, 1] > y0) & (points[:, 1] < y1)
-            points = points[~m]
+        if self.mute is not None and len(points):
+            points = points[~self.mute(points)]  # only the docking target itself is muted
         # Field selection uses the current speed (the field switches with the encoder speed).
         speed = max(abs(v_now), abs(v_cmd) * 0.5)
         prot, warn = self.fields_for(speed, person_ahead)
         self.protective_len, self.warning_len = prot, warn
-        hl, hw = self.length / 2, self.width / 2 + c.side_margin
+        hw = self.width / 2 + c.side_margin
         direction = 1.0 if (v_cmd >= 0 and v_now >= -0.01) else -1.0
+        hl = self.length / 2 + (self.front_extra if direction > 0 else 0.0)
         x = points[:, 0] * direction if len(points) else points[:, 0]
         y = np.abs(points[:, 1]) if len(points) else points[:, 1]
         in_prot = in_warn = False
@@ -79,7 +81,7 @@ class SafetyScanner:
             in_warn = bool(np.any((ahead > -0.05) & (ahead < warn) & (y < hw + 0.2)))
             # turning on the spot: a circular field around the footprint
             if abs(w_cmd) > 0.05 and abs(v_cmd) < 0.1:
-                r = math.hypot(hl, hw) + 0.1
+                r = math.hypot(self.length / 2 + self.front_extra, hw) + 0.15
                 in_prot = in_prot or bool(np.any(np.hypot(points[:, 0], points[:, 1]) < r))
         if in_prot:
             if self.state != "protective":

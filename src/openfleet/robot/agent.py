@@ -316,9 +316,17 @@ class RobotAgent:
             self.mode = "CHARGING" if self.charging else "IDLE"
         # safety scanner has the last word
         if self.docking is not None and self.docking.target_odom is not None:
-            self.safety.mute_box = self._mute_box(odom)
+            self.safety.mute = self._mute_fn(odom)
         else:
-            self.safety.mute_box = None
+            self.safety.mute = None
+        # a carried pallet sticks out 0.3 m ahead of the forks: fields and obstacle checks grow with it
+        extra = (
+            (self.spec.load_offset + 0.6 - self.spec.length / 2)
+            if (self.hw.has_load() and self.spec.kind == "pallet")
+            else 0.0
+        )
+        self.safety.front_extra = max(extra, 0.0)
+        self.follower.length = self.spec.length + 2 * self.safety.front_extra
         person = t < self.person_ahead_until
         v, w = self.safety.apply(t, self._scan_pts, v, w, v_now, person)
         self.hw.set_cmd(v, w)
@@ -475,15 +483,27 @@ class RobotAgent:
             self.hw.set_docking_target_hint(self.hw.load_near(lx, ly))
         self._dirty = True
 
-    def _mute_box(self, odom: Pose2D) -> tuple[float, float, float, float]:
+    def _mute_fn(self, odom: Pose2D):
+        """Mask of lidar points (robot frame) belonging to the docking target only."""
         task = self.docking
         assert task is not None and task.target_odom is not None
         if task.kind == "charge":
-            return (0.0, self.spec.length / 2 + 0.6, -0.5, 0.5)
-        load_center = task.target_odom.compose(Pose2D(self.spec.load_offset, 0, 0)).relative_to(odom)
-        hl = (1.2 if task.load_kind == "pallet" else 1.0) / 2 + 0.2
-        cx, cy = load_center.x, load_center.y
-        return (cx - hl, cx + hl, cy - 0.65, cy + 0.65)
+            box = (self.spec.length / 2 - 0.05, self.spec.length / 2 + 0.5, -0.35, 0.35)  # charger plate
+            return lambda p: (p[:, 0] > box[0]) & (p[:, 0] < box[1]) & (p[:, 1] > box[2]) & (p[:, 1] < box[3])
+        load = task.target_odom.compose(Pose2D(self.spec.load_offset, 0, 0)).relative_to(odom)
+        c, s = math.cos(load.theta), math.sin(load.theta)
+        if task.load_kind == "cart":
+            # a low lidar only sees the four legs of a cart: mute small discs around them
+            legs = np.array([[sx * 0.45, sy * 0.35] for sx in (-1, 1) for sy in (-1, 1)])
+            legs = legs @ np.array([[c, s], [-s, c]]) + np.array([load.x, load.y])
+            return lambda p: (np.linalg.norm(p[:, None, :] - legs[None], axis=2) < 0.15).any(axis=1)
+        hl, hw = 1.2 / 2 + 0.08, 0.8 / 2 + 0.08  # pallet outline + estimation margin
+
+        def mask(p):
+            dx, dy = p[:, 0] - load.x, p[:, 1] - load.y
+            return (np.abs(dx * c + dy * s) < hl) & (np.abs(-dx * s + dy * c) < hw)
+
+        return mask
 
     def _run_docking(self, t: float, odom: Pose2D) -> tuple[float, float]:
         task = self.docking

@@ -43,12 +43,7 @@ train = [
     "torchvision>=0.23",
     "onnx>=1.19",
     "onnxscript>=0.5",
-    "stable-baselines3>=2.7",
-    "sb3-contrib>=2.7",
-    "gymnasium>=1.2",
     "matplotlib>=3.10",
-    "pandas>=2.3",
-    "tqdm>=4.67",
 ]
 
 [tool.uv]

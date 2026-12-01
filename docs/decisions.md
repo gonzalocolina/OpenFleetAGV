@@ -74,17 +74,25 @@ the project must train and run on a laptop-class CPU (AMD Ryzen 5 6600H, 6 cores
 * **Why:** licence-clean, trainable on this CPU, and keypoints give the *pose* (not only a box),
   which is what docking needs. Details and numbers in `src/openfleet/vision/README.md`.
 
-## 6. Fleet orchestration: reinforcement learning against an industry-standard heuristic
+## 6. Fleet orchestration: a learned dispatcher against an industry-standard heuristic
 
 * **Baseline:** FIFO + nearest idle robot + charge below a SOC threshold — the default dispatching
-  rule of many fleet managers.
-* **AI dispatcher:** policy trained with **MaskablePPO** (Stable-Baselines3 contrib) on a fast
-  event-driven abstraction of the plant, exported to ONNX (no PyTorch at runtime). The same
-  `Dispatcher` object runs in the abstract simulator and in the real fleet manager.
-* **Why RL here:** dispatching is a sequential decision problem with delayed effects (empty
-  travel, battery, congestion), where learned policies can beat myopic rules; training on an
-  abstract simulator is the only way to get millions of decisions on a CPU. The gap between the
-  abstract and the full simulation is measured, not assumed (`results/fullsim_benchmark.json`).
+  rule of many fleet managers. Hungarian assignment and nearest-task rules are also benchmarked.
+* **AI dispatcher:** a scoring policy = hand-designed prior (pickup distance, waiting time,
+  priority/due slack, battery margin) **plus a small learned correction network (≈1.2 k
+  parameters)**, trained with an **evolution strategy** directly on whole-shift KPIs (mean and p95
+  lead time, SLA misses, stranded robots) in a fast event-driven abstraction of the plant
+  (`dispatch/fastsim.py`, an 8-hour shift in well under a second). Exported to ONNX; no PyTorch at
+  runtime. The same `Dispatcher` object runs in the abstract simulator and in the fleet manager.
+* **Why not PPO:** a MaskablePPO formulation (one decision per idle robot, top-K candidates with
+  action masking) was tried first; within the CPU budget it made the warm-start policy worse.
+  Black-box optimisation of the shift KPIs was more sample-efficient here because the reward is
+  sparse and only meaningful over a whole shift, and it parallelises trivially on 6 cores. This
+  does not prove PPO cannot work with more tuning.
+* **Honest attribution:** most of the gain over FIFO comes from the prior rule and its safety
+  mask; learning adds the rest (notably p95 lead time and SLA misses). Both are reported
+  separately in `src/openfleet/dispatch/README.md`. The gap between the abstract and the full
+  simulation is measured, not assumed (`results/fullsim_benchmark.json`).
 
 ## 7. Predictive maintenance and battery: gradient boosting on physics-based telemetry
 

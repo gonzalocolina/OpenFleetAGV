@@ -1,0 +1,438 @@
+{
+  "note": "All data is synthetic, produced by openfleet.predict.health_sim.",
+  "dataset": {
+    "robots": 240,
+    "hours_per_robot": 48.0,
+    "seed": 7,
+    "rows": 41472000,
+    "failures": 2143,
+    "mean_onset_s": 72000.0,
+    "ttf_range_s": [
+      180.0,
+      14400.0
+    ]
+  },
+  "split_robots": {
+    "train": 144,
+    "val": 36,
+    "test": 60
+  },
+  "horizon_min": 30.0,
+  "alarm_budget_per_robot_day": 0.5,
+  "failure": {
+    "model": {
+      "roc_auc": 0.8069148299282898,
+      "pr_auc": 0.629606405699609,
+      "positive_rate": 0.08990035597501896,
+      "horizon_min": 30.0,
+      "threshold": 0.5303753067028786,
+      "precision": 0.8897265893518416,
+      "recall": 0.43059125274324317,
+      "failures": 538,
+      "failures_warned": 452,
+      "event_recall": 0.8401486988847584,
+      "mean_lead_min": 16.48486834711733,
+      "median_lead_min": 15.995276896158854,
+      "robot_days": 119.98611111111111,
+      "false_alarms_per_robot_day": 0.0916772774626693,
+      "premature_alarms_per_robot_day": 0.2166917467299456,
+      "episodes": {
+        "actionable": 509,
+        "premature": 26,
+        "false": 11
+      }
+    },
+    "threshold_rules": {
+      "roc_auc": 0.7284983041578866,
+      "pr_auc": 0.4377282144954777,
+      "positive_rate": 0.08990035597501896,
+      "horizon_min": 30.0,
+      "threshold": 2.1598623342369496,
+      "precision": 0.8345040673956599,
+      "recall": 0.18549957878809017,
+      "failures": 538,
+      "failures_warned": 327,
+      "event_recall": 0.6078066914498141,
+      "mean_lead_min": 13.481350900492536,
+      "median_lead_min": 11.292939249674479,
+      "robot_days": 119.98611111111111,
+      "false_alarms_per_robot_day": 0.28336613033915964,
+      "premature_alarms_per_robot_day": 0.16668595902303507,
+      "episodes": {
+        "actionable": 408,
+        "premature": 20,
+        "false": 34
+      }
+    },
+    "threshold_rules_at_limits": {
+      "roc_auc": 0.7284983041578866,
+      "pr_auc": 0.4377282144954777,
+      "positive_rate": 0.08990035597501896,
+      "horizon_min": 30.0,
+      "threshold": 1.0,
+      "precision": 0.475721209736555,
+      "recall": 0.4281712964205036,
+      "failures": 538,
+      "failures_warned": 497,
+      "event_recall": 0.9237918215613383,
+      "mean_lead_min": 19.161975328559286,
+      "median_lead_min": 21.699898274739585,
+      "robot_days": 119.98611111111111,
+      "false_alarms_per_robot_day": 19.227225373307096,
+      "premature_alarms_per_robot_day": 1.4251649496469498,
+      "episodes": {
+        "actionable": 589,
+        "premature": 171,
+        "false": 2307
+      }
+    },
+    "component": {
+      "accuracy_rows_in_horizon": 0.675603217158177,
+      "accuracy_rows_alarmed": 0.9612077559565347,
+      "recall_per_component_alarmed": {
+        "drive_motor": 0.9311664540462588,
+        "battery": 0.972474157392372,
+        "lidar": 0.9867337602927722,
+        "wheel": 0.9336118848653667
+      }
+    },
+    "per_component": {
+      "drive_motor": {
+        "model": {
+          "failures": 129,
+          "event_recall": 0.7984496124031008,
+          "mean_lead_min": 16.047178259790908
+        },
+        "threshold_rules": {
+          "failures": 129,
+          "event_recall": 0.4496124031007752,
+          "mean_lead_min": 13.307599615776676
+        }
+      },
+      "battery": {
+        "model": {
+          "failures": 144,
+          "event_recall": 0.9652777777777778,
+          "mean_lead_min": 16.61409068942356
+        },
+        "threshold_rules": {
+          "failures": 144,
+          "event_recall": 0.7708333333333334,
+          "mean_lead_min": 15.217024518491268
+        }
+      },
+      "lidar": {
+        "model": {
+          "failures": 153,
+          "event_recall": 0.869281045751634,
+          "mean_lead_min": 16.683067695598556
+        },
+        "threshold_rules": {
+          "failures": 153,
+          "event_recall": 0.6405228758169934,
+          "mean_lead_min": 10.63796568630504
+        }
+      },
+      "wheel": {
+        "model": {
+          "failures": 112,
+          "event_recall": 0.6875,
+          "mean_lead_min": 16.49473406226088
+        },
+        "threshold_rules": {
+          "failures": 112,
+          "event_recall": 0.5357142857142857,
+          "mean_lead_min": 15.082510132259792
+        }
+      }
+    },
+    "anomaly": {
+      "roc_auc_degrading_vs_healthy": 0.8163258855426196,
+      "roc_auc_failure_within_horizon": 0.7589334957216385,
+      "healthy_share_above_0.5": 0.010815208166217335
+    }
+  },
+  "demo_injected_faults": {
+    "all": {
+      "runs": 144,
+      "warned_at_least_30s_before": 0.8125,
+      "risk_above_0.25_at_least_30s_before": 0.9375,
+      "risk_above_0.6_at_least_30s_before": 0.7708333333333334,
+      "mean_lead_s": 164.34849210006723,
+      "median_lead_s": 131.39258818319672,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "ttf_180s": {
+      "runs": 48,
+      "warned_at_least_30s_before": 0.5833333333333334,
+      "risk_above_0.25_at_least_30s_before": 0.875,
+      "risk_above_0.6_at_least_30s_before": 0.5208333333333334,
+      "mean_lead_s": 62.122416981529646,
+      "median_lead_s": 57.4763273423018,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "ttf_300s": {
+      "runs": 48,
+      "warned_at_least_30s_before": 0.8541666666666666,
+      "risk_above_0.25_at_least_30s_before": 0.9375,
+      "risk_above_0.6_at_least_30s_before": 0.7916666666666666,
+      "mean_lead_s": 111.32020984247515,
+      "median_lead_s": 110.16043917542714,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "ttf_600s": {
+      "runs": 48,
+      "warned_at_least_30s_before": 1.0,
+      "risk_above_0.25_at_least_30s_before": 1.0,
+      "risk_above_0.6_at_least_30s_before": 1.0,
+      "mean_lead_s": 269.2753603475741,
+      "median_lead_s": 276.79428094084403,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "drive_motor": {
+      "runs": 36,
+      "warned_at_least_30s_before": 0.75,
+      "risk_above_0.25_at_least_30s_before": 0.9444444444444444,
+      "risk_above_0.6_at_least_30s_before": 0.6666666666666666,
+      "mean_lead_s": 154.04776027990872,
+      "median_lead_s": 116.08656778330254,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "battery": {
+      "runs": 36,
+      "warned_at_least_30s_before": 0.9722222222222222,
+      "risk_above_0.25_at_least_30s_before": 1.0,
+      "risk_above_0.6_at_least_30s_before": 0.9722222222222222,
+      "mean_lead_s": 185.76826797613148,
+      "median_lead_s": 150.16094116465086,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "lidar": {
+      "runs": 36,
+      "warned_at_least_30s_before": 0.9166666666666666,
+      "risk_above_0.25_at_least_30s_before": 0.9444444444444444,
+      "risk_above_0.6_at_least_30s_before": 0.8888888888888888,
+      "mean_lead_s": 154.866901317684,
+      "median_lead_s": 115.5212807984542,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "wheel": {
+      "runs": 36,
+      "warned_at_least_30s_before": 0.6111111111111112,
+      "risk_above_0.25_at_least_30s_before": 0.8611111111111112,
+      "risk_above_0.6_at_least_30s_before": 0.5555555555555556,
+      "mean_lead_s": 157.13576934100718,
+      "median_lead_s": 129.64321561813358,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "healthy_control": {
+      "runs": 48,
+      "robot_hours": 48.000000000057724,
+      "alarm_episodes": 0,
+      "alarms_per_robot_day": 0.0
+    },
+    "mean_monitor_update_us": 31.77681933877747
+  },
+  "demo_injected_faults_1hz_samples": {
+    "all": {
+      "runs": 144,
+      "warned_at_least_30s_before": 0.7986111111111112,
+      "risk_above_0.25_at_least_30s_before": 0.9305555555555556,
+      "risk_above_0.6_at_least_30s_before": 0.7430555555555556,
+      "mean_lead_s": 162.53422225054453,
+      "median_lead_s": 127.29043932323043,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "ttf_180s": {
+      "runs": 48,
+      "warned_at_least_30s_before": 0.5416666666666666,
+      "risk_above_0.25_at_least_30s_before": 0.8541666666666666,
+      "risk_above_0.6_at_least_30s_before": 0.4375,
+      "mean_lead_s": 59.88806379182352,
+      "median_lead_s": 58.05490942267221,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "ttf_300s": {
+      "runs": 48,
+      "warned_at_least_30s_before": 0.8541666666666666,
+      "risk_above_0.25_at_least_30s_before": 0.9375,
+      "risk_above_0.6_at_least_30s_before": 0.7916666666666666,
+      "mean_lead_s": 105.34460008638115,
+      "median_lead_s": 105.160439175426,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "ttf_600s": {
+      "runs": 48,
+      "warned_at_least_30s_before": 1.0,
+      "risk_above_0.25_at_least_30s_before": 1.0,
+      "risk_above_0.6_at_least_30s_before": 1.0,
+      "mean_lead_s": 266.98369368090783,
+      "median_lead_s": 273.6864411359463,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "drive_motor": {
+      "runs": 36,
+      "warned_at_least_30s_before": 0.7222222222222222,
+      "risk_above_0.25_at_least_30s_before": 0.9444444444444444,
+      "risk_above_0.6_at_least_30s_before": 0.6388888888888888,
+      "mean_lead_s": 153.66922283296225,
+      "median_lead_s": 128.56354995625904,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "battery": {
+      "runs": 36,
+      "warned_at_least_30s_before": 0.9722222222222222,
+      "risk_above_0.25_at_least_30s_before": 1.0,
+      "risk_above_0.6_at_least_30s_before": 0.9444444444444444,
+      "mean_lead_s": 180.91112511899158,
+      "median_lead_s": 145.16094116464973,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "lidar": {
+      "runs": 36,
+      "warned_at_least_30s_before": 0.8888888888888888,
+      "risk_above_0.25_at_least_30s_before": 0.9444444444444444,
+      "risk_above_0.6_at_least_30s_before": 0.8333333333333334,
+      "mean_lead_s": 154.44248314027354,
+      "median_lead_s": 114.56174417742864,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "wheel": {
+      "runs": 36,
+      "warned_at_least_30s_before": 0.6111111111111112,
+      "risk_above_0.25_at_least_30s_before": 0.8333333333333334,
+      "risk_above_0.6_at_least_30s_before": 0.5555555555555556,
+      "mean_lead_s": 155.54486025009717,
+      "median_lead_s": 124.64321561813813,
+      "component_correct_of_warned": 1.0,
+      "alarmed_before_injection": 0.0
+    },
+    "healthy_control": {
+      "runs": 48,
+      "robot_hours": 48.000000000057724,
+      "alarm_episodes": 0,
+      "alarms_per_robot_day": 0.0
+    },
+    "mean_monitor_update_us": 435.56014688317555
+  },
+  "battery_minutes_to_empty": {
+    "all": {
+      "rows": 136549,
+      "true_mean_min": 502.67803955078125,
+      "model": {
+        "mae_min": 49.69914288555598,
+        "median_abs_err_min": 42.22632395020446,
+        "median_abs_pct_err": 9.093780213509927
+      },
+      "naive_coulomb_5min": {
+        "mae_min": 336.66692504686966,
+        "median_abs_err_min": 121.06645170335065,
+        "median_abs_pct_err": 25.089495711691352
+      },
+      "naive_coulomb_running_avg": {
+        "mae_min": 133.04721069335938,
+        "median_abs_err_min": 82.83668518066406,
+        "median_abs_pct_err": 17.259307861328125
+      }
+    },
+    "soc_below_0.35": {
+      "rows": 7188,
+      "true_mean_min": 222.3311004638672,
+      "model": {
+        "mae_min": 29.508428554887654,
+        "median_abs_err_min": 22.481968178852753,
+        "median_abs_pct_err": 11.02516534477006
+      },
+      "naive_coulomb_5min": {
+        "mae_min": 185.09197081537448,
+        "median_abs_err_min": 54.92877708774324,
+        "median_abs_pct_err": 26.231255504673324
+      },
+      "naive_coulomb_running_avg": {
+        "mae_min": 59.441837310791016,
+        "median_abs_err_min": 38.546180725097656,
+        "median_abs_pct_err": 19.42837142944336
+      }
+    },
+    "pallet": {
+      "rows": 65166,
+      "true_mean_min": 596.1206665039062,
+      "model": {
+        "mae_min": 56.01219945372044,
+        "median_abs_err_min": 47.22819258879295,
+        "median_abs_pct_err": 8.560516843725672
+      },
+      "naive_coulomb_5min": {
+        "mae_min": 370.1255801906444,
+        "median_abs_err_min": 152.310990324251,
+        "median_abs_pct_err": 26.210196188773388
+      },
+      "naive_coulomb_running_avg": {
+        "mae_min": 163.89808654785156,
+        "median_abs_err_min": 109.95420837402344,
+        "median_abs_pct_err": 19.001632690429688
+      }
+    },
+    "cart": {
+      "rows": 71383,
+      "true_mean_min": 417.37359619140625,
+      "model": {
+        "mae_min": 43.935912924346646,
+        "median_abs_err_min": 38.68777611852943,
+        "median_abs_pct_err": 9.562721163202175
+      },
+      "naive_coulomb_5min": {
+        "mae_min": 306.1223034829228,
+        "median_abs_err_min": 96.91878586930682,
+        "median_abs_pct_err": 24.148914043944753
+      },
+      "naive_coulomb_running_avg": {
+        "mae_min": 104.88324737548828,
+        "median_abs_err_min": 62.22247314453125,
+        "median_abs_pct_err": 15.789545059204102
+      }
+    }
+  },
+  "mission_energy": {
+    "pallet_unloaded": {
+      "legs": 14228,
+      "mean_wh": 6.451392820381137,
+      "model_mae_wh": 0.2386412819092987,
+      "datasheet_formula_mae_wh": 0.5369746481008096
+    },
+    "pallet_loaded": {
+      "legs": 14225,
+      "mean_wh": 12.528946631689783,
+      "model_mae_wh": 2.179146525699783,
+      "datasheet_formula_mae_wh": 2.46950917811441
+    },
+    "cart_unloaded": {
+      "legs": 14287,
+      "mean_wh": 2.5894891191527543,
+      "model_mae_wh": 0.10756043790262253,
+      "datasheet_formula_mae_wh": 0.2160073406148423
+    },
+    "cart_loaded": {
+      "legs": 14281,
+      "mean_wh": 4.849055607742178,
+      "model_mae_wh": 0.7948792050075525,
+      "datasheet_formula_mae_wh": 0.925217102100639
+    }
+  },
+  "model_files_mb": 2.768408
+}

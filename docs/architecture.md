@@ -95,9 +95,10 @@ drivers would plug in.
 * **Dispatching** through the `Dispatcher` protocol (`dispatch/interface.py`): the same object
   runs in the fast abstract simulator used for RL training and in the real fleet manager.
 * **Traffic control** (`fleet/traffic.py`): each robot only gets released (VDA 5050 *base*)
-  the next nodes it could reserve exclusively; the rest stays *horizon*. Holding the target
-  node before entering an edge excludes head-on conflicts; circular waits are detected on the
-  wait-for graph and resolved by re-routing around the nodes held by others (horizon change).
+  the next nodes it could reserve exclusively (plus their conflict zone); the rest stays
+  *horizon*. Lanes are one-way, so head-on encounters cannot happen on them; circular waits are
+  detected on the wait-for graph and resolved by re-routing around the nodes held by others, and a
+  robot reporting `pathBlocked` gets a new order around the obstacle.
 * **Charging & parking**: dispatcher decisions plus fleet hygiene (idle robots never stay on a lane).
 * **Predictive maintenance**: a `HealthMonitor` per robot consumes telemetry; robots whose
   predicted failure risk crosses the threshold are pulled out of service before failing.

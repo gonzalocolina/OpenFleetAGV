@@ -254,3 +254,11 @@ map evaluation and SDF export were run again afterwards.
 * The SDF world was validated syntactically but **never loaded in a running Gazebo**. Racks are
   solid blocks, and there is no robot model, sensor or `ros_gz` configuration.
 * RViz was not used (headless machine). `linux-64` only.
+
+## Note on layout revisions
+
+The ROS 2 measurements above (topic rates, slam_toolbox map, Nav2 goals) were taken on an earlier
+revision of the warehouse layout. The final revision moved the chargers, one parking spot and a
+column, shifted the north lane 0.5 m south and made most lanes one-way (see `docs/decisions.md` §3b).
+The bridge code is unchanged; re-run `pixi run slam` and `pixi run eval-map` to regenerate the map
+and `ros2/results.json` on the current layout.

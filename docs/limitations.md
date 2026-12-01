@@ -24,8 +24,9 @@ should know about, in rough order of importance.
 * The lidar is a perfect 2D plane with Gaussian noise and random dropouts; no multipath, no glass,
   no mixed pixels. Pallets are seen as solid boxes (the goods on them), not as wooden blocks.
 * People follow waypoint graphs, stop before walking into machines and step aside; they do not run,
-  hide behind racks on purpose, or crouch. Manual forklifts drive the same lanes as the robots and
-  back off when blocked.
+  hide behind racks on purpose, or crouch. Manual forklifts work in their own zone (rack aisles); the
+  harder case of forklifts sharing AMR lanes was tried and produced deadlocks this fleet manager does
+  not resolve (see `docs/decisions.md` §3b).
 
 ## Safety
 
@@ -38,13 +39,15 @@ should know about, in rough order of importance.
 
 ## Fleet management
 
-* Traffic control is node reservation on a lane graph with deadlock detection and re-routing. It is
-  conservative (one robot per node at a time, head-on lanes excluded) and does not plan in time
-  (no space-time reservation / MAPF), so throughput in congested areas is lower than it could be.
+* Traffic control is node reservation on a one-way lane graph with conflict zones, deadlock detection
+  and re-planning around blocked nodes. It is conservative and does not plan in time (no space-time
+  reservation / MAPF); robots still occasionally wait minutes behind people or each other, which is
+  why full-system throughput varies a lot between seeds.
 * The AI dispatcher is trained in an abstract simulator without people, docking retries or
-  deadlocks. Its advantage in the full simulation is measured separately (`results/fullsim_benchmark.json`)
-  and is smaller and noisier than in the abstract one. Most of its gain comes from a hand-designed prior
-  rule; learning adds the tail improvement.
+  deadlocks, and before the lane graph became one-way. Its advantage in the full simulation is
+  measured separately (`results/fullsim_benchmark.json`) on only 3 seeds × 1 h, where seed-to-seed
+  variance (people, waits) is as large as the effect. Most of its gain in the abstract simulator comes
+  from a hand-designed prior rule; learning adds the tail improvement.
 * The plant/WMS emulation is simple (Poisson truck arrivals, line consumption, kitting cycles); there is
   no order batching, no time windows from an ERP, no multi-floor or lift.
 

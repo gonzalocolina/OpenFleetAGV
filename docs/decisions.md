@@ -51,6 +51,34 @@ the project must train and run on a laptop-class CPU (AMD Ryzen 5 6600H, 6 cores
   for the dashboard, camera JPEGs) live under a separate `openfleet/v1/...` namespace so the
   standard topics stay clean.
 
+## 3b. Traffic design: one-way circulation, conflict zones, separated forklift zone
+
+These came out of the full-system runs, not from the first design, and are documented because
+they are the kind of decisions a commissioning engineer makes:
+
+* **One-way circulation.** With two-way single lanes, two robots could enter the same lane from
+  opposite ends and block each other forever; re-routing and "give way into a siding" heuristics
+  were tried and made throughput *worse* (A/B over 3 seeds: 5 vs 18 deliveries per 40 min). The lane
+  graph is now directed: an outer counter-clockwise loop, the cross aisle southbound, the east lane
+  northbound and the rack aisles alternating; station spurs and one short dead end stay two-way.
+  Head-on encounters on lanes are impossible by construction; every station stays reachable from
+  every other (checked by a test).
+* **Conflict zones.** Lane nodes closer than 2.6 m (a robot length plus margin) are reserved
+  together, so a robot turning on one node never has another robot standing in its swept circle.
+* **Station clearances.** Pre-dock nodes are 1.5 m off the lane so a robot standing there does not
+  overlap passing traffic; chargers and parking spots are spaced so the turning circle of a loaded
+  robot at a lane corner stays clear.
+* **Separate forklift zone.** Manual forklifts sharing AMR lanes caused mutual waits (a robot waiting
+  for a forklift that cannot swing round because of the robot). As in most plants that mix AGVs and
+  forklifts, the forklifts now work as reach trucks in the west halves of the rack aisles, a zone
+  without AMR lanes; people still walk everywhere and cross the robots' lanes.
+* **Blocked path → re-plan.** A robot stopped by an obstacle for 20 s reports the VDA 5050 error
+  `pathBlocked` with the next node as reference; the fleet manager cancels the order and sends a new
+  one around that node.
+* **Muting.** During docking the safety scanner ignores only the docking target (pallet outline or
+  the four cart legs), never a box around it: a first, broader version let a person standing next to a
+  cart be touched at 0.12 m/s in one benchmark run. Fields also grow with a carried pallet.
+
 ## 4. Mapping and localisation: own graph SLAM + Monte-Carlo localisation
 
 * **Alternatives:** slam_toolbox, Cartographer (unmaintained since 2023), Nav2 AMCL.

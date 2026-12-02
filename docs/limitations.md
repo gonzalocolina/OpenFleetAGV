@@ -36,9 +36,9 @@ should know about, in rough order of importance.
   sensor: person recall within 3 m is ~0.77 (see `src/openfleet/vision/README.md`).
 * "Zero collisions" in the benchmarks means zero in the simulated scenarios that were run, with the
   pedestrian and forklift behaviour described above. The closest pass between a moving robot and a
-  person was 4–7 cm (people overtaking or walking alongside a slow robot in its warning field): no
-  contact, but far below what a real site would accept; a production configuration would add
-  side fields and a minimum lateral clearance to people.
+  person was 12 cm (people overtaking or walking alongside a slow robot in its warning field): no
+  contact, but below what a real site would accept; a production configuration would enforce a
+  larger minimum lateral clearance to people.
 
 ## Fleet management
 

@@ -9,32 +9,32 @@
   "rate_scale": 1.0,
   "summary": {
     "baseline": {
-      "completed": 39.667,
-      "throughputPerHour": 39.667,
-      "meanLeadTime": 203.9,
-      "p95LeadTime": 309.567,
-      "emptyTravelRatio": 0.499,
-      "utilization": 0.464,
+      "completed": 29.333,
+      "throughputPerHour": 29.333,
+      "meanLeadTime": 221.9,
+      "p95LeadTime": 349.2,
+      "emptyTravelRatio": 0.543,
+      "utilization": 0.525,
       "collisions_moving": 0,
       "human_contacts": 0,
-      "min_human_clearance_m": 0.045,
-      "loc_error_mean_m": 0.0173,
-      "loc_error_p95_m": 0.028,
-      "docking_success_rate": 0.961
+      "min_human_clearance_m": 0.116,
+      "loc_error_mean_m": 0.0166,
+      "loc_error_p95_m": 0.0243,
+      "docking_success_rate": 0.969
     },
     "ai": {
-      "completed": 44.667,
-      "throughputPerHour": 44.667,
-      "meanLeadTime": 205.633,
-      "p95LeadTime": 317.533,
-      "emptyTravelRatio": 0.502,
-      "utilization": 0.44,
+      "completed": 44.0,
+      "throughputPerHour": 44.0,
+      "meanLeadTime": 210.6,
+      "p95LeadTime": 310.733,
+      "emptyTravelRatio": 0.52,
+      "utilization": 0.458,
       "collisions_moving": 0,
       "human_contacts": 0,
-      "min_human_clearance_m": 0.069,
-      "loc_error_mean_m": 0.0176,
-      "loc_error_p95_m": 0.0277,
-      "docking_success_rate": 0.986
+      "min_human_clearance_m": 0.124,
+      "loc_error_mean_m": 0.0214,
+      "loc_error_p95_m": 0.066,
+      "docking_success_rate": 0.979
     }
   },
   "runs": [
@@ -43,19 +43,19 @@
       "seed": 0,
       "duration": 3600.0,
       "vision": true,
-      "wall_s": 732.9,
+      "wall_s": 738.8,
       "kpis": {
-        "throughputPerHour": 44.0,
-        "completed": 44,
-        "failed": 1,
+        "throughputPerHour": 43.0,
+        "completed": 43,
+        "failed": 0,
         "pending": 0,
-        "meanLeadTime": 205.4,
-        "p95LeadTime": 291.7,
-        "utilization": 0.44,
-        "emptyTravelRatio": 0.493,
-        "protectiveStops": 44,
+        "meanLeadTime": 223.2,
+        "p95LeadTime": 362.4,
+        "utilization": 0.436,
+        "emptyTravelRatio": 0.498,
+        "protectiveStops": 34,
         "collisions": 0,
-        "meanLocalizationError": 0.016,
+        "meanLocalizationError": 0.021,
         "failures": 0,
         "maintenancePrevented": 0,
         "dispatcher": "baseline"
@@ -64,24 +64,24 @@
         "collisions_moving": 0,
         "fork_impacts": 0,
         "human_contacts": 0,
-        "min_human_clearance_m": 0.101,
-        "protective_stops": 44
+        "min_human_clearance_m": 0.116,
+        "protective_stops": 34
       },
       "localization": {
-        "mean_m": 0.018,
-        "p95_m": 0.0274,
-        "max_m": 0.101
+        "mean_m": 0.0189,
+        "p95_m": 0.025,
+        "max_m": 0.148
       },
       "docking": {
-        "attempts": 49,
-        "success": 46,
-        "vision_used": 49,
-        "pick_events": 46,
+        "attempts": 45,
+        "success": 44,
+        "vision_used": 45,
+        "pick_events": 44,
         "fork_impacts": 0
       },
       "plant": {
-        "requests": 48,
-        "consumed": 23
+        "requests": 45,
+        "consumed": 22
       }
     },
     {
@@ -89,44 +89,44 @@
       "seed": 0,
       "duration": 3600.0,
       "vision": true,
-      "wall_s": 761.8,
+      "wall_s": 748.1,
       "kpis": {
-        "throughputPerHour": 44.0,
-        "completed": 44,
+        "throughputPerHour": 45.0,
+        "completed": 45,
         "failed": 0,
         "pending": 0,
-        "meanLeadTime": 212.4,
-        "p95LeadTime": 313.6,
-        "utilization": 0.434,
-        "emptyTravelRatio": 0.512,
-        "protectiveStops": 32,
+        "meanLeadTime": 210.1,
+        "p95LeadTime": 292.6,
+        "utilization": 0.443,
+        "emptyTravelRatio": 0.513,
+        "protectiveStops": 48,
         "collisions": 0,
-        "meanLocalizationError": 0.017,
+        "meanLocalizationError": 0.02,
         "failures": 0,
         "maintenancePrevented": 0,
         "dispatcher": "ai"
       },
       "safety": {
         "collisions_moving": 0,
-        "fork_impacts": 0,
+        "fork_impacts": 1,
         "human_contacts": 0,
-        "min_human_clearance_m": 0.069,
-        "protective_stops": 32
+        "min_human_clearance_m": 0.124,
+        "protective_stops": 48
       },
       "localization": {
-        "mean_m": 0.0179,
-        "p95_m": 0.0278,
-        "max_m": 0.123
+        "mean_m": 0.0199,
+        "p95_m": 0.0296,
+        "max_m": 0.104
       },
       "docking": {
-        "attempts": 46,
-        "success": 45,
-        "vision_used": 46,
-        "pick_events": 45,
-        "fork_impacts": 0
+        "attempts": 48,
+        "success": 46,
+        "vision_used": 48,
+        "pick_events": 46,
+        "fork_impacts": 1
       },
       "plant": {
-        "requests": 46,
+        "requests": 47,
         "consumed": 23
       }
     },
@@ -135,19 +135,19 @@
       "seed": 1,
       "duration": 3600.0,
       "vision": true,
-      "wall_s": 796.7,
+      "wall_s": 529.7,
       "kpis": {
-        "throughputPerHour": 47.0,
-        "completed": 47,
+        "throughputPerHour": 2.0,
+        "completed": 2,
         "failed": 0,
         "pending": 0,
-        "meanLeadTime": 197.3,
-        "p95LeadTime": 300.0,
-        "utilization": 0.44,
-        "emptyTravelRatio": 0.486,
-        "protectiveStops": 32,
+        "meanLeadTime": 209.9,
+        "p95LeadTime": 241.4,
+        "utilization": 0.675,
+        "emptyTravelRatio": 0.639,
+        "protectiveStops": 4,
         "collisions": 0,
-        "meanLocalizationError": 0.018,
+        "meanLocalizationError": 0.012,
         "failures": 0,
         "maintenancePrevented": 0,
         "dispatcher": "baseline"
@@ -156,24 +156,24 @@
         "collisions_moving": 0,
         "fork_impacts": 0,
         "human_contacts": 0,
-        "min_human_clearance_m": 0.045,
-        "protective_stops": 32
+        "min_human_clearance_m": 0.171,
+        "protective_stops": 4
       },
       "localization": {
-        "mean_m": 0.0171,
-        "p95_m": 0.0261,
-        "max_m": 0.228
+        "mean_m": 0.0128,
+        "p95_m": 0.019,
+        "max_m": 0.04
       },
       "docking": {
-        "attempts": 49,
-        "success": 48,
-        "vision_used": 48,
-        "pick_events": 48,
+        "attempts": 6,
+        "success": 6,
+        "vision_used": 6,
+        "pick_events": 6,
         "fork_impacts": 0
       },
       "plant": {
-        "requests": 50,
-        "consumed": 26
+        "requests": 6,
+        "consumed": 1
       }
     },
     {
@@ -181,19 +181,19 @@
       "seed": 1,
       "duration": 3600.0,
       "vision": true,
-      "wall_s": 755.3,
+      "wall_s": 769.1,
       "kpis": {
-        "throughputPerHour": 42.0,
-        "completed": 42,
+        "throughputPerHour": 46.0,
+        "completed": 46,
         "failed": 0,
         "pending": 0,
-        "meanLeadTime": 201.8,
-        "p95LeadTime": 318.3,
-        "utilization": 0.433,
-        "emptyTravelRatio": 0.505,
-        "protectiveStops": 39,
+        "meanLeadTime": 209.5,
+        "p95LeadTime": 287.0,
+        "utilization": 0.446,
+        "emptyTravelRatio": 0.52,
+        "protectiveStops": 47,
         "collisions": 0,
-        "meanLocalizationError": 0.017,
+        "meanLocalizationError": 0.022,
         "failures": 0,
         "maintenancePrevented": 0,
         "dispatcher": "ai"
@@ -202,24 +202,24 @@
         "collisions_moving": 0,
         "fork_impacts": 0,
         "human_contacts": 0,
-        "min_human_clearance_m": 0.161,
-        "protective_stops": 39
+        "min_human_clearance_m": 0.136,
+        "protective_stops": 47
       },
       "localization": {
-        "mean_m": 0.0173,
-        "p95_m": 0.0271,
-        "max_m": 0.101
+        "mean_m": 0.0191,
+        "p95_m": 0.0367,
+        "max_m": 0.1
       },
       "docking": {
-        "attempts": 45,
-        "success": 45,
-        "vision_used": 45,
-        "pick_events": 45,
+        "attempts": 48,
+        "success": 48,
+        "vision_used": 48,
+        "pick_events": 48,
         "fork_impacts": 0
       },
       "plant": {
-        "requests": 45,
-        "consumed": 25
+        "requests": 48,
+        "consumed": 24
       }
     },
     {
@@ -227,19 +227,19 @@
       "seed": 2,
       "duration": 3600.0,
       "vision": true,
-      "wall_s": 725.7,
+      "wall_s": 746.4,
       "kpis": {
-        "throughputPerHour": 28.0,
-        "completed": 28,
-        "failed": 0,
+        "throughputPerHour": 43.0,
+        "completed": 43,
+        "failed": 1,
         "pending": 0,
-        "meanLeadTime": 209.0,
-        "p95LeadTime": 337.0,
-        "utilization": 0.513,
-        "emptyTravelRatio": 0.518,
-        "protectiveStops": 22,
+        "meanLeadTime": 232.6,
+        "p95LeadTime": 443.8,
+        "utilization": 0.464,
+        "emptyTravelRatio": 0.493,
+        "protectiveStops": 27,
         "collisions": 0,
-        "meanLocalizationError": 0.013,
+        "meanLocalizationError": 0.018,
         "failures": 0,
         "maintenancePrevented": 0,
         "dispatcher": "baseline"
@@ -248,24 +248,24 @@
         "collisions_moving": 0,
         "fork_impacts": 1,
         "human_contacts": 0,
-        "min_human_clearance_m": 0.058,
-        "protective_stops": 22
+        "min_human_clearance_m": 0.135,
+        "protective_stops": 27
       },
       "localization": {
-        "mean_m": 0.0168,
-        "p95_m": 0.0304,
-        "max_m": 0.114
+        "mean_m": 0.018,
+        "p95_m": 0.0288,
+        "max_m": 0.104
       },
       "docking": {
-        "attempts": 30,
-        "success": 29,
-        "vision_used": 30,
-        "pick_events": 29,
+        "attempts": 46,
+        "success": 44,
+        "vision_used": 46,
+        "pick_events": 44,
         "fork_impacts": 1
       },
       "plant": {
-        "requests": 32,
-        "consumed": 16
+        "requests": 45,
+        "consumed": 21
       }
     },
     {
@@ -273,45 +273,45 @@
       "seed": 2,
       "duration": 3600.0,
       "vision": true,
-      "wall_s": 767.4,
+      "wall_s": 734.6,
       "kpis": {
-        "throughputPerHour": 48.0,
-        "completed": 48,
+        "throughputPerHour": 41.0,
+        "completed": 41,
         "failed": 0,
         "pending": 0,
-        "meanLeadTime": 202.7,
-        "p95LeadTime": 320.7,
-        "utilization": 0.454,
-        "emptyTravelRatio": 0.49,
-        "protectiveStops": 47,
+        "meanLeadTime": 212.2,
+        "p95LeadTime": 352.6,
+        "utilization": 0.484,
+        "emptyTravelRatio": 0.526,
+        "protectiveStops": 30,
         "collisions": 0,
-        "meanLocalizationError": 0.018,
+        "meanLocalizationError": 0.035,
         "failures": 0,
         "maintenancePrevented": 0,
         "dispatcher": "ai"
       },
       "safety": {
         "collisions_moving": 0,
-        "fork_impacts": 1,
+        "fork_impacts": 0,
         "human_contacts": 0,
-        "min_human_clearance_m": 0.146,
-        "protective_stops": 47
+        "min_human_clearance_m": 0.185,
+        "protective_stops": 30
       },
       "localization": {
-        "mean_m": 0.0175,
-        "p95_m": 0.0283,
-        "max_m": 0.111
+        "mean_m": 0.0253,
+        "p95_m": 0.1317,
+        "max_m": 0.132
       },
       "docking": {
-        "attempts": 51,
-        "success": 50,
-        "vision_used": 51,
-        "pick_events": 50,
-        "fork_impacts": 1
+        "attempts": 45,
+        "success": 44,
+        "vision_used": 45,
+        "pick_events": 44,
+        "fork_impacts": 0
       },
       "plant": {
-        "requests": 50,
-        "consumed": 24
+        "requests": 45,
+        "consumed": 21
       }
     }
   ]

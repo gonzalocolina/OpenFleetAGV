@@ -34,19 +34,20 @@ Nothing is hand-typed: rerun the script and you get the same table (seeded).
 <!-- fullsim:start -->
 | Dispatcher | Deliveries / h (min–max over seeds) | Mean lead time | p95 lead time | Collisions while moving | Contacts with people | Closest pass to a person | Pick-ups succeeded | Localisation error mean / p95 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| FIFO + nearest (baseline) | 39.7 (28–47) | 204 s | 310 s | 0 | 0 | 4 cm | 123/128 (96%) | 1.7 / 2.8 cm |
-| AI dispatcher | 44.7 (42–48) | 206 s | 318 s | 0 | 0 | 7 cm | 140/142 (99%) | 1.8 / 2.8 cm |
+| FIFO + nearest (baseline) | 29.3 (2–43) | 222 s | 349 s | 0 | 0 | 12 cm | 94/97 (97%) | 1.7 / 2.4 cm |
+| AI dispatcher | 44.0 (41–46) | 211 s | 311 s | 0 | 0 | 12 cm | 138/141 (98%) | 2.1 / 6.6 cm |
 
 3 seeds (0, 1, 2) × 1 h of simulated time per dispatcher, 6 robots, 8 people, 2 manual forklifts, camera + lidar docking. [`scripts/bench_fullsim.py`](scripts/bench_fullsim.py) → [`results/fullsim_benchmark.json`](results/fullsim_benchmark.json)
 <!-- fullsim:end -->
 
 How to read it: across 6 simulated hours with people walking through the robots' lanes there was **no collision
-and no contact with a person**, the robots kept localising to ~2 cm, and 96–99 % of the pallet/cart pick-up
-attempts succeeded. The AI dispatcher delivered **13 % more per hour** than the baseline and was far
-more consistent across seeds (42–48 vs 28–47 deliveries/h), but its lead times are not shorter here — the large
-lead-time gains of the plant simulator above do not transfer one-to-one to the full simulation, where waits for
-people and traffic dominate. Three seeds are a small sample; treat the full-system numbers as indicative.
-
+and no contact with a person** (closest pass 12 cm), the robots kept localising to ~2 cm, and 97–98 % of the
+pallet/cart pick-up attempts succeeded. The AI dispatcher's higher average (44 vs 29 deliveries/h) comes mostly
+from **one baseline run that stalled** (2 deliveries in the hour, robots queueing behind a robot that could not turn
+next to waiting people — see [limitations](docs/limitations.md)); the other two baseline runs delivered 43/h, the
+same as the AI. What the full simulation does show is that the AI was consistent (41–46/h) and had a shorter p95
+lead time; the large lead-time gains of the plant simulator below do not transfer one-to-one here, where waits for
+people and traffic dominate. Three seeds are a small sample: treat these numbers as indicative.
 
 ### Fleet orchestration — learned dispatcher vs industry-standard heuristic
 

@@ -117,6 +117,7 @@ class RobotAgent:
         self._path_key: tuple | None = None
         self._t_state = self._t_vis = self._t_scan = self._t_perc = self._t_cam = self._t_tel = -1e9
         self._scan_pts = np.zeros((0, 2))
+        self._unmapped: np.ndarray | None = None
         self._scan_map = np.zeros((0, 2))
         self.detections: list[dict] = []
         self.person_ahead_until = -1.0
@@ -328,7 +329,7 @@ class RobotAgent:
         self.safety.front_extra = max(extra, 0.0)
         self.follower.length = self.spec.length + 2 * self.safety.front_extra
         person = t < self.person_ahead_until
-        v, w = self.safety.apply(t, self._scan_pts, v, w, v_now, person)
+        v, w = self.safety.apply(t, self._scan_pts, v, w, v_now, person, self._unmapped)
         self.hw.set_cmd(v, w)
         self._perceive(t, odom)
         self._publish(t)
@@ -345,6 +346,7 @@ class RobotAgent:
             ok = np.isfinite(ranges)
             pts = np.stack([ranges[ok] * np.cos(angles[ok]), ranges[ok] * np.sin(angles[ok])], axis=1)
             self._scan_pts = pts
+            self._unmapped = self._unmapped_mask(pts)
             if self.docking is None:
                 # docking runs on odometry: a load right in front of the lidar occludes most of the map
                 pose, _cov, conf = self.localizer.update(odom, angles, ranges, t)
@@ -353,6 +355,29 @@ class RobotAgent:
             self._scan_map = pose.transform_points(pts[:: max(1, len(pts) // 90)]) if len(pts) else pts
         # dead-reckon between lidar updates
         self.pose = self._loc_pose.compose(odom.relative_to(self._loc_odom))
+
+    def _unmapped_mask(self, pts: np.ndarray) -> np.ndarray | None:
+        """True for lidar points farther than 15 cm from any obstacle of the commissioning map."""
+        try:
+            from openfleet.robot.localization import load_shared_map
+
+            grid = load_shared_map()
+        except Exception:
+            return None
+        dist = grid.cache.get("static_dist_m")
+        if dist is None:
+            import cv2
+
+            free = (~grid.occupied).astype(np.uint8)
+            dist = cv2.distanceTransform(free, cv2.DIST_L2, 3) * grid.resolution
+            grid.cache["static_dist_m"] = dist
+        if len(pts) == 0:
+            return np.zeros(0, bool)
+        rows, cols = grid.world_to_cell(self.pose.transform_points(pts))
+        inside = (rows >= 0) & (rows < dist.shape[0]) & (cols >= 0) & (cols < dist.shape[1])
+        out = np.ones(len(pts), bool)
+        out[inside] = dist[rows[inside], cols[inside]] > 0.15
+        return out
 
     # ---------------------------------------------------------------- order execution
     def _stop_index(self) -> int:

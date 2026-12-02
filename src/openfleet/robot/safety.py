@@ -28,6 +28,7 @@ class SafetyConfig:
     warning_extra: float = 1.2  # extra length of the warning field (m)
     person_extra: float = 1.0  # extra warning length when a person is detected ahead (m)
     warning_speed: float = 0.3  # speed limit inside the warning field (m/s)
+    warning_side: float = 0.6  # lateral extension of the warning field beyond the protective width (m)
     clear_time: float = 0.5  # time the field must stay clear before restarting (s)
 
 
@@ -60,11 +61,17 @@ class SafetyScanner:
         w_cmd: float,
         v_now: float,
         person_ahead: bool = False,
+        unmapped: np.ndarray | None = None,
     ) -> tuple[float, float]:
-        """points: (N,2) lidar endpoints in the robot frame. Returns the filtered command."""
+        """points: (N,2) lidar endpoints in the robot frame. Returns the filtered command.
+
+        `unmapped` (optional, bool per point) marks points that are not part of the static map: only
+        those trigger the widened side part of the warning field (racks beside an aisle do not)."""
         c = self.cfg
         if self.mute is not None and len(points):
-            points = points[~self.mute(points)]  # only the docking target itself is muted
+            keep = ~self.mute(points)  # only the docking target itself is muted
+            points = points[keep]
+            unmapped = unmapped[keep] if unmapped is not None else None
         # Field selection uses the current speed (the field switches with the encoder speed).
         speed = max(abs(v_now), abs(v_cmd) * 0.5)
         prot, warn = self.fields_for(speed, person_ahead)
@@ -78,7 +85,11 @@ class SafetyScanner:
         if len(points):
             ahead = x - hl
             in_prot = bool(np.any((ahead > -0.05) & (ahead < prot) & (y < hw)))
-            in_warn = bool(np.any((ahead > -0.05) & (ahead < warn) & (y < hw + 0.2)))
+            # the warning field is wider than the robot: people beside the path slow it down early
+            side = (ahead > -0.3) & (ahead < warn) & (y >= hw + 0.2) & (y < hw + c.warning_side)
+            if unmapped is not None:
+                side &= unmapped
+            in_warn = bool(np.any((ahead > -0.05) & (ahead < warn) & (y < hw + 0.2)) or np.any(side))
             # turning on the spot: a circular field around the footprint
             if abs(w_cmd) > 0.05 and abs(v_cmd) < 0.1:
                 # swept circle of the real footprint (carried pallet included) + measurement margin

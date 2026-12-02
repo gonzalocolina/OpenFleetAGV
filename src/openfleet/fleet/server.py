@@ -147,6 +147,11 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
     def cancel(oid: str) -> dict:
         return _ok(service.cancel_order(oid))
 
+    @app.get("/api/events")
+    def events() -> list[dict]:
+        with lock:
+            return list(manager.events)[::-1]
+
     @app.get("/api/kpis")
     def kpis() -> dict:
         return service.get_fleet_kpis()["kpis"]

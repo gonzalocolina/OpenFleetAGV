@@ -128,6 +128,19 @@ class Human:
         step = min(self.speed * dt, dist)
         nx, ny = self.x + step * math.cos(self.theta), self.y + step * math.sin(self.theta)
         for r in world.robots.values():
+            # people do not step right in front of a moving vehicle: wait if the next step enters the
+            # stretch the robot will cover in the next ~2 s
+            if abs(r.v) > 0.1 and math.hypot(r.pose.x - nx, r.pose.y - ny) < r.radius + 3.5:
+                c, s_ = math.cos(r.pose.theta), math.sin(r.pose.theta)
+                dx, dy = nx - r.pose.x, ny - r.pose.y
+                lon, lat = (dx * c + dy * s_) * math.copysign(1.0, r.v), -dx * s_ + dy * c
+                ahead = lon - r.spec.length / 2
+                if -0.3 < ahead < max(1.0, abs(r.v) * 2.5) and abs(lat) < r.spec.width / 2 + 0.6:
+                    cdx, cdy = self.x - r.pose.x, self.y - r.pose.y
+                    lat_now = -cdx * s_ + cdy * c
+                    if abs(lat) < abs(lat_now) + 1e-6 or abs(lat_now) < r.spec.width / 2 + 0.6:
+                        self.v = 0.0
+                        return
             if math.hypot(r.pose.x - nx, r.pose.y - ny) < r.radius + 0.6:
                 from openfleet.sim.world import _point_in_poly_dist
 

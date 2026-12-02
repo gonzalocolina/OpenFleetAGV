@@ -288,6 +288,20 @@ class FleetManager:
             self._robot(topic.split("/")[2]).camera = bytes(payload)
 
     def _on_twin(self, topic: str, msg: dict) -> None:
+        # surface physical contacts reported by the simulator (ground truth) in the event log
+        seen = getattr(self, "_seen_world_events", set())
+        for ev in msg.get("worldEvents", []):
+            if ev["kind"] in ("collision", "human_contact", "fork_impact"):
+                key = (ev["t"], ev["robot"], ev["detail"])
+                if key not in seen:
+                    seen.add(key)
+                    level = "warn" if ev["kind"] == "fork_impact" else "error"
+                    self._event(
+                        level,
+                        ev["robot"],
+                        f"{ev['kind'].replace('_', ' ')}: {ev['detail']} (sim t={ev['t']})",
+                    )
+        self._seen_world_events = seen
         self.twin = msg
         self.sim_speed = msg.get("simSpeed", self.sim_speed)
         for rid, tp in msg.get("truePoses", {}).items():

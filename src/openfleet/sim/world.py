@@ -360,7 +360,16 @@ class World:
                         else ("human_contact" if kind == "human" else "collision")
                     )
                     speed = abs(r.v)
-                    self.events.append(WorldEvent(self.t, ev, r.id, f"{kind} {oid} at {speed:.2f} m/s", oid))
+                    detail = f"{kind} {oid} at {speed:.2f} m/s"
+                    if kind == "human":
+                        h = next((x for x in self.humans if x.id == oid), None)
+                        if h is not None:
+                            detail += (
+                                f" | robot ({r.pose.x:.2f},{r.pose.y:.2f},{r.pose.theta:.2f}) v={r.v:.2f} w={r.w:.2f}"
+                                f" cmd=({r.cmd_v:.2f},{r.cmd_w:.2f}) | person ({h.x:.2f},{h.y:.2f}) heading {h.theta:.2f}"
+                                f" v={h.v:.2f}"
+                            )
+                    self.events.append(WorldEvent(self.t, ev, r.id, detail, oid))
                     if kind == "fork_impact":
                         self.fork_impacts += 1  # docking contact with the target load (not a safety event)
                     elif speed > 0.05:

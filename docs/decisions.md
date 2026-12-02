@@ -78,6 +78,12 @@ they are the kind of decisions a commissioning engineer makes:
 * **Muting.** During docking the safety scanner ignores only the docking target (pallet outline or
   the four cart legs), never a box around it: a first, broader version let a person standing next to a
   cart be touched at 0.12 m/s in one benchmark run. Fields also grow with a carried pallet.
+* **Side warning field for unmapped objects.** A live demo run (not covered by the benchmark seeds)
+  showed a person stepping into a robot's path from the side about 1 m ahead; the robot braked but
+  still touched them at 0.5 m/s. The warning field now extends 0.6 m beyond the robot's width, but
+  only for lidar points that are *not* part of the commissioning map — so people beside the path slow
+  the robot to 0.3 m/s early, while the racks lining an aisle do not. (The pedestrian model was also
+  made to anticipate moving robots, as people do.)
 
 ## 4. Mapping and localisation: own graph SLAM + Monte-Carlo localisation
 

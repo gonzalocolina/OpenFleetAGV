@@ -44,8 +44,11 @@ should know about, in rough order of importance.
 
 * Traffic control is node reservation on a one-way lane graph with conflict zones, deadlock detection
   and re-planning around blocked nodes. It is conservative and does not plan in time (no space-time
-  reservation / MAPF); robots still occasionally wait minutes behind people or each other, which is
-  why full-system throughput varies a lot between seeds.
+  reservation / MAPF). **Some runs still stall for long periods** — typically a robot that has to turn
+  on the spot next to people who are themselves waiting, with other robots queueing behind it. That is
+  why full-system throughput varies a lot between seeds (see the min–max column in the README). Fixing
+  it properly needs either time-aware planning or a richer model of how people and robots negotiate
+  space; several local tweaks were tried and made other seeds worse, so they were reverted.
 * The AI dispatcher is trained in an abstract simulator without people, docking retries or
   deadlocks, and before the lane graph became one-way. Its advantage in the full simulation is
   measured separately (`results/fullsim_benchmark.json`) on only 3 seeds × 1 h, where seed-to-seed

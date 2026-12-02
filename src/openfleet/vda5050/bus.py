@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import queue
 import threading
+import uuid
 from collections import defaultdict
 from collections.abc import Callable
 from typing import Any
@@ -55,7 +56,12 @@ class InProcessBus:
     def __init__(self) -> None:
         self._subs: list[tuple[str, Handler, InProcessClient]] = []
         self._retained: dict[str, bytes] = {}
+        self._immediate: list[tuple[str, Handler]] = []
         self.taps: list[Callable[[str, Any], None]] = []
+
+    def add_immediate(self, pattern: str, handler: Handler) -> None:
+        """Handler runs inside `call()` and its return value is the response."""
+        self._immediate.append((pattern, handler))
 
     def client(self, name: str = "", will: tuple[str, Any] | None = None) -> InProcessClient:
         return InProcessClient(self, name)
@@ -92,6 +98,12 @@ class InProcessClient:
             n += 1
         return n
 
+    def call(self, topic: str, payload: Any, timeout: float = 2.0) -> Any:
+        for pattern, handler in self.bus._immediate:
+            if topic_matches(pattern, topic):
+                return handler(topic, payload)
+        raise TimeoutError(topic)
+
     def close(self) -> None:
         self.bus._subs = [s for s in self.bus._subs if s[2] is not self]
 
@@ -111,12 +123,13 @@ class MqttBus:
 
         self._inbox: queue.SimpleQueue[tuple[str, bytes]] = queue.SimpleQueue()
         self._handlers: dict[str, list[Handler]] = defaultdict(list)
+        self._immediate: list[tuple[str, Handler]] = []
         self._connected = threading.Event()
         self._c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id, protocol=mqtt.MQTTv311)
         if will:
             self._c.will_set(will[0], _encode(will[1]), qos=1, retain=True)
         self._c.on_connect = self._on_connect
-        self._c.on_message = lambda c, u, m: self._inbox.put((m.topic, m.payload))
+        self._c.on_message = self._on_message
         self._c.reconnect_delay_set(0.5, 5)
         self._c.connect_async(host, port, keepalive=15)
         self._c.loop_start()
@@ -124,9 +137,49 @@ class MqttBus:
             raise ConnectionError(f"MQTT broker not reachable at {host}:{port}")
 
     def _on_connect(self, client, userdata, flags, reason_code, properties=None) -> None:
-        for pattern in self._handlers:
+        patterns = list(self._handlers) + [p for p, _ in self._immediate]
+        for pattern in patterns:
             client.subscribe(pattern, qos=0)
         self._connected.set()
+
+    def _on_message(self, client, userdata, message) -> None:
+        for pattern, handler in self._immediate:
+            if topic_matches(pattern, message.topic):
+                handler(message.topic, _decode(message.payload))
+                return
+        self._inbox.put((message.topic, message.payload))
+
+    def add_immediate(self, pattern: str, handler: Handler) -> None:
+        """Handler runs on the MQTT thread. Used for hardware request/response."""
+        self._immediate.append((pattern, handler))
+        if self._connected.is_set():
+            self._c.subscribe(pattern, qos=0)
+
+    def call(self, topic: str, payload: Any, timeout: float = 5.0) -> Any:
+        """Publish `payload` (a dict) and block until the reply arrives.
+
+        The payload gains a `reply` topic. The peer publishes the response there;
+        that message is delivered on the MQTT thread, not via `flush()`, so this
+        is safe to call from a thread that is itself inside `flush()`.
+        """
+        reply = f"{topic}/reply/{uuid.uuid4().hex}"
+        box: dict[str, Any] = {}
+        done = threading.Event()
+
+        def on_reply(t: str, msg: Any) -> None:
+            box["msg"] = msg
+            done.set()
+
+        body = dict(payload)
+        body["reply"] = reply
+        self.add_immediate(reply, on_reply)
+        try:
+            self.publish(topic, body)
+            if not done.wait(timeout):
+                raise TimeoutError(topic)
+            return box["msg"]
+        finally:
+            self._immediate = [(p, h) for p, h in self._immediate if h is not on_reply]
 
     def publish(self, topic: str, payload: Any, retain: bool = False, qos: int = 0) -> None:
         self._c.publish(topic, _encode(payload), qos=qos, retain=retain)

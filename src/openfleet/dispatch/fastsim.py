@@ -10,6 +10,11 @@ It keeps what matters for *who does what, when* and drops everything else:
   constant-power phase and a taper above 80 %; a robot that reaches 0 % is stranded;
 * time-varying Poisson transport demand with priorities and optional due times.
 
+`fidelity="floor"` (see `dispatch/fidelity.py`) adds junction waits, a queue behind a
+long stall, a replan delay and docking retries on top of the same plant. The schedule
+is drawn from the seed before any decision, so paired comparisons still hold.
+`fidelity="abstract"` is the plant the checked-in policy was trained on.
+
 All randomness (demand, handling-time noise, initial robot state) is drawn up front from
 the seed, so two dispatchers run on the same (scenario, seed) see exactly the same
 workload (common random numbers → paired comparisons).
@@ -25,8 +30,9 @@ from functools import lru_cache
 import numpy as np
 
 from openfleet.common.specs import DROP_TIME, PICK_TIME, SPECS
+from openfleet.dispatch.fidelity import Fidelity, FloorModel
 from openfleet.dispatch.interface import Decision, Dispatcher, DispatchState, RobotInfo, TaskInfo
-from openfleet.world.layout import Layout, default_layout
+from openfleet.world.layout import Layout, default_layout, hall_operations
 
 SHIFT_SECONDS = 8 * 3600.0
 TICK_SECONDS = 20.0  # periodic decision epoch (the fleet manager also re-evaluates on its own)
@@ -44,15 +50,16 @@ CHARGER_DOCK_TIME = 15.0
 CONGESTION_DELAY = 4.0  # s per other moving robot sharing at least one lane
 CRUISE_OVERHEAD = 1.08  # straight-line time factor (reservations, localisation, zone ramps)
 
-# Demand model: transport orders per hour at demand_scale = 1.0
-FLOWS: tuple[tuple[str, str, float], ...] = (
-    ("dock", "store", 20.0),  # inbound put-away
-    ("dock", "line", 10.0),  # cross-docking to the line
-    ("store", "line", 24.0),  # line replenishment
-    ("kit", "lineside", 20.0),  # kitting carts to the line-side supermarkets
-    ("lineside", "kit", 20.0),  # empty carts back
-)
-HOURLY_PROFILE = (0.85, 1.20, 1.15, 0.80, 0.70, 1.05, 1.30, 0.95)
+
+# Demand model, shared with the layout file. Kept here as the fallback for a layout
+# that carries no `operations.demand`, and as the default hourly profile of a Scenario.
+def _demand_from_code() -> tuple[tuple[tuple[str, str, float], ...], tuple[float, ...]]:
+    demand = hall_operations()["demand"]
+    flows = tuple((f["source"], f["destination"], float(f["perHour"])) for f in demand["flows"])
+    return flows, tuple(float(x) for x in demand["hourlyProfile"])
+
+
+FLOWS, HOURLY_PROFILE = _demand_from_code()
 
 # Reward / cost signal used by the RL environment
 PRIORITY_WEIGHT = {1: 1.0, 2: 1.5, 3: 2.5}
@@ -121,7 +128,14 @@ class Plant:
             self.stations_by_kind.setdefault(st.kind, []).append(sid)
         self.chargers = tuple(self.stations_by_kind["charger"])
         self._speed_zones = [z for z in self.layout.zones if z.max_speed is not None]
-        self._legs: dict[tuple[str, str, str, bool], tuple[float, float, frozenset]] = {}
+        demand = self.layout.operations.get("demand")
+        if demand:
+            self.flows = tuple((f["source"], f["destination"], float(f["perHour"])) for f in demand["flows"])
+            self.hourly_profile = tuple(float(x) for x in demand["hourlyProfile"])
+        else:
+            self.flows = FLOWS
+            self.hourly_profile = HOURLY_PROFILE
+        self._legs: dict[tuple[str, str, str, bool], tuple[float, float, frozenset, tuple]] = {}
 
     def distance(self, a: str, b: str) -> float:
         return self._dist[a][b]
@@ -138,14 +152,14 @@ class Plant:
                 limit = min(limit, z.max_speed)
         return limit
 
-    def leg(self, a: str, b: str, kind: str, loaded: bool) -> tuple[float, float, frozenset]:
-        """(nominal seconds, metres, lanes used) to drive from node a to node b."""
+    def leg(self, a: str, b: str, kind: str, loaded: bool) -> tuple[float, float, frozenset, tuple]:
+        """(nominal seconds, metres, lanes used, node path) to drive from node a to node b."""
         key = (a, b, kind, loaded)
         cached = self._legs.get(key)
         if cached is not None:
             return cached
         if a == b:
-            result = (0.0, 0.0, frozenset())
+            result = (0.0, 0.0, frozenset(), ())
         else:
             spec = SPECS[kind]
             graph = self.layout.graph
@@ -167,7 +181,7 @@ class Plant:
                         seconds += turn / spec.max_yaw_rate + speed / spec.max_accel
                 heading = new_heading
                 lanes.add((u, v) if u < v else (v, u))
-            result = (seconds, metres, frozenset(lanes))
+            result = (seconds, metres, frozenset(lanes), tuple(path))
         self._legs[key] = result
         return result
 
@@ -208,6 +222,7 @@ class Robot:
     charger: str | None = None
     task: Task | None = None
     lanes: frozenset = field(default_factory=frozenset)
+    hold_until: float = 0.0  # while > now, this robot is stuck and blocks `lanes` (floor fidelity)
     busy_time: float = 0.0
     charge_sessions: int = 0
 
@@ -222,13 +237,14 @@ class InvalidDecision(ValueError):
 
 def generate_tasks(scenario: Scenario, rng: np.random.Generator, plant: Plant) -> list[Task]:
     """Draw the whole shift of transport orders (independent of any dispatcher)."""
-    hours = len(scenario.profile)
+    profile_values = plant.hourly_profile if scenario.profile == HOURLY_PROFILE else scenario.profile
+    hours = len(profile_values)
     jitter = rng.uniform(1 - scenario.profile_jitter, 1 + scenario.profile_jitter, size=hours)
-    profile = np.asarray(scenario.profile) * jitter
+    profile = np.asarray(profile_values) * jitter
     peak = float(profile.max())
     horizon = scenario.duration
     raw: list[tuple[float, str, str]] = []
-    for src_kind, dst_kind, rate in FLOWS:
+    for src_kind, dst_kind, rate in plant.flows:
         kind = "cart" if "kit" in (src_kind, dst_kind) else "pallet"
         scale = scenario.cart_demand if kind == "cart" else scenario.pallet_demand
         lam = rate * scale * peak / 3600.0
@@ -281,10 +297,17 @@ def generate_tasks(scenario: Scenario, rng: np.random.Generator, plant: Plant) -
 class FastSim:
     """Event-driven plant. Drive it with `next_epoch()` / `state()` / `apply()` or `run()`."""
 
-    def __init__(self, scenario: Scenario, seed: int, plant: Plant | None = None):
+    def __init__(
+        self,
+        scenario: Scenario,
+        seed: int,
+        plant: Plant | None = None,
+        fidelity: Fidelity | str = "abstract",
+    ):
         self.scenario = scenario
         self.seed = seed
         self.plant = plant or default_plant()
+        self.fidelity = Fidelity.resolve(fidelity)
         rng = np.random.default_rng(seed)
         self.all_tasks = generate_tasks(scenario, rng, self.plant)
         self.time = 0.0
@@ -300,6 +323,8 @@ class FastSim:
         self.empty_distance = 0.0
         self.loaded_distance = 0.0
         self.stranded = 0
+        self.stall_seconds = 0.0
+        self.dock_retries = 0
 
         start_nodes = [
             s
@@ -315,6 +340,9 @@ class FastSim:
                 soc = float(rng.uniform(*scenario.soc_range))
                 self.robots[rid] = Robot(rid, kind, node, soc * capacity, capacity)
 
+        self.floor = FloorModel(
+            self.fidelity, self.plant.layout.graph, scenario.duration, seed, len(self.all_tasks)
+        )
         self._events: list[tuple[float, int, str, object, int]] = []
         self._seq = 0
         self._next_task = 0
@@ -384,6 +412,8 @@ class FastSim:
                 if spots:  # clear the charger for the next robot
                     self._drive_to_park(robot, spots[0])
             elif etype == "parked":
+                robot.lanes = frozenset()
+                self._clear_hold(robot)
                 robot.mode = "idle"
             # "charge_ready" needs no action: it only creates a decision epoch
 
@@ -475,12 +505,25 @@ class FastSim:
             self.charger_owner.pop(robot.charger, None)
             robot.charger = None
 
-    def _travel_time(self, robot: Robot, a: str, b: str, loaded: bool, noise: float) -> tuple:
-        seconds, metres, lanes = self.plant.leg(a, b, robot.kind, loaded)
+    def _travel_time(
+        self, robot: Robot, a: str, b: str, loaded: bool, noise: float, depart: float | None = None
+    ) -> tuple:
+        seconds, metres, lanes, path = self.plant.leg(a, b, robot.kind, loaded)
         shared = sum(
             1 for r in self.robots.values() if r is not robot and r.lanes and not lanes.isdisjoint(r.lanes)
         )
-        return seconds * noise + CONGESTION_DELAY * min(shared, 4), metres, lanes
+        base = seconds * noise + CONGESTION_DELAY * min(shared, 4)
+        depart = self.time if depart is None else depart
+        extra, hold = self.floor.travel_extra(
+            path, depart, base, self.plant.layout.graph, lanes, self.robots, robot.id
+        )
+        if hold > depart:
+            robot.hold_until = max(robot.hold_until, hold)
+        self.stall_seconds += extra
+        return base + extra, metres, lanes
+
+    def _clear_hold(self, robot: Robot) -> None:
+        robot.hold_until = 0.0
 
     def _consume(self, robot: Robot, wh: float) -> None:
         robot.energy -= wh
@@ -495,15 +538,22 @@ class FastSim:
         del self.pending[task_id]
         self._release_charger(robot)
         robot.version += 1
+        self._clear_hold(robot)
         task.assigned_at = self.time
         task.robot_id = robot.id
         source = self.plant.station_node(task.source)
         destination = self.plant.station_node(task.destination)
-        t_empty, d_empty, lanes_empty = self._travel_time(robot, robot.node, source, False, task.travel_noise)
-        t_loaded, d_loaded, lanes_loaded = self._travel_time(
-            robot, source, destination, True, task.travel_noise
+        t_empty, d_empty, lanes_empty = self._travel_time(
+            robot, robot.node, source, False, task.travel_noise, self.time
         )
-        duration = t_empty + task.pick_time + t_loaded + task.drop_time
+        pick_retries, drop_retries = self.floor.retries[int(task.id[1:])]
+        self.dock_retries += pick_retries + drop_retries
+        pick = task.pick_time + pick_retries * self.fidelity.dock_retry_s
+        drop = task.drop_time + drop_retries * self.fidelity.dock_retry_s
+        t_loaded, d_loaded, lanes_loaded = self._travel_time(
+            robot, source, destination, True, task.travel_noise, self.time + t_empty + pick
+        )
+        duration = t_empty + pick + t_loaded + drop
         robot.mode = "task"
         robot.task = task
         robot.node = destination
@@ -529,11 +579,13 @@ class FastSim:
             self.cost += COST_SLA_MISS * PRIORITY_WEIGHT[task.priority]
         robot.task = None
         robot.lanes = frozenset()
+        self._clear_hold(robot)
         robot.mode = "idle"
         robot.updated_at = self.time
 
     def _drive_empty(self, robot: Robot, destination: str) -> float:
-        seconds, metres, lanes = self._travel_time(robot, robot.node, destination, False, 1.05)
+        self._clear_hold(robot)
+        seconds, metres, lanes = self._travel_time(robot, robot.node, destination, False, 1.05, self.time)
         self.empty_distance += metres
         self.cost += COST_EMPTY_SECOND * seconds
         robot.node = destination
@@ -563,6 +615,7 @@ class FastSim:
     def _start_charging(self, robot: Robot) -> None:
         robot.mode = "charging"
         robot.lanes = frozenset()
+        self._clear_hold(robot)
         robot.updated_at = self.time
         power = SPECS[robot.kind].charger_power
         done = _time_to_charge(robot.energy, robot.capacity, power, CHARGE_TARGET_SOC)
@@ -637,6 +690,8 @@ class FastSim:
             "min_final_soc": min(r.soc for r in self.robots.values()),
             "mean_final_soc": float(np.mean([r.soc for r in self.robots.values()])),
             "cost": self.cost,
+            "stall_s": self.stall_seconds,
+            "dock_retries": float(self.dock_retries),
         }
 
     def run(self, dispatcher: Dispatcher) -> dict[str, float]:
@@ -670,5 +725,7 @@ def _time_to_charge(energy: float, capacity: float, power: float, target_soc: fl
     return seconds
 
 
-def run_shift(dispatcher: Dispatcher, scenario: Scenario, seed: int) -> dict[str, float]:
-    return FastSim(scenario, seed).run(dispatcher)
+def run_shift(
+    dispatcher: Dispatcher, scenario: Scenario, seed: int, fidelity: Fidelity | str = "abstract"
+) -> dict[str, float]:
+    return FastSim(scenario, seed, fidelity=fidelity).run(dispatcher)

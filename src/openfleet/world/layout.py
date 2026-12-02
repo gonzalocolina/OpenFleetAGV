@@ -1,9 +1,10 @@
 """Static description of the simulated warehouse ("nave").
 
-The layout is the single source of truth shared by the simulator, the robots
-(only for things a real deployment would also configure: route graph and station
-poses — the occupancy map itself is built by SLAM), the fleet manager, the web
-dashboard and the ROS 2 bridge.
+The committed file `maps/hall_1.layout.json` is what the simulator, the robots,
+the fleet manager, the dashboard and the ROS 2 bridge load. `build_hall_1` is
+the editor: change it, run `export_default_layout()`, and commit the JSON.
+`operations` in that file is plant configuration that used to live as constants
+(demand profile, conflict-zone radius).
 
 Frame: origin at the south-west inner corner of the hall, x east, y north, metres.
 
@@ -17,11 +18,14 @@ Hall 50 m x 30 m:
 
 from __future__ import annotations
 
+import copy
 import heapq
 import json
 import math
+import os
 from dataclasses import asdict, dataclass, field
-from functools import cached_property
+from functools import cached_property, lru_cache
+from pathlib import Path
 
 import numpy as np
 
@@ -175,6 +179,7 @@ class Layout:
     ped_nodes: dict[str, tuple[float, float]]
     ped_edges: list[tuple[str, str]]
     map_id: str = "hall_1"
+    operations: dict = field(default_factory=dict)
 
     # ------------------------------------------------------------------ queries
     @cached_property
@@ -227,7 +232,41 @@ class Layout:
             "zones": [asdict(z) for z in self.zones],
             "pedNodes": {k: list(v) for k, v in self.ped_nodes.items()},
             "pedEdges": [list(e) for e in self.ped_edges],
+            "operations": self.operations,
         }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Layout:
+        stations = {}
+        for raw in data["stations"].values():
+            st = dict(raw)
+            if st.get("load_pose") is not None:
+                st["load_pose"] = tuple(st["load_pose"])
+            stations[st["id"]] = Station(**st)
+        return cls(
+            width=float(data["width"]),
+            height=float(data["height"]),
+            boxes=[Box(**b) for b in data["boxes"]],
+            stations=stations,
+            graph=RouteGraph(
+                nodes={k: (float(v[0]), float(v[1])) for k, v in data["nodes"].items()},
+                edges=[(a, b) for a, b in data["edges"]],
+                oneway={(a, b) for a, b in data.get("oneway", [])},
+            ),
+            zones=[
+                Zone(
+                    z["id"],
+                    z["kind"],
+                    [(float(p[0]), float(p[1])) for p in z["polygon"]],
+                    z.get("max_speed"),
+                )
+                for z in data["zones"]
+            ],
+            ped_nodes={k: (float(v[0]), float(v[1])) for k, v in data.get("pedNodes", {}).items()},
+            ped_edges=[(a, b) for a, b in data.get("pedEdges", [])],
+            map_id=data.get("mapId", "hall_1"),
+            operations=copy.deepcopy(data.get("operations") or {}),
+        )
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict())
@@ -278,8 +317,29 @@ def _subdivide(
     oneway.update(new_oneway)
 
 
-def default_layout() -> Layout:
-    """Build the reference warehouse used throughout the project."""
+def hall_operations() -> dict:
+    """Plant configuration for the reference hall: demand and traffic geometry.
+
+    These numbers used to be module constants in the dispatcher and the traffic
+    manager. They travel with the layout so another hall can carry its own.
+    """
+    return {
+        "conflictRadius": 2.6,  # metres; lane nodes closer than this are one reservation
+        "demand": {
+            "flows": [
+                {"source": "dock", "destination": "store", "perHour": 20.0},
+                {"source": "dock", "destination": "line", "perHour": 10.0},
+                {"source": "store", "destination": "line", "perHour": 24.0},
+                {"source": "kit", "destination": "lineside", "perHour": 20.0},
+                {"source": "lineside", "destination": "kit", "perHour": 20.0},
+            ],
+            "hourlyProfile": [0.85, 1.20, 1.15, 0.80, 0.70, 1.05, 1.30, 0.95],
+        },
+    }
+
+
+def build_hall_1() -> Layout:
+    """Generate the reference hall. The running system loads the exported JSON."""
     W, H = 50.0, 30.0
     boxes: list[Box] = []
     t = 0.3  # wall thickness
@@ -549,4 +609,51 @@ def default_layout() -> Layout:
         ("P_cross_a2", "P_aisle2"),
         ("P_cross_a3", "P_aisle3"),
     ]
-    return Layout(W, H, boxes, stations, RouteGraph(nodes, edges, oneway), zones, ped_nodes, ped_edges)
+    return Layout(
+        W,
+        H,
+        boxes,
+        stations,
+        RouteGraph(nodes, edges, oneway),
+        zones,
+        ped_nodes,
+        ped_edges,
+        operations=hall_operations(),
+    )
+
+
+def layout_path() -> Path:
+    """Locate `maps/hall_1.layout.json` from the repo, the working directory, or OPENFLEET_LAYOUT."""
+    env = os.environ.get("OPENFLEET_LAYOUT")
+    if env:
+        return Path(env)
+    name = Path("maps") / "hall_1.layout.json"
+    here = Path(__file__).resolve()
+    for base in (Path.cwd(), *here.parents):
+        candidate = base / name
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(
+        "maps/hall_1.layout.json not found. From the repo root: "
+        'python -c "from openfleet.world.layout import export_default_layout; export_default_layout()"'
+    )
+
+
+def load_layout(path: Path | None = None) -> Layout:
+    path = path or layout_path()
+    return Layout.from_dict(json.loads(Path(path).read_text()))
+
+
+@lru_cache(maxsize=1)
+def default_layout() -> Layout:
+    """The reference hall. Cached; do not mutate the returned object."""
+    return load_layout()
+
+
+def export_default_layout(path: Path | None = None) -> Path:
+    """Write `build_hall_1()` to the layout file the rest of the system loads."""
+    path = path or Path(__file__).resolve().parents[3] / "maps" / "hall_1.layout.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(build_hall_1().to_dict(), indent=2) + "\n")
+    default_layout.cache_clear()
+    return path

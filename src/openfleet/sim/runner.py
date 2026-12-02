@@ -10,9 +10,10 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
+from contextlib import nullcontext
 from typing import Any
 
-from openfleet.common.specs import DEFAULT_FLEET
+from openfleet.common.specs import DEFAULT_FLEET, DEFAULT_START
 from openfleet.robot.agent import RobotAgent
 from openfleet.robot.hardware import SimHardware
 from openfleet.sim.plant import Plant, PlantConfig
@@ -21,8 +22,6 @@ from openfleet.vda5050 import messages as vda
 from openfleet.world.layout import Layout, default_layout
 
 log = logging.getLogger(__name__)
-
-DEFAULT_START = ["CHG_1", "CHG_2", "CHG_3", "PARK_1", "PARK_2", "PARK_3"]
 
 
 def load_perception():
@@ -53,7 +52,11 @@ class SimRunner:
         health: bool = True,
         initial_soc: dict[str, float] | None = None,
         publish_camera: bool = True,
+        onboard: str = "inprocess",
     ) -> None:
+        if onboard not in ("inprocess", "remote"):
+            raise ValueError(f"onboard must be 'inprocess' or 'remote', not {onboard!r}")
+        self.onboard = onboard
         self.layout = layout or default_layout()
         fleet = fleet or DEFAULT_FLEET
         starts = [s for s in DEFAULT_START]
@@ -62,28 +65,35 @@ class SimRunner:
             self.layout, fleet, seed=seed, n_humans=n_humans, n_forklifts=n_forklifts, start_nodes=start_nodes
         )
         self.speed = 1.0
-        self.perception = load_perception() if use_vision else None
+        self.perception = load_perception() if use_vision and onboard == "inprocess" else None
         self.agents: dict[str, RobotAgent] = {}
+        self.hardware = None
         if health:
             self._attach_health(seed, initial_soc or {})
-        for i, (rid, _kind) in enumerate(fleet):
-            will = (
-                vda.topic(rid, "connection"),
-                {**vda.HeaderFactory(rid)("connection"), "connectionState": "CONNECTION_BROKEN"},
-            )
-            bus = bus_factory(rid, will)
-            hw = SimHardware(self.world, rid)
-            self.agents[rid] = RobotAgent(
-                rid,
-                hw,
-                bus,
-                self.layout,
-                start_nodes[i % len(start_nodes)],
-                perception=self.perception,
-                seed=seed + i,
-                use_vision=use_vision,
-                publish_camera=publish_camera,
-            )
+        if onboard == "remote":
+            from openfleet.robot.hwlink import HardwareService
+
+            self.hardware = HardwareService(self.world, bus_factory("hardware", None))
+            log.info("hardware bus up for %d robots; onboard software runs in another process", len(fleet))
+        else:
+            for i, (rid, _kind) in enumerate(fleet):
+                will = (
+                    vda.topic(rid, "connection"),
+                    {**vda.HeaderFactory(rid)("connection"), "connectionState": "CONNECTION_BROKEN"},
+                )
+                bus = bus_factory(rid, will)
+                hw = SimHardware(self.world, rid)
+                self.agents[rid] = RobotAgent(
+                    rid,
+                    hw,
+                    bus,
+                    self.layout,
+                    start_nodes[i % len(start_nodes)],
+                    perception=self.perception,
+                    seed=seed + i,
+                    use_vision=use_vision,
+                    publish_camera=publish_camera,
+                )
         self.plant_bus = bus_factory("plant", None)
         self.plant = Plant(self.world, self.plant_bus, seed=seed, cfg=plant_cfg)
         self.twin_bus = self.plant_bus
@@ -125,14 +135,20 @@ class SimRunner:
     def step(self, dt: float) -> None:
         t0 = time.perf_counter()
         self.plant_bus.flush()
-        self.world.step(dt)
-        t = self.world.t
-        for a in self.agents.values():
-            a.tick(t, dt)
-        self.plant.tick(t)
-        if t - self._t_twin >= self.TWIN_PERIOD:
-            self._t_twin = t
-            self.twin_bus.publish("openfleet/twin/snapshot", self.twin_snapshot())
+        lock = self.hardware.lock if self.hardware is not None else nullcontext()
+        with lock:
+            if self.hardware is not None:
+                self.hardware.apply_commands()
+            self.world.step(dt)
+            t = self.world.t
+            for a in self.agents.values():
+                a.tick(t, dt)
+            self.plant.tick(t)
+            if t - self._t_twin >= self.TWIN_PERIOD:
+                self._t_twin = t
+                self.twin_bus.publish("openfleet/twin/snapshot", self.twin_snapshot())
+            if self.hardware is not None:
+                self.hardware.publish_sensors()
         self.wall_step_ms = 0.9 * self.wall_step_ms + 0.1 * (time.perf_counter() - t0) * 1000
 
     def twin_snapshot(self) -> dict:

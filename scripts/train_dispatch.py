@@ -12,6 +12,12 @@ hand-written reference (Hungarian assignment + opportunity charging) on the same
 Training, validation and test workloads use disjoint seed ranges.
 
 Usage:  uv run --group train python scripts/train_dispatch.py [--max-minutes 30] [--seed 0]
+        [--fidelity floor]
+
+The shipped policy was trained at fidelity `abstract`. New runs default to `floor`,
+so the waits, the queue behind a stall and the docking retries are part of the
+shift the evolution strategy sees. Pass `--fidelity abstract` to reproduce the
+old training plant.
 
 The run stops on a wall-clock budget (the step size also decays with it), so a rerun is
 seeded but not bit-identical: the number of generations depends on the machine and its load.
@@ -92,9 +98,17 @@ def fitness(metrics: dict, reference: dict) -> float:
 
 
 # ------------------------------------------------------------------ worker side
+_FIDELITY = "floor"
+
+
+def _init_worker(fidelity: str) -> None:
+    global _FIDELITY
+    _FIDELITY = fidelity
+
+
 def _reference(case: tuple[Scenario, int]) -> dict:
     scenario, seed = case
-    return run_shift(HungarianOpportunityDispatcher(), scenario, seed)
+    return run_shift(HungarianOpportunityDispatcher(), scenario, seed, fidelity=_FIDELITY)
 
 
 def _evaluate(job: tuple[np.ndarray, list, list]) -> list[dict]:
@@ -102,7 +116,7 @@ def _evaluate(job: tuple[np.ndarray, list, list]) -> list[dict]:
     dispatcher = AIDispatcher(infer=NumpyPolicy(theta))
     out = []
     for (scenario, seed), reference in zip(cases, references, strict=True):
-        metrics = run_shift(dispatcher, scenario, seed)
+        metrics = run_shift(dispatcher, scenario, seed, fidelity=_FIDELITY)
         metrics["fitness"] = fitness(metrics, reference)
         out.append(metrics)
     return out
@@ -294,6 +308,12 @@ def main() -> None:
     parser.add_argument("--pairs", type=int, default=20, help="antithetic pairs per generation")
     parser.add_argument("--cases", type=int, default=8, help="training shifts per candidate")
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument(
+        "--fidelity",
+        default="floor",
+        choices=["abstract", "floor"],
+        help="abstract: the plant the shipped policy was trained on; floor: stalls and docking retries",
+    )
     parser.add_argument("--sigma", type=float, default=0.1)
     parser.add_argument("--lr", type=float, default=0.04)
     parser.add_argument("--eval-every", type=int, default=6)
@@ -315,7 +335,9 @@ def main() -> None:
     start = time.time()
     history: list[dict] = []
     episodes = 0
-    with mp.get_context("forkserver").Pool(args.workers) as pool:
+    with mp.get_context("forkserver").Pool(
+        args.workers, initializer=_init_worker, initargs=(args.fidelity,)
+    ) as pool:
         validate = Validator(pool)
         best_theta, best_fitness, best_generation = theta.copy(), np.inf, 0
 
@@ -382,6 +404,7 @@ def main() -> None:
         "actions": "0..k-1: candidate order, k: charge, k+1: wait",
         "normalisation": "fixed scaling inside openfleet.dispatch.features (no running statistics)",
         "algorithm": "evolution strategy on a residual (prior rule + MLP) candidate scorer",
+        "fidelity": args.fidelity,
         "parameters": N_PARAMS,
         "seed": args.seed,
         "generations": generation,

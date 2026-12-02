@@ -1,7 +1,7 @@
 [project]
 name = "openfleet"
 version = "0.1.0"
-description = "Open-source simulator of an autonomous mobile robot (AGV/AMR) fleet in an industrial warehouse, with AI at every layer."
+description = "Open-source digital twin of an AGV/AMR fleet: VDA 5050 fleet manager, deterministic warehouse simulator, learned models where they change a physical outcome."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

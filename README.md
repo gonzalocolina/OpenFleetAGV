@@ -1,6 +1,6 @@
 # OpenFleetAGV
 
-**An open-source digital twin of an autonomous mobile robot fleet in a warehouse — with AI at every layer, standard interfaces, and every number reproducible on a laptop CPU.**
+**An open-source digital twin of an autonomous mobile robot fleet in a warehouse — VDA 5050 between the fleet manager and the robots, a deterministic simulator in place of the building, and learned models where they change a physical outcome. Every number is reproducible on a laptop CPU.**
 
 [![CI](https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml/badge.svg)](https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
@@ -69,6 +69,10 @@ dispatcher needs **5 robots instead of 6 at 60 pallet moves/h, and 8 instead of 
 comes from the hand-designed prior; learning mainly improves the tail (p95 ×0.47 vs ×0.62). Not best everywhere: the simple
 nearest-task rule misses fewer due times — see [`src/openfleet/dispatch/README.md`](src/openfleet/dispatch/README.md).
 
+The same policies on the `floor` fidelity (junction waits, a queue behind a long stall, docking retries — the waits
+the full simulation is actually made of) still put the AI at about half the baseline lead time, and the learned
+correction is again mostly the tail. Eight seeds, not thirty: [`results/dispatch_floor.json`](results/dispatch_floor.json).
+
 ### Docking — what each sensor contributes
 
 Loads placed by hand (σ = 6 cm, 3°); success = the forks/lift accept the load with no impact. 20 trials per row.
@@ -107,16 +111,18 @@ pipeline and the engineering, not real-world accuracy — see [limitations](docs
 flowchart LR
   subgraph SIM["Simulator · openfleet sim"]
     W["World physics<br/>people · forklifts · loads"]
-    subgraph R["Onboard software × 6 robots"]
-      L["MCL localisation"]
-      N["Navigation"]
-      SF["Safety fields"]
-      V["Vision + lidar<br/>docking"]
-      VC["VDA 5050 client"]
-    end
+    HS["Hardware service"]
     P["Plant / WMS emulation"]
-    W -- "lidar · odometry · camera" --> R
+    W --> HS
   end
+  subgraph R["Onboard software · openfleet robots"]
+    L["MCL localisation"]
+    N["Navigation"]
+    SF["Safety fields"]
+    V["Vision + lidar<br/>docking"]
+    VC["VDA 5050 client"]
+  end
+  HS -- "lidar · odometry · camera · cmd" --> R
   B(("MQTT"))
   subgraph FM["Fleet manager · openfleet fleet"]
     O["Orders"]
@@ -135,7 +141,10 @@ flowchart LR
 ```
 
 Robots, fleet manager and plant systems only talk through messages, exactly as in a real deployment; the
-simulator only replaces the physical world. Details: [docs/architecture.md](docs/architecture.md).
+simulator only replaces the physical world. In the demo the onboard software is its own process: it sees
+lidar, odometry and camera pixels through the hardware bus, and never the simulator's ground truth.
+Headless benchmarks keep the same hardware methods in-process so a run stays deterministic.
+Details: [docs/architecture.md](docs/architecture.md).
 Why each technology was chosen (checked against what is current in December 2026): [docs/decisions.md](docs/decisions.md).
 
 ## Quick start (< 5 minutes)

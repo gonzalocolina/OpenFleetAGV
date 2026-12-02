@@ -121,7 +121,9 @@ class FleetManager:
     def __init__(self, bus, layout: Layout, dispatcher: str = "ai", maintenance: bool = True) -> None:
         self.bus, self.layout = bus, layout
         self.graph = layout.graph
-        self.traffic = TrafficManager(layout.graph)
+        self.traffic = TrafficManager(
+            layout.graph, conflict_radius=float(layout.operations.get("conflictRadius", 2.6))
+        )
         self.robots: dict[str, RobotRecord] = {}
         self.orders: dict[str, TransportOrder] = {}
         self._order_seq = itertools.count(1)

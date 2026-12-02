@@ -6,20 +6,21 @@ each other through messages. The simulator replaces the physical world and nothi
 
 ```mermaid
 flowchart LR
-  subgraph SIM["Simulator process (openfleet sim)"]
+  subgraph SIM["Simulator process (openfleet sim --remote-robots)"]
     W["World physics<br/>diff-drive · collisions<br/>people · forklifts · loads"]
-    S["Sensors<br/>2D lidar 360° · wheel odometry<br/>RGB camera (software renderer)"]
+    HS["Hardware service<br/>samples + actuator RPC"]
     P["Plant / WMS emulation<br/>trucks · lines · kitting"]
-    subgraph R["Onboard stack × N robots"]
-      L["MCL localisation<br/>on the SLAM map"]
-      N["Path following<br/>(regulated pure pursuit)"]
-      SF["Safety scanner fields<br/>(speed-dependent)"]
-      V["Vision: detector + PnP<br/>pose of pallets/carts/people"]
-      D["Docking controller<br/>(visual servoing)"]
-      VC["VDA 5050 v3 client"]
-    end
-    W --> S --> R
+    W --> HS
   end
+  subgraph R["Onboard process (openfleet robots)"]
+    L["MCL localisation<br/>on the SLAM map"]
+    N["Path following<br/>(regulated pure pursuit)"]
+    SF["Safety scanner fields<br/>(speed-dependent)"]
+    V["Vision: detector + PnP<br/>pose of pallets/carts/people"]
+    D["Docking controller<br/>(visual servoing)"]
+    VC["VDA 5050 v3 client"]
+  end
+  HS -- "openfleet/hw/v1" --> R
   B(("MQTT broker"))
   subgraph FM["Fleet manager process (openfleet fleet)"]
     O["Transport orders"]
@@ -37,13 +38,20 @@ flowchart LR
 
 ## Processes and topics
 
-`openfleet demo` starts three processes:
+`openfleet demo` starts four processes:
 
 | Process | Responsibility |
 | --- | --- |
 | `openfleet broker` | MQTT 3.1.1 broker (amqtt, pure Python). Any broker works (mosquitto, EMQX…). |
-| `openfleet sim` | World physics + the onboard software of every robot + plant emulation + digital-twin publisher. Each robot opens **its own MQTT connection** with a VDA 5050 last-will `connection` message. |
+| `openfleet sim --remote-robots` | World physics, plant emulation, digital-twin publisher, and the hardware service. No onboard logic. |
+| `openfleet robots` | Onboard software of every robot. Each robot opens **its own MQTT connection** with a VDA 5050 last-will `connection` message, and a hardware client. |
 | `openfleet fleet` | Fleet manager, REST/WebSocket API, dashboard static files. |
+
+Headless runs (`openfleet headless`, the benchmarks) keep the agents in the simulator process, calling `SimHardware` directly, so a shift stays deterministic and faster than real time. Those calls are the same methods the hardware service wraps. `openfleet sim` without `--remote-robots` does the same, for debugging one process.
+
+### Hardware bus
+
+`openfleet/hw/v1/<serial>/sample` (sim → robot, retained) is one physics step: simulator time, wheel odometry, velocity, lidar, telemetry, the failure flag and the carried load. The robot ticks once per sample, on that clock. `.../cmd` (robot → sim) is the velocity applied on the next step. `.../rpc` answers lift, lower, charger contacts, the docking-target hint, load identification and a camera JPEG. The renderer and its labels stay in the simulator; the robot gets pixels. Ground truth for evaluation still travels only on `openfleet/twin/snapshot`, and the fleet manager does not use it for decisions.
 
 | Topic | Direction | Content |
 | --- | --- | --- |
@@ -65,8 +73,8 @@ test suite (`tests/test_vda5050.py`), and robots validate incoming orders at run
 ## What runs on the robot
 
 `src/openfleet/robot/agent.py` is the onboard software. It only sees the world through
-`SimHardware` (lidar, odometry, camera, lift, charger contacts) — the same seam where real
-drivers would plug in.
+the hardware port (`SimHardware` in-process, `RemoteHardware` over the bus) — lidar,
+odometry, camera pixels, lift, charger contacts. That is the seam where real drivers plug in.
 
 1. **Localisation** (`robot/slam/localization.py`): Monte-Carlo localisation on the map
    built once during commissioning with the graph SLAM (`robot/slam/slam.py`), no reflectors
@@ -108,6 +116,7 @@ drivers would plug in.
 ## Two ways to run the same code
 
 * **Live** (`openfleet demo`): separate processes over a real MQTT broker, paced in real time
-  (speed factor adjustable from the dashboard).
-* **Headless** (`openfleet headless`, `openfleet.sim.headless`): the identical classes over a
-  deterministic in-process bus, faster than real time. Benchmarks and tests use this mode.
+  (speed factor adjustable from the dashboard). The onboard stack is its own process.
+* **Headless** (`openfleet headless`, `openfleet.sim.headless`): the same robot and fleet classes
+  over a deterministic in-process bus, with `SimHardware` linked directly, faster than real time.
+  Benchmarks and tests use this mode.

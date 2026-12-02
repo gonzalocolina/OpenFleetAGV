@@ -324,6 +324,47 @@ class World:
     def odometry(self, robot_id: str) -> Pose2D:
         return self.robots[robot_id].odom
 
+    def robot_spec(self, robot_id: str) -> RobotSpec:
+        return self.robots[robot_id].spec
+
+    def robot_velocity(self, robot_id: str) -> tuple[float, float]:
+        r = self.robots[robot_id]
+        return r.v, r.w
+
+    def robot_telemetry(self, robot_id: str) -> dict:
+        return dict(self.robots[robot_id].telemetry)
+
+    def robot_failed(self, robot_id: str) -> bool:
+        return self.robots[robot_id].failed
+
+    def robot_load(self, robot_id: str) -> str | None:
+        return self.robots[robot_id].load_id
+
+    def set_docking_target(self, robot_id: str, load_id: str | None) -> None:
+        self.robots[robot_id].docking_target = load_id
+
+    def load_near(self, x: float, y: float, radius: float = 0.6) -> str | None:
+        """Load sensor / RFID: the load id in front of the forks, if one is there."""
+        for ld in self.loads.values():
+            if ld.carried_by is None and np.hypot(ld.pose.x - x, ld.pose.y - y) < radius:
+                return ld.id
+        return None
+
+    def try_set_charging(self, robot_id: str, on: bool) -> bool:
+        """Close the charger contacts. They conduct only when the robot is actually docked."""
+        r = self.robots[robot_id]
+        if not on:
+            r.charging = False
+            return True
+        for st in self.layout.stations.values():
+            if st.kind == "charger" and st.load_pose:
+                front = r.pose.compose(Pose2D(r.spec.length / 2, 0, 0))
+                if np.hypot(front.x - st.load_pose[0], front.y - st.load_pose[1]) < 0.35:
+                    r.charging = True
+                    return True
+        r.charging = False
+        return False
+
     # ------------------------------------------------------------------ step
     def step(self, dt: float) -> None:
         for r in self.robots.values():

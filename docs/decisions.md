@@ -162,5 +162,33 @@ assistant could be added on top later without touching the core.
   **pytest**. PyTorch is only in the optional `train` group (CPU wheels index), so the demo
   installs without it.
 * **One command:** `make demo` (installs uv if needed, syncs, builds the dashboard, starts
-  broker + simulator + fleet manager). `docker compose up` for a container. CI builds the image
+  broker + simulator + onboard process + fleet manager). `docker compose up` for a container. CI builds the image
   and runs an end-to-end smoke test against it.
+
+## 11. One dispatch plant, two fidelities
+
+* **Problem:** the learned dispatcher was trained in an abstract plant that cannot stall, while the
+  full simulation's throughput is dominated by people, a robot that cannot turn, and the queue
+  behind it. Comparing policies in the cheap plant was measuring a different warehouse.
+* **Choice:** `FastSim(..., fidelity="abstract"|"floor")`. `floor` draws, from the seed and before
+  any decision, occupations of the hall's junction nodes, a queue behind a stall long enough to
+  trigger the fleet manager's `pathBlocked` replan, and geometric docking retries near the
+  full-simulation failure rate. Both dispatchers on a seed share that schedule. `abstract` is
+  unchanged, and it is what the checked-in policy was trained on. `scripts/train_dispatch.py`
+  defaults to `floor` so the next training run optimises the plant that can get stuck.
+* **Why not run the evolution strategy inside the full simulation:** an 8-hour shift there is
+  minutes of CPU, and the training loop needs thousands of shifts. The floor schedule is the part
+  of that phenomenon that fits in the event-driven plant. It is not a claim that the pedestrians
+  have been ported.
+
+## 12. The layout file is what runs; the robot process is not the simulator
+
+* **Layout.** `maps/hall_1.layout.json` is the hall the processes load, including the demand flows
+  and the conflict-zone radius that used to be constants beside the code that consumed them.
+  `build_hall_1()` remains the way to edit the geometry; `export_default_layout()` rewrites the
+  file, and a test fails if the two diverge.
+* **Process boundary.** The demo's onboard software runs in `openfleet robots`. Actuators and
+  sensors cross `openfleet/hw/v1/...`. `SimHardware` no longer reads simulation fields; it calls
+  methods on the world, and the hardware service is a thin wrapper over those methods. Headless
+  mode stays in-process on purpose: the benchmark has to be deterministic and faster than real time,
+  and it exercises the same port.

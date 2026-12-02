@@ -9,8 +9,28 @@
 
 
 Which idle robot takes which transport order, when does it go to charge, when should it
-wait. One `Dispatcher` object (`interface.py`) runs unchanged in the abstract simulator
+wait. One `Dispatcher` object (`interface.py`) runs unchanged in the plant simulator
 used here and in the fleet manager; runtime inference uses onnxruntime only.
+
+The plant has a fidelity dial (`fastsim.FastSim(..., fidelity=...)`):
+
+| Fidelity | What a shift contains | Used for |
+| --- | --- | --- |
+| `abstract` | Lane-graph travel, congestion penalty, battery, Poisson demand | The published benchmark and the checked-in policy |
+| `floor` | The same plant, plus junction waits, a queue behind a long stall, a replan delay and docking retries drawn once per seed | The next training run (`scripts/train_dispatch.py` defaults to this) and `scripts/bench_dispatch.py --fidelity floor` |
+
+`floor` is a schedule on the hall's turn nodes, shared by every dispatcher on that seed. It is how the cheap plant can get stuck the way the full simulation does. It is not the pedestrian physics; `results/fullsim_benchmark.json` is still the measurement of the shipped policy in the hall.
+
+Held-out comparison at `floor`, 8 seeds × 8 scenarios (the abstract table above is 30 seeds; treat this one as indicative). Ratios versus FIFO + nearest, lower is better. [`scripts/bench_dispatch.py --fidelity floor`](../../../scripts/bench_dispatch.py) → [`results/dispatch_floor.json`](../../../results/dispatch_floor.json).
+
+| Dispatcher | Mean lead time | p95 lead time | SLA misses / shift |
+| --- | ---: | ---: | ---: |
+| FIFO + nearest | 1.00 | 1.00 | 316 |
+| Nearest task | 0.63 | 0.94 | **169** |
+| Prior rule only | 0.58 | 0.72 | 181 |
+| **AI (prior + learned correction)** | **0.55** | **0.55** | 218 |
+
+The learned correction over the prior is small on the mean and large on the tail (p95 ×0.55 vs ×0.72). Nearest-task still misses fewer due times. Summed across every trip in a shift, the floor schedule adds on the order of 6 hours of standing and queueing; that delay is similar for every dispatcher, so the gap is what they do with the rest of the shift. The shipped network was trained on `abstract` and has not been retrained here.
 
 ```python
 from openfleet.dispatch import make_dispatcher

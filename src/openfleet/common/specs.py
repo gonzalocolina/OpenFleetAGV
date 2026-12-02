@@ -100,6 +100,10 @@ DEFAULT_FLEET: list[tuple[str, str]] = [
     ("CRT-02", "cart"),
 ]
 
+# Stations the default fleet boots on, in fleet order. Shared by the simulator and the
+# onboard process so a robot's configured node is the pose the hardware reports.
+DEFAULT_START: list[str] = ["CHG_1", "CHG_2", "CHG_3", "PARK_1", "PARK_2", "PARK_3"]
+
 # Nominal handling times used by planners/dispatch estimates (seconds)
 PICK_TIME = 25.0
 DROP_TIME = 20.0

@@ -1,6 +1,6 @@
 // Mock fleet manager implementing docs/api.md, for dashboard development only.
-// It animates a small fleet on the real lane graph (mock/layout.json); the
-// numbers are plausible, not physically accurate.
+// It animates a small fleet on the real lane graph (maps/hall_1.layout.json);
+// the numbers are plausible, not physically accurate.
 //
 //   npm run mock            # http://127.0.0.1:8000  (PORT / HOST to override)
 
@@ -12,7 +12,7 @@ import { crc32, deflateSync } from 'node:zlib'
 import { WebSocketServer } from 'ws'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
-const layout = JSON.parse(readFileSync(join(here, 'layout.json'), 'utf8'))
+const layout = JSON.parse(readFileSync(join(here, '..', '..', 'maps', 'hall_1.layout.json'), 'utf8'))
 const cameraJpeg = readFileSync(join(here, 'camera.jpg'))
 const distDir = join(here, '..', 'dist')
 

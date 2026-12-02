@@ -62,6 +62,8 @@ METRICS = (
     "min_final_soc",
     "mean_final_soc",
 )
+# Present at every fidelity. `abstract` leaves them at zero; `floor` is the point of them.
+EXTRA_METRICS = ("stall_s", "dock_retries")
 
 
 def build(name: str):
@@ -86,12 +88,20 @@ class _Timed:
 _CACHE: dict = {}
 
 
+_FIDELITY = "abstract"
+
+
+def _init_worker(fidelity: str) -> None:
+    global _FIDELITY
+    _FIDELITY = fidelity
+
+
 def run_case(job: tuple[str, Scenario, int]) -> dict:
     name, scenario, seed = job
     if name not in _CACHE:
         _CACHE[name] = build(name)
     timed = _Timed(_CACHE[name])
-    metrics = FastSim(scenario, seed).run(timed)
+    metrics = FastSim(scenario, seed, fidelity=_FIDELITY).run(timed)
     metrics["decide_ms"] = 1000.0 * timed.seconds / max(timed.calls, 1)
     return metrics
 
@@ -186,6 +196,7 @@ def main() -> None:
     )
     parser.add_argument("--seeds", type=int, default=30)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--fidelity", default="abstract", choices=["abstract", "floor"])
     parser.add_argument("--out", type=Path, default=ROOT / "results" / "dispatch_benchmark.json")
     parser.add_argument("--figure", type=Path, default=ROOT / "docs" / "img" / "dispatch_benchmark.png")
     args = parser.parse_args()
@@ -194,7 +205,9 @@ def main() -> None:
     seeds = [TEST_SEED_BASE + i for i in range(args.seeds)]
     jobs = [(d, s, seed) for s in scenarios.values() for d in DISPATCHERS for seed in seeds]
     start = time.time()
-    with mp.get_context("forkserver").Pool(args.workers) as pool:
+    with mp.get_context("forkserver").Pool(
+        args.workers, initializer=_init_worker, initargs=(args.fidelity,)
+    ) as pool:
         outputs = pool.map(run_case, jobs, chunksize=2)
     raw: dict = {}
     for (name, scenario, _), metrics in zip(jobs, outputs, strict=True):
@@ -202,6 +215,7 @@ def main() -> None:
 
     report: dict = {
         "seeds": args.seeds,
+        "fidelity": args.fidelity,
         "test_seed_base": TEST_SEED_BASE,
         "shift_hours": 8,
         "dispatchers": {d: LABELS[d] for d in DISPATCHERS},
@@ -214,7 +228,10 @@ def main() -> None:
     }
     arrays = {
         s: {
-            d: {m: np.array([r[m] for r in raw[s][d]]) for m in (*METRICS, "created", "decide_ms")}
+            d: {
+                m: np.array([r[m] for r in raw[s][d]])
+                for m in (*METRICS, *EXTRA_METRICS, "created", "decide_ms")
+            }
             for d in DISPATCHERS
         }
         for s in raw
@@ -226,7 +243,7 @@ def main() -> None:
             "demand": {"pallet": scenario.pallet_demand, "cart": scenario.cart_demand},
             "soc_range": list(scenario.soc_range),
             "orders_per_shift": float(data["baseline"]["created"].mean()),
-            "results": {d: {m: mean_ci(data[d][m]) for m in METRICS} for d in DISPATCHERS},
+            "results": {d: {m: mean_ci(data[d][m]) for m in (*METRICS, *EXTRA_METRICS)} for d in DISPATCHERS},
             "vs_baseline": {
                 d: {m: paired(data[d][m], data["baseline"][m]) for m in METRICS} for d in DISPATCHERS
             },

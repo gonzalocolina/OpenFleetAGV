@@ -49,11 +49,17 @@ should know about, in rough order of importance.
   why full-system throughput varies a lot between seeds (see the min–max column in the README). Fixing
   it properly needs either time-aware planning or a richer model of how people and robots negotiate
   space; several local tweaks were tried and made other seeds worse, so they were reverted.
-* The AI dispatcher is trained in an abstract simulator without people, docking retries or
-  deadlocks, and before the lane graph became one-way. Its advantage in the full simulation is
-  measured separately (`results/fullsim_benchmark.json`) on only 3 seeds × 1 h, where seed-to-seed
-  variance (people, waits) is as large as the effect. Most of its gain in the abstract simulator comes
-  from a hand-designed prior rule; learning adds the tail improvement.
+* The dispatch plant has two fidelities of the **same** order lifecycle. `abstract` is travel on the
+  lane graph plus a flat congestion penalty — the plant the checked-in policy was trained on.
+  `floor` draws, once per seed, the waits that dominate the full simulation: people on junction
+  nodes, a queue behind a long stall, the replan delay after `pathBlocked`, and docking retries at
+  about the full-simulation failure rate. Two dispatchers on the same seed see the same schedule.
+  It is still a schedule, not the pedestrian physics, and the checked-in network has not been
+  retrained on it (`scripts/train_dispatch.py` now defaults to `floor` for the next training run).
+  The advantage of the shipped policy in the full simulation is measured separately
+  (`results/fullsim_benchmark.json`) on only 3 seeds × 1 h, where seed-to-seed variance is as large
+  as the effect. Most of its gain in the abstract plant comes from a hand-designed prior; learning
+  adds the tail improvement.
 * The plant/WMS emulation is simple (Poisson truck arrivals, line consumption, kitting cycles); there is
   no order batching, no time windows from an ERP, no multi-floor or lift.
 

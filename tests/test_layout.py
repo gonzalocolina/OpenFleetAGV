@@ -6,7 +6,17 @@ import numpy as np
 
 from openfleet.common.geometry import point_segment_distance
 from openfleet.fleet.traffic import TrafficManager
-from openfleet.world.layout import default_layout
+from openfleet.world.layout import build_hall_1, default_layout, layout_path
+
+
+def test_runtime_layout_is_the_committed_file():
+    """The builder is the editor; the process loads maps/hall_1.layout.json."""
+    assert default_layout().to_dict() == build_hall_1().to_dict()
+    assert layout_path().name == "hall_1.layout.json"
+    ops = default_layout().operations
+    assert ops["conflictRadius"] == 2.6
+    assert len(ops["demand"]["flows"]) == 5
+    assert len(ops["demand"]["hourlyProfile"]) == 8
 
 
 def test_every_station_reachable_from_every_other():

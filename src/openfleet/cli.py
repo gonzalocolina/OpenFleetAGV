@@ -1,8 +1,9 @@
 """`openfleet` command line.
 
-openfleet demo        # everything: MQTT broker + simulator + fleet manager + dashboard
+openfleet demo        # broker + simulator + onboard process + fleet manager + dashboard
 openfleet broker      # MQTT broker only (amqtt)
-openfleet sim         # simulator + robots (connects to a broker)
+openfleet sim         # simulator. --remote-robots leaves the onboard software to `openfleet robots`
+openfleet robots      # onboard software, talking to the simulator only through the hardware bus
 openfleet fleet       # fleet manager + REST/WebSocket API + dashboard
 openfleet headless    # whole system in one process, faster than real time; prints KPIs
 """
@@ -55,11 +56,30 @@ def cmd_sim(a: argparse.Namespace) -> None:
         return MqttBus(f"sim-{name}", a.host, a.mqtt_port, will=will)
 
     runner = SimRunner(
-        factory, seed=a.seed, use_vision=not a.no_vision, n_humans=a.humans, n_forklifts=a.forklifts
+        factory,
+        seed=a.seed,
+        use_vision=not a.no_vision,
+        n_humans=a.humans,
+        n_forklifts=a.forklifts,
+        onboard="remote" if a.remote_robots else "inprocess",
     )
     runner.speed = a.speed
     logging.getLogger("openfleet").info("simulation running (speed x%.1f)", a.speed)
     runner.run_realtime()
+
+
+def cmd_robots(a: argparse.Namespace) -> None:
+    from openfleet.robot.process import RobotFleet
+    from openfleet.vda5050.bus import MqttBus
+
+    def factory(name: str, will):
+        return MqttBus(f"robot-{name}", a.host, a.mqtt_port, will=will)
+
+    fleet = RobotFleet.connect(
+        factory, seed=a.seed, use_vision=not a.no_vision, publish_camera=not a.no_vision
+    )
+    logging.getLogger("openfleet").info("onboard software running for %d robots", len(fleet.agents))
+    fleet.run()
 
 
 def cmd_fleet(a: argparse.Namespace) -> None:
@@ -129,10 +149,14 @@ def cmd_demo(a: argparse.Namespace) -> None:
         )
     )
     core.append(procs[-1])
-    sim_args = [*py, *common, "sim", "--speed", str(a.speed), "--seed", str(a.seed)]
+    sim_args = [*py, *common, "sim", "--remote-robots", "--speed", str(a.speed), "--seed", str(a.seed)]
+    robot_args = [*py, *common, "robots", "--seed", str(a.seed)]
     if a.no_vision:
         sim_args.append("--no-vision")
+        robot_args.append("--no-vision")
     procs.append(subprocess.Popen(sim_args, env=env))
+    core.append(procs[-1])
+    procs.append(subprocess.Popen(robot_args, env=env))
     core.append(procs[-1])
     if not _wait_port(a.http_port, 60):
         log.error("fleet manager did not start")
@@ -164,6 +188,14 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--humans", type=int, default=8)
     s.add_argument("--forklifts", type=int, default=2)
     s.add_argument("--no-vision", action="store_true")
+    s.add_argument(
+        "--remote-robots",
+        action="store_true",
+        help="do not run onboard software here; wait for `openfleet robots`",
+    )
+    r = sub.add_parser("robots")
+    r.add_argument("--seed", type=int, default=7)
+    r.add_argument("--no-vision", action="store_true")
     f = sub.add_parser("fleet")
     f.add_argument("--http-host", default="0.0.0.0")
     f.add_argument("--http-port", type=int, default=8000)
@@ -183,9 +215,14 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
     # common flags may also be given after the sub-command
     _setup_logging(a.log_level)
-    {"broker": cmd_broker, "sim": cmd_sim, "fleet": cmd_fleet, "headless": cmd_headless, "demo": cmd_demo}[
-        a.cmd
-    ](a)
+    {
+        "broker": cmd_broker,
+        "sim": cmd_sim,
+        "robots": cmd_robots,
+        "fleet": cmd_fleet,
+        "headless": cmd_headless,
+        "demo": cmd_demo,
+    }[a.cmd](a)
 
 
 if __name__ == "__main__":

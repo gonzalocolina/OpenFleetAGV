@@ -30,6 +30,8 @@ class SafetyConfig:
     warning_speed: float = 0.3  # speed limit inside the warning field (m/s)
     warning_side: float = 0.6  # lateral extension of the warning field beyond the protective width (m)
     clear_time: float = 0.5  # time the field must stay clear before restarting (s)
+    turn_rate: float = 0.1  # yaw rate above which a moving robot also watches its swept circle (rad/s)
+    turn_margin: float = 0.15  # extra radius of that circle: corner speed x response time + margin (m)
 
 
 class SafetyScanner:
@@ -90,11 +92,24 @@ class SafetyScanner:
             if unmapped is not None:
                 side &= unmapped
             in_warn = bool(np.any((ahead > -0.05) & (ahead < warn) & (y < hw + 0.2)) or np.any(side))
-            # turning on the spot: a circular field around the footprint
+            # swept circle of the real footprint (carried pallet included) + measurement margin
+            r = math.hypot(self.length / 2 + self.front_extra, self.width / 2) + 0.08
             if abs(w_cmd) > 0.05 and abs(v_cmd) < 0.1:
-                # swept circle of the real footprint (carried pallet included) + measurement margin
-                r = math.hypot(self.length / 2 + self.front_extra, self.width / 2) + 0.08
+                # turning on the spot: a circular field around the footprint
                 in_prot = in_prot or bool(np.any(np.hypot(points[:, 0], points[:, 1]) < r))
+            elif abs(w_cmd) > c.turn_rate:
+                # turning while driving: the rear swings out towards the outside of the bend, where the
+                # straight field does not look. A person (or anything not on the map) beside the rear
+                # half on that side, inside the swept circle, stops the robot; racks and walls do not.
+                outer = -1.0 if w_cmd * direction > 0 else 1.0  # left turn: the rear swings right
+                near = (
+                    (x < 0.0)
+                    & (points[:, 1] * outer > 0.0)
+                    & (np.hypot(points[:, 0], points[:, 1]) < r + c.turn_margin)
+                )
+                if unmapped is not None:
+                    near &= unmapped
+                in_prot = in_prot or bool(np.any(near))
         if in_prot:
             if self.state != "protective":
                 self.protective_stops += 1

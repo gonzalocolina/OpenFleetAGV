@@ -23,7 +23,7 @@ import numpy as np
 from scipy import stats
 
 from openfleet.dispatch import make_dispatcher
-from openfleet.dispatch.ai import DEFAULT_MODEL_DIR, METADATA_FILE, AIDispatcher
+from openfleet.dispatch.ai import METADATA_FILE, AIDispatcher, resolve_model_dir
 from openfleet.dispatch.fastsim import FastSim, Scenario, standard_scenarios
 from openfleet.dispatch.policy import PriorPolicy
 
@@ -221,7 +221,7 @@ def main() -> None:
         "dispatchers": {d: LABELS[d] for d in DISPATCHERS},
         "model": {
             k: v
-            for k, v in json.loads((DEFAULT_MODEL_DIR / METADATA_FILE).read_text()).items()
+            for k, v in json.loads((resolve_model_dir() / METADATA_FILE).read_text()).items()
             if k != "validation_history"
         },
         "scenarios": {},

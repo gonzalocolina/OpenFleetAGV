@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -12,6 +13,14 @@ from openfleet.dispatch import features as ft
 from openfleet.dispatch.interface import Decision, DispatchState
 
 DEFAULT_MODEL_DIR = Path(__file__).resolve().parents[3] / "models" / "dispatch"
+
+
+def resolve_model_dir() -> Path:
+    """The checked-in model, or `$OPENFLEET_DISPATCH_MODEL_DIR` (to evaluate a candidate without replacing it)."""
+    env = os.environ.get("OPENFLEET_DISPATCH_MODEL_DIR")
+    return Path(env) if env else DEFAULT_MODEL_DIR
+
+
 MODEL_FILE = "dispatch_policy.onnx"
 METADATA_FILE = "dispatch_policy.json"
 
@@ -55,7 +64,7 @@ class AIDispatcher:
         infer: Callable[[np.ndarray], np.ndarray] | None = None,
     ):
         """`infer` maps one observation to action logits (used to validate during training)."""
-        self._infer = infer or _onnx_infer(Path(model_dir) if model_dir else DEFAULT_MODEL_DIR)
+        self._infer = infer or _onnx_infer(Path(model_dir) if model_dir else resolve_model_dir())
 
     def decide(self, state: DispatchState) -> list[Decision]:
         ctx = ft.DispatchContext(state)

@@ -7,7 +7,7 @@ from __future__ import annotations
 from openfleet.fleet.manager import FleetManager
 from openfleet.sim.plant import PlantConfig
 from openfleet.sim.runner import SimRunner
-from openfleet.vda5050.bus import InProcessBus
+from openfleet.vda5050.bus import InProcessBus, NetworkModel
 
 
 def build(
@@ -19,8 +19,14 @@ def build(
     plant_cfg: PlantConfig | None = None,
     fleet: list[tuple[str, str]] | None = None,
     initial_soc: dict[str, float] | None = None,
+    network: NetworkModel | None = None,
+    routing: str = "timed",
+    atomic_sections: bool = True,
 ) -> tuple[SimRunner, FleetManager, InProcessBus]:
-    bus = InProcessBus()
+    """`network` emulates latency, jitter, loss and disconnections on the simulation clock;
+    `routing` / `atomic_sections` select the traffic-control variant (for A/B runs)."""
+    clock: list = [lambda: 0.0]
+    bus = InProcessBus(network, clock=lambda: clock[0]())
     runner = SimRunner(
         lambda name, will: bus.client(name, will),
         seed=seed,
@@ -32,7 +38,10 @@ def build(
         initial_soc=initial_soc,
         publish_camera=False,
     )
-    fm = FleetManager(bus.client("fleet"), runner.layout, dispatcher)
+    clock[0] = lambda: runner.world.t
+    fm = FleetManager(
+        bus.client("fleet"), runner.layout, dispatcher, routing=routing, atomic_sections=atomic_sections
+    )
     return runner, fm, bus
 
 

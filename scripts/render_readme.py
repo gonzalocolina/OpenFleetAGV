@@ -1,8 +1,12 @@
-"""Render the full-system results table of the README from results/fullsim_benchmark.json.
+"""Render the full-system result tables of the README from the benchmark JSON files.
 
     uv run python scripts/render_readme.py
 
-The table sits between <!-- fullsim:start --> and <!-- fullsim:end --> in README.md.
+Tables sit between `<!-- NAME:start -->` and `<!-- NAME:end -->` markers in README.md:
+
+* `fullsim`  — dispatchers on paired seeds (results/fullsim_benchmark.json, traffic "timed")
+* `traffic`  — traffic-control variants, baseline dispatcher (same file)
+* `stress`   — higher load (results/fullsim_load.json) and a lossy network (results/fullsim_network.json)
 """
 
 from __future__ import annotations
@@ -11,60 +15,151 @@ import json
 import re
 from pathlib import Path
 
-import numpy as np
-
 ROOT = Path(__file__).resolve().parents[1]
+LABEL = {"baseline": "FIFO + nearest (baseline)", "ai": "AI dispatcher"}
+TRAFFIC = {"timed": "time-aware routing + atomic sections", "legacy": "shortest path, no atomic sections"}
 
 
-def table(d: dict) -> str:
-    runs = d["runs"]
-    hours = d["duration_s"] / 3600
+def ci(m: dict, fmt: str = "{:.0f}") -> str:
+    return f"{fmt.format(m['mean'])} ({fmt.format(m['lo'])}–{fmt.format(m['hi'])})"
+
+
+def diff(m: dict, fmt: str = "{:+.0f}") -> str:
+    sig = " *" if (m["lo"] > 0 or m["hi"] < 0) else ""
+    return f"{fmt.format(m['mean'])} [{fmt.format(m['lo'])}, {fmt.format(m['hi'])}]{sig}"
+
+
+def config_rows(d: dict, key: str, labels: dict, keep=lambda c: True) -> list[str]:
     rows = []
-    for mode, label in (("baseline", "FIFO + nearest (baseline)"), ("ai", "AI dispatcher")):
-        sel = [r for r in runs if r["mode"] == mode]
-        done = [r["kpis"]["completed"] / hours for r in sel]
-        lead = [r["kpis"]["meanLeadTime"] for r in sel if r["kpis"]["completed"]]
-        p95 = [r["kpis"]["p95LeadTime"] for r in sel if r["kpis"]["completed"]]
-        coll = sum(r["safety"]["collisions_moving"] for r in sel)
-        hum = sum(r["safety"]["human_contacts"] for r in sel)
-        clear = min(
-            r["safety"]["min_human_clearance_m"]
-            for r in sel
-            if r["safety"]["min_human_clearance_m"] is not None
-        )
-        att = sum(r["docking"]["attempts"] for r in sel)
-        ok = sum(r["docking"]["success"] for r in sel)
-        loc = np.mean([r["localization"]["mean_m"] for r in sel]) * 100
-        loc95 = np.mean([r["localization"]["p95_m"] for r in sel]) * 100
+    hours = d["duration_s"] / 3600
+    for c in d["summary"]["configs"]:
+        if not keep(c):
+            continue
+        m = c["metrics"]
+        dock = c["docking"]
         rows.append(
-            f"| {label} | {np.mean(done):.1f} ({min(done):.0f}–{max(done):.0f}) | {np.mean(lead):.0f} s | {np.mean(p95):.0f} s "
-            f"| {coll} | {hum} | {clear * 100:.0f} cm | {ok}/{att} ({ok / att:.0%}) | {loc:.1f} / {loc95:.1f} cm |"
+            f"| {labels[c[key]]} | {c['rate']:g} | {ci(m['deliveriesPerHour'], '{:.1f}')} | {ci(m['meanLeadTime'])} s "
+            f"| {ci(m['p95LeadTimeInclOpen'])} s | {ci(m['inboundBacklog'], '{:.1f}')} "
+            f"| {m['stuckSeconds']['mean'] / 60 / hours:.0f} min | {c['runsWithStallOver5min']}/{c['n']} "
+            f"| {c['human_contacts']} / {c['collisions_moving'] - c['human_contacts']} "
+            f"| {c['min_human_clearance_m'] * 100:.0f} cm "
+            f"| {dock['success'] / max(dock['attempts'], 1):.0%} |"
         )
-    head = (
-        "| Dispatcher | Deliveries / h (min–max over seeds) | Mean lead time | p95 lead time | Collisions while moving "
-        "| Contacts with people | Closest pass to a person | Pick-ups succeeded | Localisation error mean / p95 |\n"
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
-    )
-    seeds = ", ".join(map(str, d["seeds"]))
-    note = (
-        f"\n\n{len(d['seeds'])} seeds ({seeds}) × {hours:.0f} h of simulated time per dispatcher, 6 robots, 8 people, 2 manual "
-        "forklifts, camera + lidar docking. [`scripts/bench_fullsim.py`](scripts/bench_fullsim.py) → "
+    return rows
+
+
+HEAD = (
+    "| {first} | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open orders "
+    "| Pallets waiting at the gate (end) | Robot time stuck / h | Runs with a stall > 5 min "
+    "| Contacts with people / other collisions | Closest pass to a person | Pick-ups succeeded |\n"
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
+)
+
+
+def fullsim_table(d: dict) -> str:
+    rows = config_rows(d, "mode", LABEL, keep=lambda c: c["traffic"] == "timed")
+    paired = [
+        p
+        for p in d["summary"]["paired"]
+        if p["a"]["mode"] == "baseline" and p["b"]["mode"] == "ai" and p["a"]["traffic"] == p["b"]["traffic"]
+    ]
+    out = [HEAD.format(first="Dispatcher"), *rows]
+    vision = "camera + lidar docking" if d["vision"] else "lidar-only docking"
+    out.append(
+        f"\nMean (95 % t-interval) over {len(d['seeds'])} seeds × {d['duration_s'] / 3600:.0f} h per dispatcher, "
+        f"6 robots, 8 people, 2 manual forklifts, {vision}, trucks arriving on their own clock "
+        "(open-loop demand; load 1.0 = 30 inbound pallets / h, line and kitting cycles scaled alike). "
+        '"Incl. open orders" counts orders still open at the end as censored observations (Kaplan–Meier). '
+        "[`scripts/bench_fullsim.py`](scripts/bench_fullsim.py) → "
         "[`results/fullsim_benchmark.json`](results/fullsim_benchmark.json)"
     )
-    return head + "\n" + "\n".join(rows) + note
+    if paired:
+        out.append(
+            "\nPaired difference AI − baseline on the same seeds (mean [95 % bootstrap interval]; * = excludes 0):\n"
+        )
+        out.append(
+            "| Load | Deliveries / h | Lead time, completed | p95 lead time incl. open | Pallets waiting (end) | Robot time stuck |"
+        )
+        out.append("| ---: | ---: | ---: | ---: | ---: | ---: |")
+        for p in paired:
+            m = p["diff"]
+            out.append(
+                f"| {p['a']['rate']:g} | {diff(m['deliveriesPerHour'], '{:+.1f}')} | {diff(m['meanLeadTime'])} s "
+                f"| {diff(m['p95LeadTimeInclOpen'])} s | {diff(m['inboundBacklog'], '{:+.1f}')} "
+                f"| {diff(m['stuckSeconds'])} s |"
+            )
+    return "\n".join(out)
+
+
+def traffic_table(d: dict) -> str:
+    rows = config_rows(d, "traffic", TRAFFIC, keep=lambda c: c["mode"] == "baseline")
+    out = [HEAD.format(first="Traffic control"), *rows]
+    paired = [
+        p
+        for p in d["summary"]["paired"]
+        if p["a"]["traffic"] != p["b"]["traffic"] and p["a"]["mode"] == p["b"]["mode"] == "baseline"
+    ]
+    out.append(
+        f"\nBaseline dispatcher, the same {len(d['seeds'])} seeds × {d['duration_s'] / 3600:.0f} h as above; "
+        "only the traffic control differs (both include every fix in "
+        "[decisions §14–18](docs/decisions.md))."
+    )
+    for p in paired:
+        a, b = p["a"]["traffic"], p["b"]["traffic"]
+        m = p["diff"]
+        out.append(
+            f"\nPaired difference {b} − {a}: deliveries/h {diff(m['deliveriesPerHour'], '{:+.1f}')}, "
+            f"lead time {diff(m['meanLeadTime'])} s, p95 incl. open {diff(m['p95LeadTimeInclOpen'])} s, "
+            f"robot time stuck {diff(m['stuckSeconds'])} s, longest stall {diff(m['longestStuck'])} s."
+        )
+    return "\n".join(out)
+
+
+def stress_table(load: dict | None, net: dict | None) -> str:
+    out = [HEAD.format(first="Condition")]
+    if load:
+        out += config_rows(load, "mode", {k: f"Higher load: {v}" for k, v in LABEL.items()})
+    if net:
+        n = net["network"]
+        label = f"Lossy network ({n['latency'] * 1000:.0f} ms + up to {n['jitter'] * 1000:.0f} ms, {n['loss']:.0%} lost): "
+        out += config_rows(net, "mode", {k: label + v for k, v in LABEL.items()})
+        lost = sum(r["network"]["lost"] for r in net["runs"])
+        resent = sum(r["network"]["orderResends"] for r in net["runs"])
+        out.append(
+            f"\nOver the lossy network {lost} VDA 5050 messages were dropped in {len(net['runs'])} runs and the fleet "
+            f"manager re-sent {resent} orders / order updates that robots had not acknowledged. "
+            "[`results/fullsim_load.json`](results/fullsim_load.json), "
+            "[`results/fullsim_network.json`](results/fullsim_network.json)"
+        )
+    return "\n".join(out)
+
+
+def put(text: str, name: str, body: str) -> str:
+    block = f"<!-- {name}:start -->\n{body}\n<!-- {name}:end -->"
+    pat = rf"<!-- {name}:start -->.*?<!-- {name}:end -->"
+    if re.search(pat, text, flags=re.S):
+        return re.sub(pat, lambda _: block, text, flags=re.S)
+    return text
 
 
 def main() -> None:
-    d = json.loads((ROOT / "results" / "fullsim_benchmark.json").read_text())
     readme = ROOT / "README.md"
     text = readme.read_text()
-    block = f"<!-- fullsim:start -->\n{table(d)}\n<!-- fullsim:end -->"
-    if "<!-- fullsim:start -->" in text:
-        text = re.sub(r"<!-- fullsim:start -->.*?<!-- fullsim:end -->", lambda _: block, text, flags=re.S)
-    else:
-        text = text.replace("FULLSIM_TABLE", block)
+    full = json.loads((ROOT / "results" / "fullsim_benchmark.json").read_text())
+    body = fullsim_table(full)
+    text = put(text, "fullsim", body)
+    print(body)
+    if any(c["traffic"] == "legacy" for c in full["summary"]["configs"]):
+        body = traffic_table(full)
+        text = put(text, "traffic", body)
+        print(body)
+    files = [ROOT / "results" / f for f in ("fullsim_load.json", "fullsim_network.json")]
+    load, net = (json.loads(f.read_text()) if f.exists() else None for f in files)
+    if load or net:
+        body = stress_table(load, net)
+        text = put(text, "stress", body)
+        print(body)
     readme.write_text(text)
-    print(table(d))
 
 
 if __name__ == "__main__":

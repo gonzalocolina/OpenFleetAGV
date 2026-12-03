@@ -48,7 +48,14 @@ def cmd_broker(a: argparse.Namespace) -> None:
     asyncio.run(run())
 
 
+LOAD_HELP = (
+    "plant load: 1.0 = 30 inbound pallets/h arriving on their own clock, with line and kitting "
+    "cycles scaled alike; 0.7 is the nominal load of the full-system benchmark"
+)
+
+
 def cmd_sim(a: argparse.Namespace) -> None:
+    from openfleet.sim.plant import PlantConfig
     from openfleet.sim.runner import SimRunner
     from openfleet.vda5050.bus import MqttBus
 
@@ -62,6 +69,7 @@ def cmd_sim(a: argparse.Namespace) -> None:
         n_humans=a.humans,
         n_forklifts=a.forklifts,
         onboard="remote" if a.remote_robots else "inprocess",
+        plant_cfg=PlantConfig(rate_scale=a.load),
     )
     runner.speed = a.speed
     logging.getLogger("openfleet").info("simulation running (speed x%.1f)", a.speed)
@@ -98,8 +106,14 @@ def cmd_fleet(a: argparse.Namespace) -> None:
 
 def cmd_headless(a: argparse.Namespace) -> None:
     from openfleet.sim.headless import build, run
+    from openfleet.sim.plant import PlantConfig
 
-    runner, fm, _ = build(dispatcher=a.dispatcher, seed=a.seed, use_vision=not a.no_vision)
+    runner, fm, _ = build(
+        dispatcher=a.dispatcher,
+        seed=a.seed,
+        use_vision=not a.no_vision,
+        plant_cfg=PlantConfig(rate_scale=a.load),
+    )
     t0 = time.time()
     run(runner, fm, a.duration)
     out = {"simSeconds": a.duration, "wallSeconds": round(time.time() - t0, 1), "kpis": fm.kpis()}
@@ -149,7 +163,18 @@ def cmd_demo(a: argparse.Namespace) -> None:
         )
     )
     core.append(procs[-1])
-    sim_args = [*py, *common, "sim", "--remote-robots", "--speed", str(a.speed), "--seed", str(a.seed)]
+    sim_args = [
+        *py,
+        *common,
+        "sim",
+        "--remote-robots",
+        "--speed",
+        str(a.speed),
+        "--seed",
+        str(a.seed),
+        "--load",
+        str(a.load),
+    ]
     robot_args = [*py, *common, "robots", "--seed", str(a.seed)]
     if a.no_vision:
         sim_args.append("--no-vision")
@@ -188,6 +213,7 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--humans", type=int, default=8)
     s.add_argument("--forklifts", type=int, default=2)
     s.add_argument("--no-vision", action="store_true")
+    s.add_argument("--load", type=float, default=0.7, help=LOAD_HELP)
     s.add_argument(
         "--remote-robots",
         action="store_true",
@@ -205,12 +231,14 @@ def main(argv: list[str] | None = None) -> None:
     h.add_argument("--dispatcher", default="ai", choices=["ai", "baseline"])
     h.add_argument("--seed", type=int, default=0)
     h.add_argument("--no-vision", action="store_true")
+    h.add_argument("--load", type=float, default=0.7, help=LOAD_HELP)
     d = sub.add_parser("demo")
     d.add_argument("--http-port", type=int, default=8000)
     d.add_argument("--speed", type=float, default=1.0)
     d.add_argument("--seed", type=int, default=7)
     d.add_argument("--dispatcher", default="ai", choices=["ai", "baseline"])
     d.add_argument("--no-vision", action="store_true")
+    d.add_argument("--load", type=float, default=0.7, help=LOAD_HELP)
     d.add_argument("--no-browser", action="store_true")
     a = ap.parse_args(argv)
     # common flags may also be given after the sub-command

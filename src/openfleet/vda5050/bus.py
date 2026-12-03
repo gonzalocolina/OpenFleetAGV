@@ -3,7 +3,11 @@
 Two interchangeable implementations with the same semantics:
 
 * `InProcessBus` — deterministic, single-process, used by tests and benchmarks
-  (whole shifts simulated faster than real time).
+  (whole shifts simulated faster than real time). It can also emulate a real
+  network on the simulation clock (`NetworkModel`): per-message latency and
+  jitter, QoS 0 loss, and clients that drop off and come back (last will,
+  retained messages re-delivered on reconnect). Delivery order per client is
+  preserved, as over one TCP connection; the randomness is seeded.
 * `MqttBus` — real MQTT 3.1.1 (paho-mqtt) against any broker (the bundled amqtt
   broker, mosquitto, EMQX, HiveMQ...). Each robot opens its own connection with a
   VDA 5050 last-will `connection` message (CONNECTION_BROKEN).
@@ -15,11 +19,14 @@ so robot/fleet logic never runs concurrently with itself.
 from __future__ import annotations
 
 import json
+import math
 import queue
+import random
 import threading
 import uuid
 from collections import defaultdict
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 Handler = Callable[[str, Any], None]
@@ -50,50 +57,131 @@ def _decode(raw: bytes) -> Any:
         return bytes(raw)
 
 
-class InProcessBus:
-    """A tiny broker shared by all clients of one process. `client()` returns per-client views."""
+@dataclass
+class NetworkModel:
+    """What the network does to messages, on the simulation clock.
 
-    def __init__(self) -> None:
+    latency/jitter: one-way delay = latency + U(0, jitter) seconds, never reordering
+    messages to the same client. loss: probability that a non-retained message to one
+    subscriber is lost (QoS 0), only on topics matching `lossy_topics`."""
+
+    latency: float = 0.0
+    jitter: float = 0.0
+    loss: float = 0.0
+    lossy_topics: tuple[str, ...] = ("uagv/#",)
+    seed: int = 0
+
+    @property
+    def ideal(self) -> bool:
+        return self.latency == 0.0 and self.jitter == 0.0 and self.loss == 0.0
+
+
+class InProcessBus:
+    """A tiny broker shared by all clients of one process. `client()` returns per-client views.
+
+    With a `NetworkModel` and a `clock` (simulation time), messages are delivered by
+    `flush()` only once their delivery time has come; without, delivery is immediate."""
+
+    def __init__(self, network: NetworkModel | None = None, clock: Callable[[], float] | None = None) -> None:
         self._subs: list[tuple[str, Handler, InProcessClient]] = []
         self._retained: dict[str, bytes] = {}
         self._immediate: list[tuple[str, Handler]] = []
         self.taps: list[Callable[[str, Any], None]] = []
+        self.network = network or NetworkModel()
+        self.clock = clock or (lambda: 0.0)
+        self._rng = random.Random(self.network.seed)
+        self.clients: dict[str, InProcessClient] = {}
+        self.lost = 0
 
     def add_immediate(self, pattern: str, handler: Handler) -> None:
         """Handler runs inside `call()` and its return value is the response."""
         self._immediate.append((pattern, handler))
 
     def client(self, name: str = "", will: tuple[str, Any] | None = None) -> InProcessClient:
-        return InProcessClient(self, name)
+        c = InProcessClient(self, name, will)
+        if name:
+            self.clients[name] = c
+        return c
 
-    def _route(self, topic: str, raw: bytes, retain: bool) -> None:
+    def _deliver_at(self, cl: InProcessClient) -> float:
+        net = self.network
+        if net.ideal:
+            return -math.inf
+        at = self.clock() + net.latency + (self._rng.uniform(0.0, net.jitter) if net.jitter else 0.0)
+        at = max(at, cl._last_at)  # one connection: no reordering
+        cl._last_at = at
+        return at
+
+    def _route(self, topic: str, raw: bytes, retain: bool, sender: InProcessClient | None = None) -> None:
+        if sender is not None and not sender.online:
+            return  # published while disconnected: gone
         if retain:
             self._retained[topic] = raw
         for tap in self.taps:
             tap(topic, raw)
+        net = self.network
+        lossy = net.loss > 0 and not retain and any(topic_matches(p, topic) for p in net.lossy_topics)
         for pattern, handler, cl in self._subs:
-            if topic_matches(pattern, topic):
-                cl._inbox.append((topic, raw, handler))
+            if not cl.online or not topic_matches(pattern, topic):
+                continue
+            if lossy and self._rng.random() < net.loss:
+                self.lost += 1
+                continue
+            cl._inbox.append((self._deliver_at(cl), topic, raw, handler))
+
+    def disconnect(self, name: str) -> None:
+        """The client's connection drops: the broker publishes its last will, and messages to and
+        from it are lost until `reconnect`."""
+        cl = self.clients[name]
+        if not cl.online:
+            return
+        cl.online = False
+        cl._inbox.clear()
+        if cl.will is not None:
+            self._route(cl.will[0], _encode(cl.will[1]), retain=True)
+
+    def reconnect(self, name: str) -> None:
+        """The client is back: subscriptions are restored (retained messages delivered again) and
+        its on-connect callbacks run, as with a real MQTT client."""
+        cl = self.clients[name]
+        if cl.online:
+            return
+        cl.online = True
+        for pattern, handler, c in self._subs:
+            if c is cl:
+                for t, raw in self._retained.items():
+                    if topic_matches(pattern, t):
+                        cl._inbox.append((self._deliver_at(cl), t, raw, handler))
+        for cb in cl._on_connect:
+            cb()
 
 
 class InProcessClient:
-    def __init__(self, bus: InProcessBus, name: str) -> None:
-        self.bus, self.name = bus, name
-        self._inbox: list[tuple[str, bytes, Handler]] = []
+    def __init__(self, bus: InProcessBus, name: str, will: tuple[str, Any] | None = None) -> None:
+        self.bus, self.name, self.will = bus, name, will
+        self._inbox: list[tuple[float, str, bytes, Handler]] = []
+        self._last_at = -math.inf
+        self._on_connect: list[Callable[[], None]] = []
+        self.online = True
+
+    def on_connect(self, callback: Callable[[], None]) -> None:
+        """Run `callback` after every reconnection (not the first connection)."""
+        self._on_connect.append(callback)
 
     def publish(self, topic: str, payload: Any, retain: bool = False, qos: int = 0) -> None:
-        self.bus._route(topic, _encode(payload), retain)
+        self.bus._route(topic, _encode(payload), retain, sender=self)
 
     def subscribe(self, pattern: str, handler: Handler) -> None:
         self.bus._subs.append((pattern, handler, self))
         for t, raw in self.bus._retained.items():
             if topic_matches(pattern, t):
-                self._inbox.append((t, raw, handler))
+                self._inbox.append((self.bus._deliver_at(self), t, raw, handler))
 
     def flush(self, max_messages: int = 10_000) -> int:
         n = 0
-        while self._inbox and n < max_messages:
-            t, raw, h = self._inbox.pop(0)
+        now = self.bus.clock()
+        while self._inbox and n < max_messages and self._inbox[0][0] <= now:
+            _, t, raw, h = self._inbox.pop(0)
             h(t, _decode(raw))
             n += 1
         return n
@@ -124,6 +212,9 @@ class MqttBus:
         self._inbox: queue.SimpleQueue[tuple[str, bytes]] = queue.SimpleQueue()
         self._handlers: dict[str, list[Handler]] = defaultdict(list)
         self._immediate: list[tuple[str, Handler]] = []
+        self._on_connect_cbs: list[Callable[[], None]] = []
+        self._ever_connected = False
+        self._reconnected = threading.Event()
         self._connected = threading.Event()
         self._c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id, protocol=mqtt.MQTTv311)
         if will:
@@ -140,7 +231,15 @@ class MqttBus:
         patterns = list(self._handlers) + [p for p, _ in self._immediate]
         for pattern in patterns:
             client.subscribe(pattern, qos=0)
+        if self._ever_connected:
+            self._reconnected.set()  # callbacks run on the owner's thread, in flush()
+        self._ever_connected = True
         self._connected.set()
+
+    def on_connect(self, callback: Callable[[], None]) -> None:
+        """Run `callback` (on the thread calling `flush`) after every reconnection. The broker has
+        published the last will meanwhile, so a robot uses this to announce itself ONLINE again."""
+        self._on_connect_cbs.append(callback)
 
     def _on_message(self, client, userdata, message) -> None:
         for pattern, handler in self._immediate:
@@ -190,6 +289,10 @@ class MqttBus:
 
     def flush(self, max_messages: int = 10_000) -> int:
         n = 0
+        if self._reconnected.is_set():
+            self._reconnected.clear()
+            for cb in self._on_connect_cbs:
+                cb()
         while n < max_messages:
             try:
                 t, raw = self._inbox.get_nowait()

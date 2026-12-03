@@ -30,7 +30,21 @@ Held-out comparison at `floor`, 8 seeds × 8 scenarios (the abstract table above
 | Prior rule only | 0.58 | 0.72 | 181 |
 | **AI (prior + learned correction)** | **0.55** | **0.55** | 218 |
 
-The learned correction over the prior is small on the mean and large on the tail (p95 ×0.55 vs ×0.72). Nearest-task still misses fewer due times. Summed across every trip in a shift, the floor schedule adds on the order of 6 hours of standing and queueing; that delay is similar for every dispatcher, so the gap is what they do with the rest of the shift. The shipped network was trained on `abstract` and has not been retrained here.
+The learned correction over the prior is small on the mean and large on the tail (p95 ×0.55 vs ×0.72). Nearest-task still misses fewer due times. Summed across every trip in a shift, the floor schedule adds on the order of 6 hours of standing and queueing; that delay is similar for every dispatcher, so the gap is what they do with the rest of the shift.
+
+**Retraining on `floor` did not help.** A run of `scripts/train_dispatch.py --fidelity floor --max-minutes 35`
+(225 generations; the machine was also running the full-system benchmark, so fewer than the 305 of the
+shipped model) was evaluated on the same held-out seeds before replacing anything:
+
+| Model | `floor`: mean lead / p95 / SLA misses | `abstract`: mean lead / p95 / SLA misses |
+| --- | ---: | ---: |
+| Shipped (trained on `abstract`) | ×0.55 / ×0.55 / 218 | ×0.51 / ×0.47 / 152 |
+| Candidate (trained on `floor`) | ×0.57 / ×0.57 / 214 | ×0.53 / ×0.51 / 152 |
+
+The candidate is not better even on the plant it was trained for (the differences are within about one
+confidence interval), so the shipped model stays. The likely reason is the one above: the floor waits are
+mostly the same whatever the dispatcher does, so they add noise to the fitness more than signal.
+Candidate results: [`results/dispatch_floor_retrain_candidate.json`](../../../results/dispatch_floor_retrain_candidate.json).
 
 ```python
 from openfleet.dispatch import make_dispatcher

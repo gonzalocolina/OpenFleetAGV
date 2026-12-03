@@ -6,12 +6,23 @@ route stays as horizon. Holding the destination node of an edge before entering
 it rules out head-on conflicts on lanes; following robots keep their distance
 because a node is freed only once the previous robot has cleared it.
 
-Deadlocks (circular waits) are detected on the wait-for graph and resolved by
-re-routing one of the robots around the nodes held by the others.
+Two rules keep robots from stopping where waiting robots lock each other:
+
+* *Atomic critical sections.* Nodes inside a conflict zone (junctions and corners,
+  where lane nodes are closer than a robot length) are not places to wait. The base is
+  extended all-or-nothing up to the next node where a robot may stop (a "safe" node),
+  so a robot never ends up standing inside a junction it does not own entirely.
+* *Detection as a fallback.* Circular waits that still happen are detected on the
+  wait-for graph and resolved by re-routing one of the robots around the nodes held
+  by the others.
+
+Route choice is time-aware (`TimedPlanner`): a new route is the earliest-arrival path
+given when the other robots are expected to occupy each node.
 """
 
 from __future__ import annotations
 
+import heapq
 import math
 from dataclasses import dataclass, field
 
@@ -35,6 +46,7 @@ class TrafficManager:
         lookahead_nodes: int = 4,
         lookahead_m: float = 9.0,
         conflict_radius: float = 2.6,
+        atomic: bool = True,
     ) -> None:
         self.graph = graph
         self.lookahead_nodes = lookahead_nodes
@@ -56,6 +68,10 @@ class TrafficManager:
             self.conflicts[a] = [
                 b for b in lane if b != a and math.dist(graph.nodes[a], graph.nodes[b]) < conflict_radius
             ]
+        self.atomic = atomic
+        # nodes where a robot may stand and wait without locking a junction (spur access nodes are
+        # handled by the rule in `recompute` that never queues there while the spur is occupied)
+        self.safe = {n for n in graph.nodes if not self.conflicts[n]}
 
     # ----------------------------------------------------------------- queries
     def held_by(self, robot: str) -> set[str]:
@@ -126,9 +142,10 @@ class TrafficManager:
                     r.nodes[r.progress : r.released], r.nodes[r.progress + 1 : r.released + 1], strict=False
                 )
             )
+            tentative: list[str] = []  # granted beyond the last node where the robot may stop
             for i in range(r.released + 1, len(r.nodes)):
                 n = r.nodes[i]
-                if i - r.progress > self.lookahead_nodes and dist > self.lookahead_m:
+                if i - r.progress > self.lookahead_nodes and dist > self.lookahead_m and not tentative:
                     break
                 h = self.holder.get(n)
                 if h is None or h == rid:
@@ -149,9 +166,17 @@ class TrafficManager:
                     break
                 self.holder[n] = rid
                 dist += self.graph.dist(r.nodes[i - 1], n)
+                stop_ok = not self.atomic or n in self.safe or i in r.station_nodes or i == len(r.nodes) - 1
+                if not stop_ok:
+                    tentative.append(n)
+                    continue
+                tentative.clear()
                 new_rel = i
                 if i in r.station_nodes:
                     break  # never release beyond a docking node in one go
+            for n in tentative:  # the critical section could not be granted as a whole
+                if self.holder.get(n) == rid:
+                    del self.holder[n]
             if new_rel > start:
                 r.released = new_rel
                 grown[rid] = new_rel
@@ -178,4 +203,94 @@ class TrafficManager:
                 cur = wait.get(cur)
             if cur is not None and cur in seen:
                 return seen[seen.index(cur) :]
+        return None
+
+
+class TimedPlanner:
+    """Time-aware route choice (prioritised planning on the lane graph).
+
+    Every robot already on a route is projected forward at a nominal speed, with a dwell at
+    its action nodes, giving each node (and its conflict zone) the intervals during which it
+    is expected to be occupied. A new route is then the earliest-arrival path from `start`
+    to `goal`: entering a node during one of those intervals costs the wait until it ends
+    (the robot would be held at the previous node by the reservations), so a slightly
+    longer detour wins over a short route through a node that another robot is about to
+    sit on — typically a docking station spur or a corner where another robot is turning.
+
+    This is a prediction, not a schedule: execution is still governed by node reservation,
+    which is what guarantees that two robots never share a node. When robots run late
+    (people, docking retries) the prediction is wrong but nothing unsafe follows.
+    """
+
+    def __init__(
+        self,
+        graph: RouteGraph,
+        conflicts: dict[str, list[str]],
+        speed: float = 0.8,
+        pad: float = 2.0,
+        dwell: float = 25.0,
+    ) -> None:
+        self.graph, self.conflicts = graph, conflicts
+        self.speed, self.pad, self.dwell = speed, pad, dwell
+
+    def occupancy(self, routes: dict[str, Route], now: float, skip: str | None = None) -> dict[str, list]:
+        """node -> sorted list of (t_from, t_to) during which other robots are expected on it."""
+        busy: dict[str, list[tuple[float, float]]] = {}
+
+        def add(node: str, a: float, b: float) -> None:
+            for n in (node, *self.conflicts.get(node, ())):
+                busy.setdefault(n, []).append((a, b))
+
+        for rid, r in routes.items():
+            if rid == skip or not r.nodes:
+                continue
+            t = now
+            i0 = min(r.progress, len(r.nodes) - 1)
+            for i in range(i0, len(r.nodes)):
+                if i > i0:
+                    t += self.graph.dist(r.nodes[i - 1], r.nodes[i]) / self.speed
+                stay = self.dwell if i in r.station_nodes else 0.0
+                add(r.nodes[i], (now if i == i0 else t - self.pad), t + stay + self.pad)
+                t += stay
+        for v in busy.values():
+            v.sort()
+        return busy
+
+    def _enter(self, node: str, t: float, busy: dict[str, list]) -> float:
+        """Earliest time >= t at which `node` can be entered."""
+        for a, b in busy.get(node, ()):
+            if a - self.pad <= t < b:
+                t = b
+        return t
+
+    def plan(
+        self,
+        start: str,
+        goal: str,
+        busy: dict[str, list],
+        now: float = 0.0,
+        blocked: set[str] | None = None,
+    ) -> list[str] | None:
+        blocked = blocked or set()
+        best = {start: now}
+        prev: dict[str, str] = {}
+        pq = [(now, start)]
+        while pq:
+            t, n = heapq.heappop(pq)
+            if n == goal:
+                path = [n]
+                while n in prev:
+                    n = prev[n]
+                    path.append(n)
+                return path[::-1]
+            if t > best.get(n, math.inf):
+                continue
+            for m, d in self.graph.adjacency[n]:
+                if m in blocked and m != goal:
+                    continue
+                ta = self._enter(m, t + d / self.speed, busy)
+                if ta < best.get(m, math.inf) - 1e-9:
+                    best[m] = ta
+                    prev[m] = n
+                    heapq.heappush(pq, (ta, m))
         return None

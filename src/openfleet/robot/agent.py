@@ -130,10 +130,20 @@ class RobotAgent:
         p = f"{vda.INTERFACE}/{vda.MAJOR}/{vda.MANUFACTURER}/{serial}"
         bus.subscribe(f"{p}/order", self._on_order)
         bus.subscribe(f"{p}/instantActions", self._on_instant)
-        bus.publish(
-            vda.topic(serial, "connection"), vda.connection(self.header("connection"), "ONLINE"), retain=True
+        self._announce()
+        if hasattr(bus, "on_connect"):
+            # after a reconnection the broker has published our last will (CONNECTION_BROKEN)
+            bus.on_connect(self._announce)
+
+    def _announce(self) -> None:
+        """Connection ONLINE, factsheet, and a fresh state at the next tick."""
+        self.bus.publish(
+            vda.topic(self.serial, "connection"),
+            vda.connection(self.header("connection"), "ONLINE"),
+            retain=True,
         )
-        bus.publish(vda.topic(serial, "factsheet"), self.factsheet(), retain=True)
+        self.bus.publish(vda.topic(self.serial, "factsheet"), self.factsheet(), retain=True)
+        self._t_state = -1e9
 
     # ================================================================ messaging
     def _on_order(self, topic: str, msg: dict) -> None:
@@ -145,6 +155,20 @@ class RobotAgent:
         if self.order and oid == self.order.order_id:
             if uid <= self.order.update_id:
                 return  # duplicate / outdated update: ignore (spec: discard)
+            # an update continues the base: it must start on a released node we have not passed yet
+            # (normally the last base node). If an earlier update was lost, it starts further on and
+            # would leave unreleased nodes in the middle of the route: reject it, so the state keeps
+            # the old orderUpdateId and the fleet manager re-sends from where we are.
+            stitch = min(n["sequenceId"] for n in msg["nodes"])
+            base_end = max((n["sequenceId"] for n in self.order.nodes if n["released"]), default=0)
+            if not self.last_node_seq <= stitch <= base_end:
+                self._error(
+                    "orderUpdateError",
+                    f"order update {uid} starts at sequence {stitch}, base ends at {base_end}",
+                    "WARNING",
+                )
+                return
+            self.errors = [e for e in self.errors if e["errorType"] != "orderUpdateError"]
             self._apply_update(msg)
             return
         if self.order and self._order_active():
@@ -436,6 +460,8 @@ class RobotAgent:
         return v, w
 
     BLOCKED_REPORT_S = 20.0
+    DOCK_PROTECTIVE_ABORT_S = 30.0
+    DOCK_TIMEOUT_S = 150.0
 
     def _watch_blockage(self, t: float, v_cmd: float, next_node: str) -> None:
         """Report `pathBlocked` (VDA 5050 error) when an obstacle has stopped us for too long."""
@@ -542,21 +568,29 @@ class RobotAgent:
         st = self.docking_action
         # obstruction watchdog (fork tip / bumper contact): commanded motion but no progress
         v_now, _ = self.hw.velocity()
-        # (a protective stop for a person crossing is not a contact: wait for the field to clear)
-        if (
-            task.phase in ("TO_PRE", "INSERT")
-            and v > 0.02
-            and abs(v_now) < 0.01
-            and self.safety.state == "clear"
-        ):
+        # (a protective stop for a person crossing is not a contact: wait for the field to clear; the
+        # warning field only limits the speed, so a robot that does not move in it is obstructed)
+        moving_phase = task.phase in ("TO_PRE", "INSERT")
+        if moving_phase and v > 0.02 and abs(v_now) < 0.01 and self.safety.state != "protective":
             self._dock_stall = getattr(self, "_dock_stall", 0.0) + 0.05
         else:
             self._dock_stall = 0.0
-        if t - task.t_start > 150.0 and task.phase not in ("ACT", "RETREAT", "DONE"):
-            self._dock_stall = 99.0  # overall timeout (e.g. people standing in the way for minutes)
+        if moving_phase and self.safety.state == "protective":
+            self._dock_protective = getattr(self, "_dock_protective", 0.0) + 0.05
+        else:
+            self._dock_protective = 0.0
+        msg = "docking obstructed (fork contact)"
+        if self._dock_protective > self.DOCK_PROTECTIVE_ABORT_S:
+            # something stays inside the protective field (a person, or a load that is not where the
+            # muting expects it): give up, back out and let the fleet manager retry
+            self._dock_stall, msg = (
+                99.0,
+                f"docking aborted: protective field occupied for {self.DOCK_PROTECTIVE_ABORT_S:.0f} s",
+            )
+        if t - task.t_start > self.DOCK_TIMEOUT_S and task.phase not in ("ACT", "RETREAT", "DONE"):
+            self._dock_stall, msg = 99.0, "docking timed out"
         if self._dock_stall > 4.0:
-            self._dock_stall = 0.0
-            msg = "docking obstructed (fork contact)"
+            self._dock_stall = self._dock_protective = 0.0
             self.dock_log.append(
                 {
                     "t": t,

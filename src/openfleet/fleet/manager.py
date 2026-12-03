@@ -1,6 +1,19 @@
 """Fleet manager ("master control"): transport orders, dispatching, traffic control,
-charging/parking, predictive maintenance and KPIs. Talks to robots exclusively
-through VDA 5050 v3 over the bus.
+charging/parking and KPIs. Talks to robots exclusively through VDA 5050 v3 over the bus.
+
+The pieces it coordinates live in their own modules:
+
+* `model`       — TransportOrder, Job, RobotRecord
+* `traffic`     — node reservation (base/horizon), atomic critical sections, deadlock
+                  detection, time-aware route choice (`TimedPlanner`)
+* `vda_orders`  — VDA 5050 order messages for a job
+* `maintenance` — predictive-maintenance policy
+* `kpi`         — lead times including open orders, stall monitor
+* `views`       — dashboard / API views
+
+Messages can be lost or late (QoS 0 over a real network): an order or order update the
+robot's `state` does not acknowledge within `RESEND_AFTER` seconds is sent again, and a
+stale order the robot still runs is cancelled first.
 """
 
 from __future__ import annotations
@@ -8,122 +21,52 @@ from __future__ import annotations
 import itertools
 import logging
 import math
-import time
 from collections import deque
-from dataclasses import dataclass, field
 from typing import Any
 
-import numpy as np
-
 from openfleet.dispatch.interface import Decision, DispatchState, RobotInfo, TaskInfo
-from openfleet.fleet.traffic import TrafficManager
+from openfleet.fleet import views
+from openfleet.fleet.kpi import StallMonitor, order_kpis
+from openfleet.fleet.maintenance import MaintenancePlanner
+from openfleet.fleet.model import OPEN, PRIORITY, Job, RobotRecord, TransportOrder
+from openfleet.fleet.traffic import TimedPlanner, TrafficManager
+from openfleet.fleet.vda_orders import OrderBuilder
 from openfleet.vda5050 import messages as vda
 from openfleet.world.layout import Layout
 
 log = logging.getLogger(__name__)
 
-PRIORITY = {"normal": 1, "high": 2, "urgent": 3}
 EXT = "openfleet/v1"
 
-
-@dataclass
-class TransportOrder:
-    id: str
-    source: str
-    destination: str
-    kind: str
-    priority: str = "normal"
-    status: str = "pending"  # pending | assigned | active | done | failed | cancelled
-    robot: str | None = None
-    created_at: float = 0.0
-    assigned_at: float | None = None
-    started_at: float | None = None
-    finished_at: float | None = None
-    origin: str = "api"
-    vda_order_id: str | None = None
-    load_id: str | None = None
-    attempts: int = 0
-    note: str = ""
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "id": self.id,
-            "source": self.source,
-            "destination": self.destination,
-            "kind": self.kind,
-            "priority": self.priority,
-            "status": self.status,
-            "robot": self.robot,
-            "createdAt": round(self.created_at, 1),
-            "assignedAt": self.assigned_at,
-            "startedAt": self.started_at,
-            "finishedAt": self.finished_at,
-            "origin": self.origin,
-            "vdaOrderId": self.vda_order_id,
-            "loadId": self.load_id,
-            "note": self.note,
-        }
-
-
-@dataclass
-class Job:
-    kind: str  # task | charge | park | goto
-    order_id: str  # VDA order id
-    route: list[str]
-    actions: dict[int, list[dict]]
-    task_id: str | None = None
-    station: str | None = None
-    update_id: int = 0
-    sent_released: int = -1
-    started: float = 0.0
-
-
-@dataclass
-class RobotRecord:
-    serial: str
-    kind: str = "pallet"
-    connection: str = "ONLINE"
-    state: dict = field(default_factory=dict)
-    factsheet: dict = field(default_factory=dict)
-    pose: tuple[float, float, float] = (0.0, 0.0, 0.0)
-    velocity: tuple[float, float] = (0.0, 0.0)
-    mode: str = "IDLE"
-    soc: float = 1.0
-    charging: bool = False
-    last_node: str | None = None
-    job: Job | None = None
-    telemetry: dict = field(default_factory=dict)
-    perception: dict = field(default_factory=dict)
-    camera: bytes | None = None
-    health: Any = None
-    health_snapshot: dict = field(default_factory=dict)
-    maintenance: str | None = None  # None | "pending" | "in_service"
-    maintenance_since: float = 0.0
-    idle_since: float = 0.0
-    dist_loaded: float = 0.0
-    dist_empty: float = 0.0
-    dist_task: float = 0.0
-    busy_time: float = 0.0
-    last_xy: tuple[float, float] | None = None
-    last_update: float = 0.0
-    failed: bool = False
-
-    @property
-    def loaded(self) -> bool:
-        return bool(self.state.get("loads"))
+__all__ = ["FleetManager", "Job", "RobotRecord", "TransportOrder", "PRIORITY"]
 
 
 class FleetManager:
-    MAINTENANCE_RISK = 0.6
-    REPAIR_TIME = 45.0
-    CRITICAL_RISK = 0.85
+    RESEND_AFTER = 3.0  # s without the robot acknowledging an order (update) before resending it
+    MAX_RESENDS = 6
+    REROUTE_AFTER = 20.0  # s waiting behind a robot that does not move before re-routing
 
-    def __init__(self, bus, layout: Layout, dispatcher: str = "ai", maintenance: bool = True) -> None:
+    def __init__(
+        self,
+        bus,
+        layout: Layout,
+        dispatcher: str = "ai",
+        maintenance: bool = True,
+        routing: str = "timed",
+        atomic_sections: bool = True,
+    ) -> None:
+        if routing not in ("timed", "shortest"):
+            raise ValueError(f"routing must be 'timed' or 'shortest', not {routing!r}")
         self.bus, self.layout = bus, layout
         self.graph = layout.graph
         self.traffic = TrafficManager(
-            layout.graph, conflict_radius=float(layout.operations.get("conflictRadius", 2.6))
+            layout.graph,
+            conflict_radius=float(layout.operations.get("conflictRadius", 2.6)),
+            atomic=atomic_sections,
         )
+        self.routing = routing
+        self.planner = TimedPlanner(layout.graph, self.traffic.conflicts)
+        self.builder = OrderBuilder(layout)
         self.robots: dict[str, RobotRecord] = {}
         self.orders: dict[str, TransportOrder] = {}
         self._order_seq = itertools.count(1)
@@ -137,11 +80,13 @@ class FleetManager:
         self.stations_state: dict[str, str | None] = {}
         self.twin: dict = {}
         self.maintenance_enabled = maintenance
+        self.maintenance = MaintenancePlanner(self)
+        self.stalls = StallMonitor()
         self._t_dispatch = -1e9
-        self._last_tick = None
         self.loc_errors: deque[float] = deque(maxlen=2000)
         self.failures = 0
-        self.prevented = 0
+        self.resends = 0
+        self._seen_world_events: set = set()
         self._dist = self._all_pairs()
         self.dispatcher_mode = dispatcher
         self.dispatcher = self._make_dispatcher(dispatcher)
@@ -156,6 +101,10 @@ class FleetManager:
         bus.subscribe("openfleet/wms/requests", self._on_wms_request)
         bus.subscribe("openfleet/wms/stations", self._on_stations)
         bus.subscribe("openfleet/twin/snapshot", self._on_twin)
+
+    @property
+    def prevented(self) -> int:
+        return self.maintenance.prevented
 
     # ================================================================ setup
     def _make_dispatcher(self, mode: str):
@@ -210,7 +159,14 @@ class FleetManager:
     def _on_connection(self, topic: str, msg: dict) -> None:
         _, serial, _ = vda.parse_topic(topic)
         r = self._robot(serial)
-        r.connection = msg.get("connectionState", "ONLINE")
+        state = msg.get("connectionState", "ONLINE")
+        if state != r.connection:
+            if state == "ONLINE" and r.connection != "ONLINE":
+                self._event("info", serial, "connection restored")
+            elif state != "ONLINE":
+                # the robot keeps driving its released base on its own; nothing new is released
+                self._event("warn", serial, f"connection {state.lower().replace('_', ' ')}")
+        r.connection = state
         self._log_vda(topic, "robot->fleet", msg)
 
     def _on_factsheet(self, topic: str, msg: dict) -> None:
@@ -265,6 +221,7 @@ class FleetManager:
             self._event("error", serial, f"robot failure: {msg['errors'][-1].get('errorDescription')}")
             self._abort_job(r, "robot failure")
         self._log_vda(topic, "robot->fleet", msg)
+        self._resync(r, msg)
         self._progress_job(r, msg)
         blocked = [e for e in msg.get("errors", []) if e.get("errorType") == "pathBlocked"]
         if blocked and r.job is not None and self.t - r.job.started > 5.0:
@@ -291,19 +248,17 @@ class FleetManager:
 
     def _on_twin(self, topic: str, msg: dict) -> None:
         # surface physical contacts reported by the simulator (ground truth) in the event log
-        seen = getattr(self, "_seen_world_events", set())
         for ev in msg.get("worldEvents", []):
             if ev["kind"] in ("collision", "human_contact", "fork_impact"):
                 key = (ev["t"], ev["robot"], ev["detail"])
-                if key not in seen:
-                    seen.add(key)
+                if key not in self._seen_world_events:
+                    self._seen_world_events.add(key)
                     level = "warn" if ev["kind"] == "fork_impact" else "error"
                     self._event(
                         level,
                         ev["robot"],
                         f"{ev['kind'].replace('_', ' ')}: {ev['detail']} (sim t={ev['t']})",
                     )
-        self._seen_world_events = seen
         self.twin = msg
         self.sim_speed = msg.get("simSpeed", self.sim_speed)
         for rid, tp in msg.get("truePoses", {}).items():
@@ -351,9 +306,7 @@ class FleetManager:
             if self.stations_state.get(destination):
                 return None, f"{destination} is occupied"
             for o in self.orders.values():
-                if o.status in ("pending", "assigned", "active") and (
-                    o.source == source or o.destination == destination
-                ):
+                if o.status in OPEN and (o.source == source or o.destination == destination):
                     return None, f"station already used by {o.id}"
         oid = f"ORD-{next(self._order_seq):04d}"
         o = TransportOrder(
@@ -389,7 +342,7 @@ class FleetManager:
         return True, "ok"
 
     def _publish_wms_orders(self) -> None:
-        active = [o.to_dict() for o in self.orders.values() if o.status in ("pending", "assigned", "active")]
+        active = [o.to_dict() for o in self.orders.values() if o.status in OPEN]
         self.bus.publish("openfleet/wms/orders", {"orders": active}, retain=True)
 
     # ================================================================ robot commands
@@ -449,6 +402,15 @@ class FleetManager:
             and not r.loaded  # a robot still holding a load first puts it down (see _rescue_loaded)
         )
 
+    def _path(self, serial: str, start: str, goal: str, depart: float | None = None) -> list[str] | None:
+        """Route for a robot: earliest arrival given the other robots' routes (or plain shortest path)."""
+        if self.routing == "timed" and start != goal:
+            busy = self.planner.occupancy(self.traffic.routes, self.t, skip=serial)
+            route = self.planner.plan(start, goal, busy, self.t if depart is None else depart)
+            if route is not None:
+                return route
+        return self.graph.shortest_path(start, goal)
+
     def _rescue_loaded(self, t: float) -> None:
         """A robot left with a load (e.g. after a failed drop) puts it down at the nearest free station."""
         for r in self.robots.values():
@@ -460,12 +422,8 @@ class FleetManager:
                 or r.mode in ("PAUSED", "ERROR")
             ):
                 continue
-            booked = {
-                o.destination for o in self.orders.values() if o.status in ("pending", "assigned", "active")
-            }
-            booked |= {
-                o.source for o in self.orders.values() if o.status in ("pending", "assigned", "active")
-            }
+            booked = {o.destination for o in self.orders.values() if o.status in OPEN}
+            booked |= {o.source for o in self.orders.values() if o.status in OPEN}
             kinds = ("store", "dock") if r.kind == "pallet" else ("kit", "lineside")
             free = [
                 sid
@@ -481,11 +439,7 @@ class FleetManager:
                 "drop",
                 f"a-{next(self._action_seq)}",
                 "HARD",
-                {
-                    "loadType": r.kind,
-                    "stationId": sid,
-                    "loadPose": {"x": x, "y": y, "theta": th},
-                },
+                {"loadType": r.kind, "stationId": sid, "loadPose": {"x": x, "y": y, "theta": th}},
             )
             ok, _ = self._start_job(r, "putdown", st.node, {"__end__": [drop]}, station=sid)
             if ok:
@@ -520,9 +474,13 @@ class FleetManager:
     def _assign_task(self, r: RobotRecord, o: TransportOrder) -> bool:
         src, dst = self.layout.stations[o.source], self.layout.stations[o.destination]
         start = self._robot_node(r)
-        p1 = self.graph.shortest_path(start, src.node)
-        p2 = self.graph.shortest_path(src.node, dst.node)
-        if p1 is None or p2 is None:
+        p1 = self._path(r.serial, start, src.node) if start != src.node else [start]
+        if p1 is None:
+            return False
+        # the second leg starts once the pick-up is done
+        depart = self.t + self.graph.path_length(p1) / self.planner.speed + self.planner.dwell
+        p2 = self._path(r.serial, src.node, dst.node, depart=depart)
+        if p2 is None:
             return False
         route = p1 + p2[1:]
         sx, sy, sth = src.load_pose
@@ -542,11 +500,7 @@ class FleetManager:
             "drop",
             f"a-{next(self._action_seq)}",
             "HARD",
-            {
-                "loadType": o.kind,
-                "stationId": o.destination,
-                "loadPose": {"x": dx, "y": dy, "theta": dth},
-            },
+            {"loadType": o.kind, "stationId": o.destination, "loadPose": {"x": dx, "y": dy, "theta": dth}},
         )
         actions = {len(p1) - 1: [pick], len(route) - 1: [drop]}
         ok, _ = self._start_job(r, "task", None, actions, route=route, task_id=o.id)
@@ -569,7 +523,7 @@ class FleetManager:
     ) -> tuple[bool, str]:
         start = self._robot_node(r)
         if route is None:
-            route = self.graph.shortest_path(start, goal_node) if goal_node else None
+            route = self._path(r.serial, start, goal_node) if goal_node else None
             if route is None:
                 return False, "no route"
         if "__end__" in actions:
@@ -580,63 +534,70 @@ class FleetManager:
         tr.station_nodes = {i for i in actions}
         self.traffic.recompute(self._radii())
         self._send_order(r)
+        self._push_releases()  # the recompute may also have extended other robots' bases
         return True, oid
+
+    def _push_releases(self) -> None:
+        """Send an order update to every robot whose released base is ahead of what it was sent.
+
+        Compared with the job's last sent base rather than with what one `recompute` call reports
+        as grown: any recompute (a new job, a tick) can extend any robot's base, and a release
+        that is granted but never sent leaves that robot waiting for nothing."""
+        for serial, r in self.robots.items():
+            tr = self.traffic.routes.get(serial)
+            if (
+                r.job is not None
+                and tr is not None
+                and r.job.sent_released >= 0
+                and tr.released > r.job.sent_released
+            ):
+                self._send_order(r)
 
     def _radii(self) -> dict[str, float]:
         return {s: (1.0 if r.kind == "pallet" else 0.6) for s, r in self.robots.items()}
 
-    def _node_msg(self, r: RobotRecord, i: int, released: bool) -> dict:
-        job = r.job
-        nid = job.route[i]
-        x, y = self.graph.nodes[nid]
-        theta = None
-        for sid, st in self.layout.stations.items():
-            if st.node == nid and st.load_pose and i in job.actions:
-                theta = self.layout.station_node_pose(sid).theta
-        return vda.node(nid, 2 * i, released, x, y, self.layout.map_id, theta, job.actions.get(i, []))
-
-    def _edge_speed(self, a: str, b: str) -> float | None:
-        (xa, ya), (xb, yb) = self.graph.nodes[a], self.graph.nodes[b]
-        mx, my = (xa + xb) / 2, (ya + yb) / 2
-        lim = None
-        for z in self.layout.zones:
-            if z.max_speed is not None and _in_poly(mx, my, z.polygon):
-                lim = z.max_speed if lim is None else min(lim, z.max_speed)
-        return lim
-
-    def _send_order(self, r: RobotRecord) -> None:
+    def _send_order(self, r: RobotRecord, resend_from: int | None = None) -> None:
+        """Send the job's order (first time), an update stitched at the previous base end, or —
+        with `resend_from` — the current version again from that node index (lost message)."""
         job = r.job
         tr = self.traffic.routes.get(r.serial)
         released = tr.released if tr else 0
-        first = 0 if job.sent_released < 0 else job.sent_released
-        nodes = [self._node_msg(r, i, i <= released) for i in range(first, len(job.route))]
-        edges = []
-        for i in range(first, len(job.route) - 1):
-            a, b = job.route[i], job.route[i + 1]
-            edges.append(
-                vda.edge(
-                    self.graph.edge_id(a, b),
-                    2 * i + 1,
-                    i + 1 <= released,
-                    self._edge_speed(a, b),
-                    0.5,
-                    self.graph.dist(a, b),
-                )
-            )
-        if job.sent_released >= 0:
-            job.update_id += 1
-        msg = vda.order(
-            self.headers[r.serial]("order", self.t),
-            job.order_id,
-            job.update_id,
-            nodes,
-            edges,
-            f"{job.kind} {job.task_id or job.station or ''}".strip(),
-        )
+        if resend_from is not None:
+            first = max(0, min(resend_from, len(job.route) - 1))
+        else:
+            first = 0 if job.sent_released < 0 else job.sent_released
+            if job.sent_released >= 0:
+                job.update_id += 1
+        msg = self.builder.build(self.headers[r.serial]("order", self.t), job, released, first)
         t = vda.topic(r.serial, "order")
         self.bus.publish(t, msg)
         self._log_vda(t, "fleet->robot", msg)
         job.sent_released = released
+        job.last_sent = self.t
+
+    def _resync(self, r: RobotRecord, st: dict) -> None:
+        """Resend what the robot's state shows it has not received (VDA 5050 over QoS 0 loses messages)."""
+        job = r.job
+        if job is None or r.connection != "ONLINE" or self.t - job.last_sent < self.RESEND_AFTER:
+            return
+        if st.get("orderId") != job.order_id:
+            running = st.get("nodeStates") or any(
+                a.get("actionStatus") in ("WAITING", "INITIALIZING", "RUNNING", "PAUSED")
+                for a in st.get("actionStates", [])
+            )
+            if running:
+                self._send_instant(r, "cancelOrder")  # the cancellation of its previous order was lost
+            self._send_order(r, resend_from=0)
+        elif st.get("orderUpdateId", 0) < job.update_id:
+            self._send_order(r, resend_from=st.get("lastNodeSequenceId", 0) // 2)
+        else:
+            return
+        job.resends += 1
+        self.resends += 1
+        if job.resends > self.MAX_RESENDS:
+            self._event("error", r.serial, f"order {job.order_id} not accepted after {job.resends} attempts")
+            self._send_instant(r, "cancelOrder")
+            self._abort_job(r, "robot did not accept the order")
 
     def _progress_job(self, r: RobotRecord, st: dict) -> None:
         job = r.job
@@ -663,7 +624,7 @@ class FleetManager:
             return
         if o is not None:
             pick_ids = [
-                a["actionId"] for i, acts in job.actions.items() for a in acts if a["actionType"] == "pick"
+                a["actionId"] for acts in job.actions.values() for a in acts if a["actionType"] == "pick"
             ]
             if o.status == "assigned" and any(
                 actions.get(p, {}).get("actionStatus") == "FINISHED" for p in pick_ids
@@ -680,6 +641,7 @@ class FleetManager:
         if done:
             if o is not None:
                 o.status, o.finished_at = "done", self.t
+                self.stalls.delivered(self.t)
                 self._event(
                     "info", r.serial, f"{o.id} delivered to {o.destination} in {self.t - o.created_at:.0f} s"
                 )
@@ -748,14 +710,21 @@ class FleetManager:
         # traffic releases
         for serial, r in self.robots.items():
             self.traffic.update_position(serial, r.pose[0], r.pose[1])
-        grown = self.traffic.recompute(self._radii())
-        for serial in grown:
-            r = self.robots[serial]
-            if r.job is not None:
-                self._send_order(r)
+        self.traffic.recompute(self._radii())
+        self._push_releases()
         self.traffic.mark_waiting(t)
         self._resolve_deadlocks(t)
-        self._maintenance(t)
+        if self.maintenance_enabled:
+            self.maintenance.step(t)
+        open_orders = sum(o.status in OPEN for o in self.orders.values())
+        for serial in self.stalls.update(
+            t,
+            {s: (r.pose[0], r.pose[1], r.job is not None, r.mode) for s, r in self.robots.items()},
+            open_orders,
+        ):
+            self._event(
+                "warn", serial, f"has not moved for {self.stalls.threshold:.0f} s although it has a job"
+            )
         if t - self._t_dispatch >= 1.0:
             self._t_dispatch = t
             self._dispatch(t)
@@ -766,10 +735,11 @@ class FleetManager:
         if not cycle:
             # also handle robots blocked for too long by a robot that is not moving
             for serial, tr in self.traffic.routes.items():
-                if tr.waiting_since and t - tr.waiting_since > 20.0:
+                if tr.waiting_since and t - tr.waiting_since > self.REROUTE_AFTER:
                     self._reroute(serial, t)
             return
         victim = min(cycle, key=lambda s: (self.traffic.routes[s].waiting_since or t, s))
+        self._event("warn", victim, f"circular wait {' → '.join(cycle)}: re-routing")
         self._reroute(victim, t)
 
     def _reroute(self, serial: str, t: float) -> None:
@@ -807,75 +777,6 @@ class FleetManager:
         r.job.sent_released = here
         self._send_order(r)
         self._event("warn", serial, "re-routed to resolve a traffic conflict")
-
-    def _maintenance(self, t: float) -> None:
-        if not self.maintenance_enabled:
-            return
-        for r in self.robots.values():
-            risk = float(r.health_snapshot.get("failureRisk", 0.0) or 0.0)
-            if r.maintenance is None and not r.failed and risk >= self.MAINTENANCE_RISK:
-                r.maintenance = "pending"
-                r.maintenance_since = t
-                comp = r.health_snapshot.get("component") or "unknown"
-                self._event(
-                    "warn", r.serial, f"predicted failure risk {risk:.0%} ({comp}): pulled from service"
-                )
-            if r.maintenance in ("pending", "in_service") and risk >= self.CRITICAL_RISK and not r.failed:
-                # failure imminent and the robot is not at the workshop yet: controlled stop where it
-                # is (a breakdown in the middle of an aisle or with a load is what we want to avoid)
-                self._send_instant(r, "startPause")
-                self.bus.publish("openfleet/sim/control", {"repair": r.serial})
-                r.maintenance, r.maintenance_since = "on_site", t
-                self.prevented += 1
-                self._event(
-                    "warn", r.serial, f"failure imminent ({risk:.0%}): controlled stop, technician on site"
-                )
-            if r.maintenance == "on_site" and t - r.maintenance_since > self.REPAIR_TIME:
-                self._send_instant(r, "stopPause")
-                r.maintenance = None
-                if r.health is not None and hasattr(r.health, "reset"):
-                    r.health.reset()
-                r.health_snapshot = {}
-                self._event("info", r.serial, "serviced on site, back in operation")
-                continue
-            if r.maintenance == "pending" and r.job is not None and not r.failed:
-                self._interrupt_for_maintenance(r)
-            if r.maintenance == "pending" and r.job is None and not r.failed:
-                free = self._free_stations("park")
-                if free:
-                    st = min(free, key=lambda s: self.dist(self._robot_node(r), s))
-                    ok, _ = self._start_job(r, "park", self.layout.stations[st].node, {}, station=st)
-                    if ok:
-                        r.maintenance = "in_service"
-                        r.maintenance_since = t
-            if r.maintenance == "in_service" and r.job is None:
-                # robot powered down at the maintenance spot: the worn part is replaced
-                r.maintenance, r.maintenance_since = "repairing", t
-                self.bus.publish("openfleet/sim/control", {"repair": r.serial})
-                if not r.failed:
-                    self.prevented += 1
-                self._event("info", r.serial, "at the maintenance spot: part replaced before it broke down")
-            if r.maintenance == "repairing" and t - r.maintenance_since > self.REPAIR_TIME:
-                r.maintenance = None
-                r.failed = False
-                if r.health is not None and hasattr(r.health, "reset"):
-                    r.health.reset()
-                r.health_snapshot = {}
-                self._event("info", r.serial, "preventive maintenance done, back in service")
-
-    def _interrupt_for_maintenance(self, r: RobotRecord) -> None:
-        """Stop what the robot is doing unless it carries a load or is in the middle of a docking."""
-        job = r.job
-        if r.loaded or r.mode == "DOCKING":
-            return  # deliver / finish the manoeuvre first
-        o = self.orders.get(job.task_id) if job.task_id else None
-        if o is not None and o.status != "assigned":
-            return
-        self._send_instant(r, "cancelOrder")
-        if o is not None:
-            o.status, o.robot, o.note = "pending", None, f"re-queued: {r.serial} pulled for maintenance"
-            self._publish_wms_orders()
-        self._finish_job(r)
 
     def _dispatch(self, t: float) -> None:
         idle = [r for r in self.robots.values() if self._is_idle(r)]
@@ -940,15 +841,8 @@ class FleetManager:
                     if d.station in free
                     else (min(free, key=lambda s: self.dist(self._robot_node(r), s)) if free else None)
                 )
-                if st:
-                    kind = "charge" if self.layout.stations[st].kind == "charger" else "park"
-                    ok = (
-                        self._start_charge(r, st)[0]
-                        if kind == "charge"
-                        else self._start_job(r, "park", self.layout.stations[st].node, {}, station=st)[0]
-                    )
-                    if ok:
-                        taken.add(d.robot_id)
+                if st and self._park_or_charge(r, st):
+                    taken.add(d.robot_id)
         # hygiene: robots idling on a lane block traffic -> park them
         for r in idle:
             if r.serial in taken or r.job is not None:
@@ -960,18 +854,21 @@ class FleetManager:
             ):
                 free = self._free_stations("park") + self._free_stations("charger")
                 if free:
-                    st = min(free, key=lambda s: self.dist(self._robot_node(r), s))
-                    if self.layout.stations[st].kind == "charger":
-                        self._start_charge(r, st)
-                    else:
-                        self._start_job(r, "park", self.layout.stations[st].node, {}, station=st)
+                    self._park_or_charge(r, min(free, key=lambda s: self.dist(self._robot_node(r), s)))
+
+    def _park_or_charge(self, r: RobotRecord, station: str) -> bool:
+        if self.layout.stations[station].kind == "charger":
+            return self._start_charge(r, station)[0]
+        return self._start_job(r, "park", self.layout.stations[station].node, {}, station=station)[0]
 
     # ================================================================ views
     def kpis(self) -> dict[str, Any]:
-        done = [o for o in self.orders.values() if o.status == "done"]
-        lead = [o.finished_at - o.created_at for o in done if o.finished_at is not None]
+        orders = list(self.orders.values())
+        k = order_kpis(orders, self.t)
         window = min(max(self.t, 1.0), 3600.0)
-        recent = [o for o in done if o.finished_at and o.finished_at >= self.t - 3600.0]
+        recent = [
+            o for o in orders if o.status == "done" and o.finished_at and o.finished_at >= self.t - 3600.0
+        ]
         dist_task = sum(r.dist_task for r in self.robots.values())
         dist_empty = sum(r.dist_empty for r in self.robots.values())
         busy = sum(
@@ -983,104 +880,26 @@ class FleetManager:
         )
         return {
             "throughputPerHour": round(len(recent) * 3600.0 / window, 1),
-            "completed": len(done),
-            "failed": sum(o.status == "failed" for o in self.orders.values()),
-            "pending": sum(o.status == "pending" for o in self.orders.values()),
-            "meanLeadTime": round(float(np.mean(lead)), 1) if lead else 0.0,
-            "p95LeadTime": round(float(np.percentile(lead, 95)), 1) if lead else 0.0,
+            **k,
             "utilization": round(busy / max(self.t * max(len(self.robots), 1), 1e-6), 3),
             "emptyTravelRatio": round(dist_empty / dist_task, 3) if dist_task > 0 else 0.0,
             "protectiveStops": stops,
             "collisions": int(self.twin.get("collisions", 0)),
-            "meanLocalizationError": round(float(np.mean(self.loc_errors)), 3) if self.loc_errors else 0.0,
+            "meanLocalizationError": round(sum(self.loc_errors) / len(self.loc_errors), 3)
+            if self.loc_errors
+            else 0.0,
             "failures": self.failures,
             "maintenancePrevented": self.prevented,
+            "orderResends": self.resends,
+            **self.stalls.summary(self.t),
             "dispatcher": self.dispatcher_mode,
         }
 
     def robot_view(self, r: RobotRecord) -> dict[str, Any]:
-        st = r.state
-        hs = r.health_snapshot
-        tel = r.telemetry
-        true_pose = self.twin.get("truePoses", {}).get(r.serial)
-        err = math.hypot(true_pose[0] - r.pose[0], true_pose[1] - r.pose[1]) if true_pose else None
-        mode = r.mode
-        if r.maintenance == "in_service" and r.job is None:
-            mode = "MAINTENANCE"
-        spec_len, spec_w = (1.8, 0.8) if r.kind == "pallet" else (1.1, 0.5)
-        return {
-            "id": r.serial,
-            "kind": r.kind,
-            "manufacturer": vda.MANUFACTURER,
-            "serialNumber": r.serial,
-            "pose": {"x": r.pose[0], "y": r.pose[1], "theta": r.pose[2]},
-            "truePose": {"x": true_pose[0], "y": true_pose[1], "theta": true_pose[2]} if true_pose else None,
-            "velocity": {"v": r.velocity[0], "w": r.velocity[1]},
-            "footprint": {"length": spec_len, "width": spec_w},
-            "state": mode,
-            "orderId": r.job.task_id if r.job else None,
-            "job": r.job.kind if r.job else None,
-            "path": r.perception.get("path", []),
-            "battery": {
-                "soc": round(r.soc, 3),
-                "charging": r.charging,
-                "voltage": st.get("powerSupply", {}).get("batteryVoltage"),
-                "minutesToEmpty": hs.get("minutesToEmpty"),
-                "chargeRecommended": bool(hs.get("chargeRecommended", False)),
-            },
-            "health": {
-                "failureRisk": hs.get("failureRisk", 0.0),
-                "component": hs.get("component"),
-                "anomaly": hs.get("anomaly", 0.0),
-                "maintenance": r.maintenance,
-            },
-            "safety": {
-                "field": tel.get("safety", {}).get("field", "clear"),
-                "protectiveLength": tel.get("safety", {}).get("protectiveLength"),
-                "warningLength": tel.get("safety", {}).get("warningLength"),
-                "protectiveStops": tel.get("safety", {}).get("protectiveStops", 0),
-            },
-            "localization": {
-                "error": round(err, 3) if err is not None else None,
-                "confidence": tel.get("localization", {}).get("confidence"),
-                "method": tel.get("localization", {}).get("method"),
-            },
-            "load": (st.get("loads") or [{}])[0].get("loadId") if st.get("loads") else None,
-            "detections": r.perception.get("detections", []),
-            "scan": r.perception.get("scan", []),
-            "errors": st.get("errors", []),
-            "lastNode": r.last_node,
-            "docking": tel.get("docking", []),
-        }
+        return views.robot_view(self, r)
 
     def snapshot(self) -> dict[str, Any]:
-        orders = sorted(self.orders.values(), key=lambda o: o.created_at, reverse=True)
-        active = [o for o in orders if o.status in ("pending", "assigned", "active")]
-        finished = [o for o in orders if o.status not in ("pending", "assigned", "active")][:30]
-        return {
-            "type": "snapshot",
-            "t": round(self.t, 2),
-            "simSpeed": self.sim_speed,
-            "robots": [self.robot_view(r) for r in sorted(self.robots.values(), key=lambda r: r.serial)],
-            "humans": self.twin.get("humans", []),
-            "forklifts": self.twin.get("forklifts", []),
-            "loads": self.twin.get("loads", []),
-            "orders": [o.to_dict() for o in active + finished],
-            "kpis": self.kpis(),
-            "events": list(self.events)[-40:],
-            "wallTime": time.time(),
-        }
-
-
-def _in_poly(x: float, y: float, poly: list[tuple[float, float]]) -> bool:
-    inside = False
-    n = len(poly)
-    for i in range(n):
-        x1, y1 = poly[i]
-        x2, y2 = poly[(i + 1) % n]
-        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1 + 1e-12) + x1:
-            inside = not inside
-    return inside
+        return views.snapshot(self)
 
 
 class _FallbackFifo:

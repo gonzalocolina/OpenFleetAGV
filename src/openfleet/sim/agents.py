@@ -57,6 +57,8 @@ class Human:
         self.yield_to: str | None = None
         self.arrived_aside = False
         self.yield_wait = 0.0
+        self.pinned_for = 0.0  # standing still right next to a machine
+        self.escaping_from: str | None = None  # walking out of a stopped robot's turning circle
 
     def _new_goal(self) -> None:
         names = list(self.layout.ped_nodes)
@@ -81,7 +83,27 @@ class Human:
                 return r
         return None
 
+    def _pinned_by(self, world: World):
+        """A robot this person is standing right next to (inside its turning circle + 0.3 m)."""
+        for r in world.robots.values():
+            if math.hypot(r.pose.x - self.x, r.pose.y - self.y) < r.radius + 0.3:
+                return r
+        return None
+
     def step(self, dt: float, world: World) -> None:
+        # Nobody stands for long pressed against a machine that is not moving: whether they were
+        # stepping aside (and found no room) or waiting, after a few seconds people walk away from
+        # it. Without this a person can end up between a robot and a load, inside the robot's
+        # turning circle, waiting for the robot while the robot waits for them.
+        if self.v < 0.05:
+            r = self._pinned_by(world)
+            self.pinned_for = self.pinned_for + dt if r is not None and abs(r.v) < 0.05 else 0.0
+            if self.pinned_for > 6.0:
+                self.pinned_for = 0.0
+                if self._escape(world, r):
+                    return
+        else:
+            self.pinned_for = 0.0
         if self.yield_to is None and (self.wait > 0 or self.v < 0.2):
             # standing in front of a robot that wants to pass: make room (people do)
             self._t_check = getattr(self, "_t_check", 0.0) + dt
@@ -122,6 +144,7 @@ class Human:
             self.path.pop(0)
             if self.yield_to is not None:
                 self.arrived_aside = True
+            self.escaping_from = None
             return
         self.theta = math.atan2(dy, dx)
         # people stop right before walking into a machine (but not earlier)
@@ -146,10 +169,15 @@ class Human:
 
                 fp = r.footprint()
                 d_next = _point_in_poly_dist(fp, nx, ny)
-                if d_next < 0.45 and d_next < _point_in_poly_dist(fp, self.x, self.y):
+                # sliding along a stopped robot to get out of its way is fine; touching it is not
+                keep = 0.1 if self.escaping_from == r.id else 0.45
+                if d_next < keep and d_next < _point_in_poly_dist(fp, self.x, self.y):
                     self.v = 0.0
                     self.blocked_for += dt
-                    if self.blocked_for > 1.0:
+                    # a machine that is standing still is walked around, not waited for: it may
+                    # well be standing still *because* this person is in its protective field
+                    stopped = abs(r.v) < 0.05 and abs(r.w) < 0.05
+                    if self.blocked_for > 1.0 and not (stopped and self._go_around(world, r, tx, ty)):
                         self._step_aside(world, r)
                     return
         for f in world.forklifts:
@@ -191,6 +219,50 @@ class Human:
             ):
                 return False
         return all(math.hypot(f.pose.x - px, f.pose.y - py) > 2.0 for f in world.forklifts)
+
+    def _escape(self, world: World, robot) -> bool:
+        """Walk to the nearest free spot outside the robot's turning circle, moving away from it."""
+        cx, cy = robot.pose.x, robot.pose.y
+        d = math.hypot(self.x - cx, self.y - cy)
+        base = math.atan2(self.y - cy, self.x - cx) if d > 1e-6 else robot.pose.theta + math.pi / 2
+        reach = robot.radius + 0.7
+        for k in (0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6):
+            a = base + k * math.radians(30)
+            px, py = cx + reach * math.cos(a), cy + reach * math.sin(a)
+            if self._spot_free(world, px, py):
+                self.path = [(px, py)] + self.path
+                self.wait = 0.0
+                self.yield_to, self.arrived_aside, self.yield_wait = robot.id, False, 0.0
+                self.escaping_from = robot.id
+                return True
+        return False
+
+    def _go_around(self, world: World, robot, tx: float, ty: float) -> bool:
+        """Detour round a stopped robot towards the next waypoint, on the side where there is room."""
+        dx, dy = tx - self.x, ty - self.y
+        d = math.hypot(dx, dy) or 1.0
+        ux, uy = dx / d, dy / d
+        nx, ny = -uy, ux
+        cx, cy = robot.pose.x, robot.pose.y
+        side_now = (cx - self.x) * nx + (cy - self.y) * ny  # > 0: the robot is on the person's left
+        reach = robot.radius + 0.8
+        for side in (-1.0, 1.0) if side_now > 0 else (1.0, -1.0):
+            pts = [
+                (cx + side * nx * reach + k * ux * reach * 0.8, cy + side * ny * reach + k * uy * reach * 0.8)
+                for k in (-1.0, 0.0, 1.0)
+            ]
+            if all(self._spot_free(world, px, py) for px, py in pts):
+                from openfleet.sim.world import _point_in_poly_dist
+
+                rest = self.path
+                if rest and _point_in_poly_dist(robot.footprint(), tx, ty) < 0.6:
+                    rest = rest[1:]  # the waypoint itself is beside the robot: walking round it passes it
+                self.path = [pts[0], pts[2], *rest]
+                self.blocked_for = 0.0
+                self.wait = 0.0
+                self.yield_to, self.arrived_aside = None, False
+                return True
+        return False
 
     def _step_aside(self, world: World, robot) -> None:
         """People make room for a machine: move out of its lane, wait until it passed."""

@@ -96,7 +96,7 @@ class SimRobot:
 @dataclass
 class WorldEvent:
     t: float
-    kind: str  # collision | fork_impact | pick | drop | pick_failed | human_contact
+    kind: str  # collision | fork_impact | dock_contact | pick | drop | pick_failed | human_contact
     robot: str | None
     detail: str
     other: str | None = None
@@ -189,7 +189,7 @@ class World:
         rad = robot.radius + 0.1
         for b, corners, br in self._static_corners:
             if math.hypot(b.x - c[0], b.y - c[1]) < rad + br and polygons_overlap(fp, corners):
-                return ("static", b.id)
+                return ("charger" if b.kind == "charger" else "static", b.id)
         for kind, oid, poly in self._dynamic_polys(robot.id):
             if poly is None:
                 # carts: only the legs are obstacles (an under-ride robot drives between them)
@@ -395,12 +395,13 @@ class World:
                 kind, oid = hit
                 last = self._last_contact.get((r.id, oid), -1e9)
                 if self.t - last > 5.0:
-                    ev = (
-                        "fork_impact"
-                        if kind == "fork_impact"
-                        else ("human_contact" if kind == "human" else "collision")
-                    )
                     speed = abs(r.v)
+                    if kind == "fork_impact":
+                        ev = "fork_impact"
+                    elif kind == "charger" and speed <= 0.1:
+                        ev = "dock_contact"  # creeping onto the charger plate: how contact charging docks
+                    else:
+                        ev = "human_contact" if kind == "human" else "collision"
                     detail = f"{kind} {oid} at {speed:.2f} m/s"
                     if kind == "human":
                         h = next((x for x in self.humans if x.id == oid), None)
@@ -411,9 +412,9 @@ class World:
                                 f" v={h.v:.2f}"
                             )
                     self.events.append(WorldEvent(self.t, ev, r.id, detail, oid))
-                    if kind == "fork_impact":
+                    if ev == "fork_impact":
                         self.fork_impacts += 1  # docking contact with the target load (not a safety event)
-                    elif speed > 0.05:
+                    elif ev != "dock_contact" and speed > 0.05:
                         self.collisions += 1
                         if kind == "human":
                             self.human_contacts += 1

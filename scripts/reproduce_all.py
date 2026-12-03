@@ -1,6 +1,6 @@
 """Re-run every benchmark whose numbers appear in the README.
 
-    uv run --group train python scripts/reproduce_all.py            # evaluate the committed models (≈1.5 h)
+    uv run --group train python scripts/reproduce_all.py            # evaluate the committed models (≈4 h)
     uv run --group train python scripts/reproduce_all.py --retrain  # also regenerate data and retrain (≈3 h)
 
 Each step is an ordinary script that can also be run on its own; see docs/benchmarks.md.
@@ -31,7 +31,47 @@ EVAL = [
     ("dispatch benchmark", ["bench_dispatch.py"]),
     ("fleet sizing", ["fleet_sizing.py"]),
     ("docking ablation", ["bench_docking.py", "--trials", "20"]),
-    ("full system", ["bench_fullsim.py", "--duration", "3600", "--seeds", "0", "1", "2"]),
+    (
+        "full system (dispatchers and traffic control, 16 paired seeds)",
+        [
+            "bench_fullsim.py",
+            "--seeds",
+            "0-15",
+            "--rate-scales",
+            "0.7",
+            "--configs",
+            "baseline:timed",
+            "ai:timed",
+            "baseline:legacy",
+            "--out",
+            "results/fullsim_benchmark.json",
+        ],
+    ),
+    (
+        "full system at higher load",
+        ["bench_fullsim.py", "--seeds", "0-7", "--rate-scales", "1.0", "--out", "results/fullsim_load.json"],
+    ),
+    (
+        "full system over a lossy network",
+        [
+            "bench_fullsim.py",
+            "--seeds",
+            "0-7",
+            "--rate-scales",
+            "0.7",
+            "--modes",
+            "baseline",
+            "--latency",
+            "0.15",
+            "--jitter",
+            "0.25",
+            "--loss",
+            "0.05",
+            "--out",
+            "results/fullsim_network.json",
+        ],
+    ),
+    ("README tables", ["render_readme.py"]),
 ]
 
 

@@ -17,3 +17,4 @@ runs/
 ros2/.pixi/
 /tmp/
 .venv-rocm/
+results/parts/

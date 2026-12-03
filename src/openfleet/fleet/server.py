@@ -8,6 +8,7 @@ import json
 import logging
 import threading
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -69,16 +70,17 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
     lock = threading.RLock()
     service = FleetService(manager, lock)
     loop = FleetLoop(manager, lock)
-    app = FastAPI(title="OpenFleetAGV fleet manager", version="0.1.0")
-    app.state.service, app.state.manager, app.state.loop = service, manager, loop
 
-    @app.on_event("startup")
-    def _start() -> None:  # noqa: D401
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
         loop.start()
+        try:
+            yield
+        finally:
+            loop.running = False
 
-    @app.on_event("shutdown")
-    def _stop() -> None:
-        loop.running = False
+    app = FastAPI(title="OpenFleetAGV fleet manager", version="0.1.0", lifespan=lifespan)
+    app.state.service, app.state.manager, app.state.loop = service, manager, loop
 
     def _ok(res: dict) -> dict:
         if not res.get("ok", False):
@@ -196,14 +198,15 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
         except (WebSocketDisconnect, RuntimeError):
             return
 
-    static = static_dir or ROOT / "web" / "dist"
+    static = (static_dir or ROOT / "web" / "dist").resolve()
     if (static / "index.html").exists():
         app.mount("/assets", StaticFiles(directory=static / "assets"), name="assets")
 
         @app.get("/{path:path}")
         def spa(path: str) -> Response:
-            f = static / path
-            if path and f.is_file():
+            f = (static / path).resolve()
+            # only files inside the dashboard build: `..` in the path must not reach the rest of the disk
+            if path and f.is_relative_to(static) and f.is_file():
                 return FileResponse(f)
             return FileResponse(static / "index.html")
     else:

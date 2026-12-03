@@ -11,6 +11,7 @@ theta counter-clockwise radians). Times are seconds of simulation clock unless s
 
 | Method | Path | Body | Response |
 | --- | --- | --- | --- |
+| GET | `/api/health` | – | `{ok, t, robots}` |
 | GET | `/api/layout` | – | `Layout` (see below) |
 | GET | `/api/robots` | – | `RobotView[]` |
 | GET | `/api/robots/{id}` | – | `RobotView` |
@@ -18,10 +19,12 @@ theta counter-clockwise radians). Times are seconds of simulation clock unless s
 | POST | `/api/robots/{id}/resume` | – | `{ok}` (`stopPause`) |
 | POST | `/api/robots/{id}/charge` | – | `{ok}` |
 | POST | `/api/robots/{id}/goto` | `{station}` | `{ok, order}` |
+| POST | `/api/robots/{id}/fault` | `{component?: "drive_motor"\|"battery"\|"lidar"\|"wheel", timeToFailure?: s}` | `{ok}` — demo: a degradation that ends in a failure, for the predictive-maintenance pipeline to catch |
 | GET | `/api/robots/{id}/camera.jpg` | – | JPEG, latest onboard camera frame with detections drawn |
 | GET | `/api/orders` | – | `TransportOrder[]` (most recent first, max 200) |
 | POST | `/api/orders` | `{source, destination, priority?: "normal"\|"high"\|"urgent"}` | `{ok, order}` |
 | DELETE | `/api/orders/{id}` | – | `{ok}` |
+| GET | `/api/events` | – | fleet event log, most recent first (stalls, faults, maintenance, re-plans) |
 | GET | `/api/kpis` | – | `Kpis` |
 | GET | `/api/dispatcher` | – | `{mode: "baseline"\|"ai", available: string[]}` |
 | PUT | `/api/dispatcher` | `{mode}` | `{ok, mode}` |
@@ -84,9 +87,14 @@ The server pushes one JSON message ~5 times per second:
 ### `Kpis`
 
 ```jsonc
-{"throughputPerHour": 42.0, "completed": 17, "pending": 3, "meanLeadTime": 180.2,
- "p95LeadTime": 260.0, "utilization": 0.71, "emptyTravelRatio": 0.38, "protectiveStops": 2,
- "collisions": 0, "meanLocalizationError": 0.04, "dispatcher": "ai"}
+{"throughputPerHour": 42.0, "completed": 17, "failed": 0, "pending": 3, "open": 4,
+ "meanLeadTime": 180.2, "p95LeadTime": 260.0,
+ "meanLeadTimeInclOpen": 195.0, "p95LeadTimeInclOpen": 310.0,   // Kaplan–Meier, open orders censored
+ "p95LeadTimeInclOpenIsLowerBound": false, "oldestOpen": 140.0,
+ "utilization": 0.71, "emptyTravelRatio": 0.38, "protectiveStops": 2, "collisions": 0,
+ "meanLocalizationError": 0.04, "failures": 0, "maintenancePrevented": 1, "orderResends": 0,
+ "stuckEpisodes": 1, "stuckSeconds": 75.0, "longestStuck": 75.0, "stuckNow": 0,  // robot with a job, not moving 0.3 m for 60 s
+ "longestNoDelivery": 210.0, "dispatcher": "ai"}
 ```
 
 ### `Layout`

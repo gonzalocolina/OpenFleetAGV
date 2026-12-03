@@ -16,7 +16,7 @@ What it measures, and why:
   seeds; the summary gives the mean with a 95 % t-interval per configuration and the
   mean paired difference with a 95 % bootstrap interval.
 
-    uv run python scripts/bench_fullsim.py --seeds 0-15 --rate-scales 1.0 --workers 6
+    uv run python scripts/bench_fullsim.py --seeds 0-15 --workers 6                # load 0.7
     uv run python scripts/bench_fullsim.py --seeds 0-15 --configs baseline:timed ai:timed baseline:legacy
 """
 
@@ -77,6 +77,9 @@ def _diagnose(runner, fm, serial: str) -> dict:
         cause = "person in protective field"
     elif a.safety.state == "protective":
         cause = "object in protective field"
+    elif a.mode == "MOVING" and a.follower.obstacle_dist < 1.2:
+        # not a safety stop: the path follower will not drive into something in its corridor
+        cause = "robot in driving corridor" if robots else "object in driving corridor"
     else:
         cause = "other"
     return {
@@ -90,6 +93,9 @@ def _diagnose(runner, fm, serial: str) -> dict:
         "humansNear": len(humans),
         "robotsNear": robots,
         "docking": a.docking.phase if a.docking else None,
+        "obstacleAhead": round(a.follower.obstacle_dist, 2)
+        if math.isfinite(a.follower.obstacle_dist)
+        else None,
     }
 
 
@@ -318,7 +324,9 @@ def main() -> None:
         help="explicit dispatcher:traffic pairs (e.g. baseline:timed ai:timed baseline:legacy) instead of "
         "the cross product of --modes and --traffic",
     )
-    ap.add_argument("--rate-scales", type=float, nargs="+", default=[1.0])
+    ap.add_argument(
+        "--rate-scales", type=float, nargs="+", default=[0.7], help="load (1.0 = 30 inbound pallets / h)"
+    )
     ap.add_argument("--inbound", default="open", choices=["open", "closed"])
     ap.add_argument("--no-vision", action="store_true")
     ap.add_argument("--latency", type=float, default=0.0)

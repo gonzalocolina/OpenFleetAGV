@@ -96,22 +96,36 @@ odometry, camera pixels, lift, charger contacts. That is the seam where real dri
 
 ## What runs in the fleet manager
 
-`src/openfleet/fleet/manager.py`:
+`src/openfleet/fleet/manager.py` orchestrates; each concern has its own module:
+
+| Module | Responsibility |
+| --- | --- |
+| `model.py` | `TransportOrder`, `Job`, `RobotRecord` |
+| `traffic.py` | Node reservation (VDA 5050 base/horizon), atomic critical sections, deadlock detection, `TimedPlanner` |
+| `vda_orders.py` | VDA 5050 order / order-update messages of a job (zone speed limits, station headings) |
+| `maintenance.py` | Predictive-maintenance policy |
+| `kpi.py` | Lead times (completed and Kaplan–Meier incl. open orders), `StallMonitor` |
+| `views.py` | Robot and snapshot views for the REST/WebSocket API |
 
 * **Transport orders** from the plant (WMS requests) or the REST API / dashboard,
   validated against station occupancy.
 * **Dispatching** through the `Dispatcher` protocol (`dispatch/interface.py`): the same object
-  runs in the fast abstract simulator used for RL training and in the real fleet manager.
+  runs in the fast abstract simulator used for training and in the real fleet manager.
 * **Traffic control** (`fleet/traffic.py`): each robot only gets released (VDA 5050 *base*)
   the next nodes it could reserve exclusively (plus their conflict zone); the rest stays
-  *horizon*. Lanes are one-way, so head-on encounters cannot happen on them; circular waits are
-  detected on the wait-for graph and resolved by re-routing around the nodes held by others, and a
-  robot reporting `pathBlocked` gets a new order around the obstacle.
+  *horizon*. Lanes are one-way, so head-on encounters cannot happen on them. A base is extended
+  all-or-nothing up to the next node outside a conflict zone, so no robot stops inside a corner or
+  junction. Routes are chosen by earliest predicted arrival given the other robots' routes.
+  Circular waits that still occur are detected on the wait-for graph and resolved by re-routing,
+  and a robot reporting `pathBlocked` gets a new order around the obstacle.
+* **Lost messages**: each robot's `state` is compared with the last order / order update sent to
+  it; what it has not acknowledged after 3 s is sent again.
 * **Charging & parking**: dispatcher decisions plus fleet hygiene (idle robots never stay on a lane).
 * **Predictive maintenance**: a `HealthMonitor` per robot consumes telemetry; robots whose
   predicted failure risk crosses the threshold are pulled out of service before failing.
-* **KPIs**: throughput, lead times, utilisation, empty travel, protective stops, collisions
-  (ground truth), localisation error (ground truth).
+* **KPIs**: throughput, lead times (also counting open orders), oldest open order, robot time
+  stuck with a job, utilisation, empty travel, protective stops, collisions (ground truth),
+  localisation error (ground truth).
 
 ## Two ways to run the same code
 
@@ -119,4 +133,7 @@ odometry, camera pixels, lift, charger contacts. That is the seam where real dri
   (speed factor adjustable from the dashboard). The onboard stack is its own process.
 * **Headless** (`openfleet headless`, `openfleet.sim.headless`): the same robot and fleet classes
   over a deterministic in-process bus, with `SimHardware` linked directly, faster than real time.
-  Benchmarks and tests use this mode.
+  Benchmarks and tests use this mode. The bus can emulate latency, jitter, QoS 0 loss and
+  disconnections on the simulation clock (`vda5050.bus.NetworkModel`), so the fleet ⇄ robot
+  protocol is also exercised under the conditions a real MQTT network produces
+  (`tests/test_network.py`, `bench_fullsim.py --latency/--jitter/--loss`).

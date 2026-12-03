@@ -1,4 +1,10 @@
-# ROS 2 interoperability
+# ROS 2 interoperability (experimental)
+
+> **Status: experimental.** This is an interface check, not a supported integration.
+> slam_toolbox built a map through the bridge and Nav2 reached two goals, with **one** robot;
+> the exported Gazebo world (`worlds/hall_1.sdf`) passes `gz sdf -k` but has **never been loaded
+> in a running Gazebo**. Camera, loads and docking are not bridged. The fleet manager and the
+> benchmarks do not depend on any of it.
 
 The simulator can stand where Gazebo usually stands in a ROS 2 system: it publishes the clock,
 lidar scans, odometry and TF, and obeys `cmd_vel`. Standard packages (slam_toolbox, Nav2) then
@@ -154,8 +160,8 @@ pixi run export-sdf          # worlds/hall_1.sdf
 pixi run -e sdf check-sdf    # gz sdf -k
 ```
 
-On a machine with Gazebo and a GPU it should load with `gz sim worlds/hall_1.sdf`. It contains
-the static geometry only.
+Untested in a running Gazebo (no GPU on the development machine): the file passes the SDF
+checker, nothing more. It contains the static geometry only.
 
 ## Verification
 

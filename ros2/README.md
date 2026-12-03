@@ -1,4 +1,10 @@
-# OpenFleetAGV on ROS 2
+# OpenFleetAGV on ROS 2 (experimental)
+
+> **Status: experimental.** This is an interface check, not a supported integration.
+> slam_toolbox built a map through the bridge and Nav2 reached two goals, with **one** robot;
+> the exported Gazebo world (`worlds/hall_1.sdf`) passes `gz sdf -k` but has **never been loaded
+> in a running Gazebo**. Camera, loads and docking are not bridged. The fleet manager and the
+> benchmarks do not depend on any of it.
 
 The warehouse simulator exposed as a ROS 2 system: `/clock`, `scan`, `odom`, TF and `cmd_vel`
 per robot, so that slam_toolbox and Nav2 run on it as they would on Gazebo. ROS 2 Lyrical Luth

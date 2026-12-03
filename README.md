@@ -15,12 +15,13 @@ with racks, docks, production lines, kitting stations, **people and manually dri
 
 | | What happens | How |
 | --- | --- | --- |
-| 🗺️ | **Map and localise without infrastructure** (no reflectors, tape or codes) | Own graph SLAM + Monte-Carlo localisation on a 2D lidar; also verified with **slam_toolbox + Nav2 on ROS 2 Lyrical** through a bridge |
+| 🗺️ | **Map and localise without infrastructure** (no reflectors, tape or codes) | Own graph SLAM + Monte-Carlo localisation on a 2D lidar; slam_toolbox also builds the map through an experimental ROS 2 Lyrical bridge |
 | 📦 | **Find pallets and carts with a camera, estimate their pose and dock** | CenterNet-style detector (MIT-compatible licence, ONNX, 7 ms on CPU) + keypoints → PnP, refined with a lidar fit of the pallet face |
 | 🦺 | **Detect people and obstacles and react safely** | Emulated safety laser scanner with speed-dependent protective/warning fields; camera classifies people to enlarge the warning field |
-| 🧠 | **Get missions from an AI orchestrator that beats a heuristic baseline** | Learned dispatcher (evolution strategy, ONNX) vs FIFO + nearest robot: **−49 % mean and −53 % p95 lead time** in the plant simulator |
-| 🔋 | **Anticipate when to charge and when they will fail** | LightGBM on telemetry: battery minutes-to-empty, failure-within-30-min classifier; the fleet pulls robots for maintenance **before** they break |
-| 📡 | **Are supervised and controlled in real time** | **VDA 5050 v3.0.0** over MQTT (every message schema-validated) + React dashboard: live map, camera view, safety fields, orders, KPIs, VDA 5050 log |
+| 🚦 | **Share lanes without locking each other up** | VDA 5050 base/horizon node reservation, atomic critical sections at corners, time-aware route choice, stall detection; measured on 16 paired seeds |
+| 🧠 | **Get missions from a dispatcher** | A hand-designed scoring rule plus a small learned correction (evolution strategy, ONNX), compared with FIFO + nearest robot in the full simulation and in a fast plant model |
+| 🔋 | **Predictive maintenance pipeline** (synthetic data only) | LightGBM on simulated telemetry: battery minutes-to-empty, failure-within-30-min classifier wired into the fleet manager. Trained and tested on the simulator's own degradation model, so it shows the plumbing, not predictive skill |
+| 📡 | **Are supervised and controlled in real time** | **VDA 5050 v3.0.0** over MQTT (every message schema-validated, lost messages re-sent, tested with latency, loss and disconnections) + React dashboard: live map, camera view, safety fields, orders, KPIs, VDA 5050 log |
 
 > Everything runs on a 6-core laptop CPU with no GPU — the demo, the training and every benchmark in this README.
 
@@ -29,30 +30,108 @@ with racks, docks, production lines, kitting stations, **people and manually dri
 Every number below is produced by a script in [`scripts/`](scripts) and stored in [`results/`](results).
 Nothing is hand-typed: rerun the script and you get the same table (seeded).
 
-### Full system — one simulated hour, three seeds, people and forklifts on the floor
+### Full system — one simulated hour, people and forklifts on the floor
 
 <!-- fullsim:start -->
-| Dispatcher | Deliveries / h (min–max over seeds) | Mean lead time | p95 lead time | Collisions while moving | Contacts with people | Closest pass to a person | Pick-ups succeeded | Localisation error mean / p95 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| FIFO + nearest (baseline) | 29.3 (2–43) | 222 s | 349 s | 0 | 0 | 12 cm | 94/97 (97%) | 1.7 / 2.4 cm |
-| AI dispatcher | 44.0 (41–46) | 211 s | 311 s | 0 | 0 | 12 cm | 138/141 (98%) | 2.1 / 6.6 cm |
+| Dispatcher | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open orders | Pallets waiting at the gate (end) | Robot time stuck / h | Runs with a stall > 5 min | Contacts with people / other collisions | Closest pass to a person | Pick-ups succeeded |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| FIFO + nearest (baseline) | 0.7 | 43.1 (40.2–45.9) | 224 (213–235) s | 459 (244–674) s | 3.1 (1.7–4.4) | 23 min | 2/16 | 1 / 0 | 3 cm | 97% |
+| AI dispatcher | 0.7 | 38.2 (32.1–44.2) | 262 (179–344) s | 823 (335–1311) s | 4.4 (2.2–6.7) | 51 min | 5/16 | 0 / 0 | 6 cm | 97% |
 
-3 seeds (0, 1, 2) × 1 h of simulated time per dispatcher, 6 robots, 8 people, 2 manual forklifts, camera + lidar docking. [`scripts/bench_fullsim.py`](scripts/bench_fullsim.py) → [`results/fullsim_benchmark.json`](results/fullsim_benchmark.json)
+Mean (95 % t-interval) over 16 seeds × 1 h per dispatcher, 6 robots, 8 people, 2 manual forklifts, camera + lidar docking, trucks arriving on their own clock (open-loop demand; load 1.0 = 30 inbound pallets / h, line and kitting cycles scaled alike). "Incl. open orders" counts orders still open at the end as censored observations (Kaplan–Meier). [`scripts/bench_fullsim.py`](scripts/bench_fullsim.py) → [`results/fullsim_benchmark.json`](results/fullsim_benchmark.json)
+
+Paired difference AI − baseline on the same seeds (mean [95 % bootstrap interval]; * = excludes 0):
+
+| Load | Deliveries / h | Lead time, completed | p95 lead time incl. open | Pallets waiting (end) | Robot time stuck |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.7 | -4.9 [-11.7, +1.2] | +38 [-11, +122] s | +364 [-103, +883] s | +1.4 [-0.9, +3.9] | +1658 [-758, +4325] s |
 <!-- fullsim:end -->
 
-How to read it: across 6 simulated hours with people walking through the robots' lanes there was **no collision
-and no contact with a person** (closest pass 12 cm), the robots kept localising to ~2 cm, and 97–98 % of the
-pallet/cart pick-up attempts succeeded. The AI dispatcher's higher average (44 vs 29 deliveries/h) comes mostly
-from **one baseline run that stalled** (2 deliveries in the hour, robots queueing behind a robot that could not turn
-next to waiting people — see [limitations](docs/limitations.md)); the other two baseline runs delivered 43/h, the
-same as the AI. What the full simulation does show is that the AI was consistent (41–46/h) and had a shorter p95
-lead time; the large lead-time gains of the plant simulator below do not transfer one-to-one here, where waits for
-people and traffic dominate. Three seeds are a small sample: treat these numbers as indicative.
+How to read it:
 
-### Fleet orchestration — learned dispatcher vs industry-standard heuristic
+* **The learned dispatcher does not help in the full simulation.** On the same 16 seeds it delivered
+  4.9 pallets/h *fewer* than FIFO + nearest robot. The 95 % interval [−11.7, +1.2] includes zero, so
+  there is no evidence either way. The difference comes mostly from three AI runs in which the fleet
+  locked up, which is a traffic failure more than a dispatch decision. Its large gains in the fast
+  plant model below do not carry over to a floor where waiting for people and for other robots
+  dominates.
+* **Throughput is set by the floor, not by the dispatcher.** When nothing locks up, both
+  dispatchers deliver about 38–49 pallets/h at this load. The runs that fall below that are the ones with
+  a long stall, so the "runs with a stall" column matters more than the mean.
+* **Safety.** There were 48 simulated fleet-hours (288 robot-hours) across the three configurations here (this table and the
+  next). In that time there was **one contact with a person in each baseline configuration**,
+  always the same geometry: a robot turning left at ~0.3 m/s on a tight radius drove its front into
+  a person standing just beside its straight protective field. Closest passes were a few
+  centimetres. The rear of a turning robot is now covered; the front in a bend is not, and the
+  attempt to cover it froze the fleet ([decisions §18](docs/decisions.md),
+  [limitations](docs/limitations.md)). 97 % of pallet and cart pick-ups succeeded.
+* **Earlier versions of this table were wrong.** They reported −49 % lead time for the AI, and a
+  benchmark with 3 seeds, closed-loop demand and stalls invisible in the KPIs. The 16-seed runs
+  exposed several bugs that had been read as "variance" ([decisions §13–18](docs/decisions.md)).
 
-8 scenarios (light → overload, 4–11 robots, low battery) × 30 held-out 8-hour shifts in the fast plant
-simulator; ratios relative to FIFO + nearest robot, lower is better.
+### Traffic control — what the reservation rules change
+
+<!-- traffic:start -->
+| Traffic control | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open orders | Pallets waiting at the gate (end) | Robot time stuck / h | Runs with a stall > 5 min | Contacts with people / other collisions | Closest pass to a person | Pick-ups succeeded |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| shortest path, no atomic sections | 0.7 | 40.8 (35.9–45.8) | 219 (210–228) s | 633 (284–983) s | 4.1 (2.4–5.7) | 39 min | 5/16 | 1 / 0 | 1 cm | 97% |
+| time-aware routing + atomic sections | 0.7 | 43.1 (40.2–45.9) | 224 (213–235) s | 459 (244–674) s | 3.1 (1.7–4.4) | 23 min | 2/16 | 1 / 0 | 3 cm | 97% |
+
+Baseline dispatcher, the same 16 seeds × 1 h as above; only the traffic control differs (both include every fix in [decisions §14–18](docs/decisions.md)).
+
+Paired difference timed − legacy: deliveries/h +2.2 [-2.8, +8.4], lead time +5 [-6, +19] s, p95 incl. open -175 [-580, +189] s, robot time stuck -963 [-3073, +912] s, longest stall -250 [-704, +139] s.
+<!-- traffic:end -->
+
+Time-aware routing with atomic critical sections changes the outcome in the expected direction:
+fewer runs with a long stall (2 vs 5 of 16) and less robot time stuck. With 16 seeds the paired
+intervals still include zero, so this is **suggestive, not established**. The remaining stalls are
+traced to known causes:
+
+* a robot backing out of a dead-end spur into a robot driving past it;
+* robots stopping beside people at line-side stations.
+
+An attempted fix for the spur case reduced throughput and was reverted
+([decisions §15, §18](docs/decisions.md)).
+
+### Under stress — higher load and an imperfect network
+
+<!-- stress:start -->
+| Condition | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open orders | Pallets waiting at the gate (end) | Robot time stuck / h | Runs with a stall > 5 min | Contacts with people / other collisions | Closest pass to a person | Pick-ups succeeded |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Higher load: FIFO + nearest (baseline) | 1 | 32.1 (14.1–50.1) | 222 (202–242) s | 1485 (198–2773) s | 13.1 (3.5–22.7) | 98 min | 3/8 | 0 / 0 | 14 cm | 99% |
+| Higher load: AI dispatcher | 1 | 31.5 (16.5–46.5) | 239 (214–264) s | 1509 (316–2702) s | 13.8 (5.8–21.7) | 105 min | 4/8 | 0 / 0 | 14 cm | 97% |
+| Lossy network (150 ms + up to 250 ms, 5% lost): FIFO + nearest (baseline) | 0.7 | 34.6 (21.1–48.1) | 237 (219–256) s | 1074 (-44–2192) s | 6.4 (0.4–12.4) | 73 min | 2/8 | 1 / 0 | 6 cm | 96% |
+
+Over the lossy network 48504 VDA 5050 messages were dropped in 8 runs and the fleet manager re-sent 413 orders / order updates that robots had not acknowledged. [`results/fullsim_load.json`](results/fullsim_load.json), [`results/fullsim_network.json`](results/fullsim_network.json)
+<!-- stress:end -->
+
+* **Higher load (1.0 instead of 0.7).** In runs that do not lock up, the fleet still delivers 39–51
+  pallets/h. That is its ceiling, and the gate backlog grows. But 3–4 of 8 runs lock up for most of
+  the hour, so the mean drops to ~32/h and the dispatcher makes no measurable difference
+  ([−20, +18] deliveries/h). More traffic on the same lanes gives the spur and line-side
+  deadlocks described above more chances to happen.
+* **Lossy network** (QoS 0, 5 % of VDA 5050 messages lost, 150–400 ms latency). Six of 8 runs
+  delivered as many pallets as on an ideal network (40–46/h on the same seeds). The fleet manager
+  re-sent 413 unacknowledged orders and order updates, and robots rejected updates that no longer
+  continued their base, as VDA 5050 requires. Two runs locked up:
+  * seed 2: the spur deadlock above;
+  * seed 3: a chain of waits not yet traced.
+
+  Before robots rejected updates that do not continue their base, all 8 runs over this network had
+  a stall over 5 minutes, averaging 16.5 pallets/h ([decisions §16, §18](docs/decisions.md)).
+* The one contact with a person over the lossy network was in the same bend, in the same way, as
+  the two in the main table.
+
+### Dispatch alone, in a fast plant model (not the full simulation)
+
+> These results come from a plant model in which robots travel on the lane graph with a flat
+> congestion penalty. There are no people, no physics and no traffic control. They say which
+> assignment rule is better **when travel time is the only cost**. The full simulation above shows
+> that this advantage does not survive on the floor, so read this table as a property of the
+> policies, not as a fleet result.
+
+8 scenarios (light → overload, 4–11 robots, low battery) × 30 held-out 8-hour shifts;
+ratios relative to FIFO + nearest robot, lower is better.
 [`scripts/bench_dispatch.py`](scripts/bench_dispatch.py) → [`results/dispatch_benchmark.json`](results/dispatch_benchmark.json)
 
 | Dispatcher | Mean lead time | p95 lead time | SLA misses / shift | Orders / h | Stranded robots |
@@ -64,14 +143,18 @@ simulator; ratios relative to FIFO + nearest robot, lower is better.
 | Prior rule only (no learning) | 0.54 | 0.62 | 139 | 109.1 | 0 |
 | **AI (prior + learned correction)** | **0.51** | **0.47** | 152 | **109.9** | 0 |
 
-Fleet sizing for pre-sales ([`scripts/fleet_sizing.py`](scripts/fleet_sizing.py)): to keep the p95 lead time under 10 min, the AI
-dispatcher needs **5 robots instead of 6 at 60 pallet moves/h, and 8 instead of 9 at 100 moves/h**. Most of the mean-lead-time gain
+In this model, fleet sizing ([`scripts/fleet_sizing.py`](scripts/fleet_sizing.py)) keeps the p95 lead time under 10 min with
+5 robots instead of 6 at 60 pallet moves/h, and 8 instead of 9 at 100 moves/h. Most of the mean-lead-time gain
 comes from the hand-designed prior; learning mainly improves the tail (p95 ×0.47 vs ×0.62). Not best everywhere: the simple
 nearest-task rule misses fewer due times — see [`src/openfleet/dispatch/README.md`](src/openfleet/dispatch/README.md).
 
-The same policies on the `floor` fidelity (junction waits, a queue behind a long stall, docking retries — the waits
-the full simulation is actually made of) still put the AI at about half the baseline lead time, and the learned
-correction is again mostly the tail. Eight seeds, not thirty: [`results/dispatch_floor.json`](results/dispatch_floor.json).
+The same policies on the plant's `floor` fidelity still put the AI at about half the baseline lead time
+([`results/dispatch_floor.json`](results/dispatch_floor.json), 8 seeds). That fidelity adds junction waits, a queue
+behind a long stall and docking retries, drawn as a schedule. A policy retrained on it did no better than the
+shipped one
+([`results/dispatch_floor_retrain_candidate.json`](results/dispatch_floor_retrain_candidate.json)). The gap to the
+full simulation is the stalls themselves, which change the state the dispatcher sees, and a schedule does not
+reproduce them.
 
 ### Docking — what each sensor contributes
 
@@ -89,21 +172,29 @@ Loads placed by hand (σ = 6 cm, 3°); success = the forks/lift accept the load 
 
 Errors are measured on successful pick-ups only.
 
-### Perception, localisation, prediction
+### Localisation and perception (simulated sensors, ground-truth error)
 
 | Capability | Metric | Result | Baseline | Source |
 | --- | --- | ---: | ---: | --- |
-| Object detection (pallet, cart, person, forklift, robot) | mAP@0.5, held-out synthetic | **0.77** | – | [`vision_eval.json`](results/vision_eval.json) |
-| Pallet pose (1–2 m) | median error at the fork-entry face | **0.46 cm** | 2.3 cm (bbox heuristic) | [`vision_eval.json`](results/vision_eval.json) |
 | SLAM map quality | F1 of occupied cells vs ground truth | **0.976** | – | [`slam_eval.json`](results/slam_eval.json) |
 | Localisation while driving (6 robots, people) | mean / p95 position error | **1.0 / 1.8 cm** | 17 / 50 cm (odometry only) | [`slam_eval.json`](results/slam_eval.json) |
 | Global localisation / kidnapped robot | success, median time | **100 % / 2.8 s**, **100 % / 6.2 s** | – | [`slam_eval.json`](results/slam_eval.json) |
-| Failure prediction (30 min horizon) | ROC-AUC / failures warned | **0.81 / 84 %** | 0.73 / 61 % (threshold rules) | [`predict_eval.json`](results/predict_eval.json) |
-| Battery minutes-to-empty | MAE | **50 min** | 133 min (coulomb counting) | [`predict_eval.json`](results/predict_eval.json) |
-| ROS 2 interoperability | slam_toolbox map F1 through the bridge | **0.97** | – | [`ros2/results.json`](ros2/results.json) |
+| Object detection (pallet, cart, person, forklift, robot) | mAP@0.5, held-out synthetic images | 0.77 | – | [`vision_eval.json`](results/vision_eval.json) |
+| Pallet pose (1–2 m) | median error at the fork-entry face | 0.46 cm | 2.3 cm (bbox heuristic) | [`vision_eval.json`](results/vision_eval.json) |
+| ROS 2 interface (experimental) | slam_toolbox map F1 through the bridge, one robot | 0.97 | – | [`ros2/results.json`](ros2/results.json) |
 
-All perception and prediction models are trained on **synthetic** data from the simulator. They show the
-pipeline and the engineering, not real-world accuracy — see [limitations](docs/limitations.md).
+The detector is trained and tested on images from the simulator's own renderer: the numbers say the
+pipeline works on those images, not how it would do on a real camera.
+
+### Predictive maintenance — a pipeline, not a result
+
+The battery and failure models are trained **and tested** on telemetry from the simulator's own
+degradation model, with failure rates far above a real fleet's. They show that telemetry →
+features → LightGBM → fleet decision is wired end to end (the dashboard's *Simulate fault* button
+exercises it); they do not show predictive skill, which only real fleet data with failure labels
+could. For the record, on that synthetic data: failure warning ROC-AUC 0.81 (threshold rules 0.73),
+battery minutes-to-empty MAE 50 min (coulomb counting 133 min) —
+[`predict_eval.json`](results/predict_eval.json), [limitations](docs/limitations.md).
 
 ## Architecture
 
@@ -170,6 +261,7 @@ Other commands:
 
 ```bash
 uv run openfleet headless --duration 600     # whole system, faster than real time, prints KPIs
+uv run openfleet headless --load 1.0          # trucks arrive faster (default 0.7 = 21 inbound pallets / h)
 make test                                     # Python + web tests
 make bench                                    # re-runs every benchmark of this README (slow)
 cd ros2 && pixi run slam                      # ROS 2 Lyrical + slam_toolbox on the simulated hall (see docs/ros2.md)

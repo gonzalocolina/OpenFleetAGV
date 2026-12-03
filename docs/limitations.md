@@ -34,43 +34,53 @@ should know about, in rough order of importance.
   warning slow-down, muting during docking). It is not a safety function and has none of the
   properties of a certified one (dual channel, diagnostics, PL d). The camera is never used as a safety
   sensor: person recall within 3 m is ~0.77 (see `src/openfleet/vision/README.md`).
-* "Zero collisions" in the benchmarks means zero in the simulated scenarios that were run, with the
-  pedestrian and forklift behaviour described above. The closest pass between a moving robot and a
-  person was 12 cm (people overtaking or walking alongside a slow robot in its warning field): no
-  contact, but below what a real site would accept; a production configuration would enforce a
-  larger minimum lateral clearance to people.
+* **Contacts with people still happen in the simulation.** In 48 simulated fleet-hours (288 robot-hours) of the full-system
+  benchmark there were two, both of the same kind. A robot turned left at ~0.3 m/s on a tight radius
+  and drove its front into a person standing just beside its straight protective field. The emulated
+  scanner switches fields with speed and watches the outside of a bend, where the rear swings out.
+  It does not yet switch fields with the steering angle for the front. A first attempt at that froze
+  the fleet whenever a parked cart sat inside a bend, so it was reverted. A real site would tune field
+  sets per bend and enforce a larger lateral clearance to people. The closest passes, a few
+  centimetres, are below what a real site would accept.
+* "No contact" in a benchmark means none in the scenarios that were run, with the pedestrian and
+  forklift behaviour described above.
 
 ## Fleet management
 
-* Traffic control is node reservation on a one-way lane graph with conflict zones, deadlock detection
-  and re-planning around blocked nodes. It is conservative and does not plan in time (no space-time
-  reservation / MAPF). **Some runs still stall for long periods** — typically a robot that has to turn
-  on the spot next to people who are themselves waiting, with other robots queueing behind it. That is
-  why full-system throughput varies a lot between seeds (see the min–max column in the README). Fixing
-  it properly needs either time-aware planning or a richer model of how people and robots negotiate
-  space; several local tweaks were tried and made other seeds worse, so they were reverted.
+* Traffic control is node reservation on a one-way lane graph with conflict zones, atomic critical
+  sections at corners and junctions, time-aware route choice, deadlock detection and re-planning.
+  It is not a space-time planner that robots follow in time (no SIPP/CBS execution). **Some runs
+  still stall for a long time:** with the baseline dispatcher, 2 of 16 one-hour runs had a stall
+  longer than 5 minutes, and 5 of 16 with the AI dispatcher. The traced causes:
+  * a robot backing out of a dead-end spur into a robot that was driving past it. Reserving the
+    spur's access node prevents this but cost ~10 % of deliveries, so it was reverted;
+  * robots stopped beside people at line-side stations, with others queueing behind.
+* **The learned dispatcher does not beat FIFO + nearest robot in the full simulation** (−4.9
+  deliveries/h, 95 % interval [−11.7, +1.2] on 16 paired seeds), although it halves the lead time in
+  the plant model it was trained on. The plant model has no stalls, and in the full simulation stalls
+  decide throughput.
 * The dispatch plant has two fidelities of the **same** order lifecycle. `abstract` is travel on the
   lane graph plus a flat congestion penalty — the plant the checked-in policy was trained on.
   `floor` draws, once per seed, the waits that dominate the full simulation: people on junction
   nodes, a queue behind a long stall, the replan delay after `pathBlocked`, and docking retries at
   about the full-simulation failure rate. Two dispatchers on the same seed see the same schedule.
-  It is still a schedule, not the pedestrian physics, and the checked-in network has not been
-  retrained on it (`scripts/train_dispatch.py` now defaults to `floor` for the next training run).
-  The advantage of the shipped policy in the full simulation is measured separately
-  (`results/fullsim_benchmark.json`) on only 3 seeds × 1 h, where seed-to-seed variance is as large
-  as the effect. Most of its gain in the abstract plant comes from a hand-designed prior; learning
-  adds the tail improvement.
+  It is still a schedule, not the pedestrian physics. A retrain on it did not beat the checked-in
+  network (trained on `abstract`), so that network is still the one shipped. Most of its gain in the
+  plant comes from a hand-designed prior; learning adds the tail improvement.
 * The plant/WMS emulation is simple (Poisson truck arrivals, line consumption, kitting cycles); there is
   no order batching, no time windows from an ERP, no multi-floor or lift.
 
 ## Interfaces
 
+* The benchmarks run over an emulated network (latency, jitter, QoS 0 loss, disconnections) on the
+  in-process bus, deterministic per seed. They have not been run against a real MQTT broker under
+  load, or with real Wi-Fi roaming.
 * VDA 5050 v3 coverage is the subset a fleet manager needs for transport with free navigation on a lane
   graph: orders with base/horizon and updates, node actions (`pick`, `drop`, `startCharging`), instant
   actions, state, visualization, connection, factsheet. Not implemented: zones and zone requests,
   corridors negotiation (`edgeRequests`), `responses` topic, trajectories (NURBS), maps distribution.
-* The ROS 2 bridge exposes lidar, odometry, TF and `cmd_vel` only (no camera, loads or docking). slam_toolbox
-  and Nav2 were verified with one robot. The exported Gazebo SDF world contains static geometry only and
+* **The ROS 2 bridge is experimental.** It exposes lidar, odometry, TF and `cmd_vel` only (no camera,
+  loads or docking). slam_toolbox and Nav2 were verified with one robot. The exported Gazebo SDF world contains static geometry only and
   has not been loaded in a running Gazebo (no GPU on the development machine).
 
 ## Engineering

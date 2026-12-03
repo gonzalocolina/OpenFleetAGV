@@ -180,6 +180,10 @@ assistant could be added on top later without touching the core.
   minutes of CPU, and the training loop needs thousands of shifts. The floor schedule is the part
   of that phenomenon that fits in the event-driven plant. It is not a claim that the pedestrians
   have been ported.
+* **Outcome:** a 35-minute retrain at `floor` was evaluated on held-out seeds and was not better than
+  the shipped `abstract` model, even at `floor` (mean lead ×0.57 vs ×0.55, p95 ×0.57 vs ×0.55), so the
+  shipped model was kept. `floor` remains the default for the next training run, and the real test of
+  any dispatcher is the full simulation.
 
 ## 12. The layout file is what runs; the robot process is not the simulator
 
@@ -192,3 +196,131 @@ assistant could be added on top later without touching the core.
   methods on the world, and the hardware service is a thin wrapper over those methods. Headless
   mode stays in-process on purpose: the benchmark has to be deterministic and faster than real time,
   and it exercises the same port.
+
+## 13. Measuring the fleet the way it fails
+
+* **Problem:** the earlier full-system benchmark ran 3 seeds with a plant that only asked for the
+  next transport once the previous one was done. When the fleet stalled, demand stopped too, the
+  stalled run showed 6 requests in an hour, 0 open orders and a normal-looking mean lead time.
+  Throughput was capped by that demand (~45/h) for every dispatcher, so it could not tell them apart.
+  Several traffic tweaks had also been accepted or reverted on those same 3 seeds.
+* **Choice:** trucks arrive on their own Poisson clock and queue at the gate (`PlantConfig(inbound="open")`,
+  the default). The fleet manager computes lead time over completed orders *and* a Kaplan–Meier
+  estimate that counts open orders as censored, the oldest open order, the longest gap without a
+  delivery, and robot time spent stuck with a job (`fleet/kpi.py`). `scripts/bench_fullsim.py` runs
+  16 paired seeds, reports 95 % t-intervals per configuration and bootstrap intervals for paired
+  differences, and records the ground-truth context of every stuck episode so causes can be counted.
+* **Why Kaplan–Meier and not "age so far":** averaging the age of open orders with completed lead
+  times lowers the mean (orders created just before the end are young). Treating them as censored
+  observations is the standard answer; an order open for 40 minutes then lands in the tail.
+
+## 14. The stall was a person and a robot waiting for each other
+
+The stalled seed was reproduced and traced before changing traffic control. It was not a reservation
+deadlock: a pallet robot had to turn on the spot at a dock, two people who had stepped aside to let it
+pass ended up between the robot and the pallet, inside its turning circle, and waited for the robot
+while the robot's protective field waited for them. Every robot behind it queued.
+
+* **Pedestrians:** a person standing still within a robot's turning circle (+0.3 m) next to a robot
+  that is not moving walks away after 6 s, to the nearest free spot outside the circle
+  (`sim/agents.py`). People do this; the earlier model let them wait indefinitely.
+* **Fleet manager:** a robot that has a job and has not moved 0.3 m for 60 s is reported in the event
+  log, and counted in the KPIs, whatever the cause.
+
+## 15. Traffic: atomic critical sections and time-aware route choice
+
+* **Atomic critical sections.** Lane nodes closer than a robot length form conflict zones (corners
+  and junctions). A robot may not stop inside one: its base is extended all-or-nothing up to the next
+  node outside any conflict zone. This prevents the waiting configurations from which circular waits
+  grow, instead of only detecting them afterwards; wait-for-graph detection and re-routing stay as the
+  fallback. Unit tests in `tests/fleet/test_traffic.py`.
+* **Time-aware route choice (`TimedPlanner`).** Robots already on a route are projected forward at a
+  nominal speed with a dwell at their docking nodes; a new route is the earliest-arrival path given
+  those predicted occupations (prioritised planning on the lane graph). It is a prediction used to
+  *choose* routes, not a schedule the robots must keep; node reservation still decides who moves.
+  A full space-time planner (SIPP / CBS) that robots follow in time was not built: with people on
+  the floor the robots are rarely on time, and the execution layer would have to absorb the drift
+  anyway.
+* **A/B on paired seeds.** `bench_fullsim.py --configs baseline:legacy baseline:timed` compares the
+  two traffic controls on the same seeds. Outcome on 16 seeds × 1 h, after the fixes of §18: fewer
+  runs with a stall over 5 minutes (2 vs 5), +2.2 deliveries/h [−2.8, +8.4] and less robot time stuck.
+  The direction is right, but the paired intervals include zero. The first A/B, before the
+  unsent-release bug was found, showed the opposite (7 stalled runs vs 2): the atomic sections had
+  made that older bug frequent.
+
+## 16. Imperfect networks
+
+* VDA 5050 runs over MQTT, usually at QoS 0: messages can be late or lost, and robots drop off Wi-Fi.
+  The in-process bus can now emulate that on the simulation clock (`NetworkModel`: latency, jitter,
+  loss on `uagv/#`, disconnect/reconnect with last will and retained re-delivery), deterministically
+  from a seed, so the benchmarks stay reproducible.
+* Two bugs it exposed are fixed: a robot that reconnected never announced itself `ONLINE` again (its
+  last will stayed retained and the fleet never dispatched it again), and a lost order or order update
+  was never re-sent. The fleet manager now compares each robot's `state` (`orderId`,
+  `orderUpdateId`) with what it sent and re-sends after 3 s, cancelling first a stale order the robot
+  is still running. Tests in `tests/test_network.py`.
+
+## 17. The fleet manager is several modules
+
+`fleet/manager.py` had grown to 1 100 lines mixing traffic, order lifecycle, maintenance, VDA
+message building, KPIs and dashboard views. It is now an orchestrator over `model`, `traffic`,
+`vda_orders`, `maintenance`, `kpi` and `views`, and the parts that decide safety-relevant behaviour
+(traffic, safety fields, path following, docking) have unit tests of their own instead of being
+exercised only by whole-shift runs.
+
+## 18. What the 16-seed runs found that 3 seeds had hidden
+
+The first 16-seed run of the full system was bimodal: a run either delivered ~45 pallets/h or the
+whole fleet stood still for most of the hour. The benchmark records the ground-truth context of every
+stuck episode and every contact, so each failure was reproduced and traced rather than tuned away.
+Each one has a regression test that fails without its fix.
+
+* **A released base that never reached the robot.** Any reservation pass can extend *any* robot's
+  base, but only the pass in the fleet manager's tick sent order updates, and only for the robots
+  that pass had extended. When a parked robot left a node because it got a new job, the pass run for
+  that new job extended the waiting robot's base; the next tick saw nothing new to send, and the
+  waiting robot waited, with nothing left to wait for, for the rest of the shift. The bug was older
+  than the atomic critical sections, which made it frequent by granting several nodes at once after
+  a wait. The fleet manager now sends every base that is ahead of what the robot was last sent,
+  whichever pass extended it (`_push_releases`; `tests/test_network.py`).
+* **People trying to walk through a robot that was waiting for them.** A pedestrian walkway crossed
+  a lane where a robot had stopped; people stopped 0.45 m from it (inside its protective field),
+  stepped aside to let it pass, and tried again, for 48 minutes. People now walk round a robot that
+  is standing still, on the side where there is room, and treat a waypoint right next to it as passed
+  (`Human._go_around`; `tests/test_scenarios.py`).
+* **A lost order update left a gap in the route (lossy network).** Update *k* was lost, update *k+1*
+  arrived stitched further along, and the robot applied it: unreleased nodes stayed in the middle of
+  its route, its state reported the latest `orderUpdateId`, and the fleet manager saw nothing to
+  re-send. As VDA 5050 requires, the robot now rejects an update that does not continue its base
+  (`orderUpdateError`); its state keeps the old `orderUpdateId` and the fleet manager re-sends from
+  the robot's position (`tests/test_network.py`).
+* **The rear of a turning robot (higher load).** A contact with a person happened while a robot was
+  driving through a bend: its rear swung out into a person standing beside it, where the straight
+  protective field does not look. While turning faster than 0.1 rad/s the scanner now also stops for
+  anything not on the map beside the rear half, on the outside of the bend, inside the swept circle
+  (+0.15 m); racks and walls along the bend do not count (`tests/robot/test_safety.py`). A first
+  version watched the whole swept circle and multiplied protective stops by seven, and the stops
+  turned into stalls; it was narrowed to the side the rear actually swings to. On 12 seeds × 30 min
+  the narrow rule has ~4× as many (short) protective stops as no rule, with no loss of deliveries
+  (271 vs 255) and less time stuck.
+* **Not a collision: charging contacts.** The remaining "collisions" were robots touching the charger
+  plate at ≤ 0.05 m/s while docking to charge, which is how contact charging docks. They are now logged
+  as `dock_contact`, like `fork_impact` for the docking target; touching a charger faster than
+  0.1 m/s still counts as a collision.
+
+Tried and reverted:
+
+* **A bend-aware protective field.** With the rear swing covered, the contacts left in 48 fleet-hours (288 robot-hours)
+  were the other side of the same geometry: a robot turning left at ~0.3 m/s on a ~0.75 m radius
+  drove its front into a person standing just beside its straight protective field. Watching the
+  band the body will sweep along the arc removed that contact on 12 seeds × 30 min, but froze the
+  fleet in 3 of the 12 runs (a robot stopped in a bend keeps a turn command, and a parked cart or
+  pallet inside the band never leaves). Real scanners switch field sets with the steering angle,
+  tuned per site; that tuning is left open (see limitations).
+* **Holding a spur's access node.** A robot inside a dead-end spur kept the spur's access node
+  reserved until it had backed out. It removes one physical deadlock (a robot backing out into
+  another that was driving past the spur) but blocks the lane for as long as a robot docks in a spur;
+  on 6 seeds × 30 min it cut deliveries by about 10 % and did not reduce long stalls. That deadlock
+  remains (see limitations).
+
+The earlier 3-seed benchmark had read all of this as "seed-to-seed variance".

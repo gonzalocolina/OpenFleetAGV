@@ -30,6 +30,12 @@ class NavConfig:
     rotation_clearance: float = 0.15  # free margin around the swept circle to turn in place when blocked
 
 
+def _seg_dist(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> float:
+    ab = b - a
+    t = float(np.clip(np.dot(p - a, ab) / max(float(np.dot(ab, ab)), 1e-9), 0.0, 1.0))
+    return float(np.linalg.norm(p - (a + t * ab)))
+
+
 class PathFollower:
     def __init__(self, length: float, width: float, cfg: NavConfig | None = None) -> None:
         self.length, self.width = length, width
@@ -63,6 +69,15 @@ class PathFollower:
             a, b = self.path[self.progress_idx], self.path[self.progress_idx + 1]
             ab = b - a
             if np.dot(p - a, ab) / max(np.dot(ab, ab), 1e-9) >= 1.0 or np.linalg.norm(p - b) < 0.35:
+                self.progress_idx += 1
+            elif (
+                self.progress_idx + 2 < len(self.path)
+                and np.linalg.norm(p - b) < 1.0
+                and _seg_dist(p, b, self.path[self.progress_idx + 2]) < _seg_dist(p, a, b)
+            ):
+                # the corner was cut: the robot is already on the next segment, short of the vertex.
+                # Staying on this one would put the lookahead point a few cm away and the robot would
+                # turn round it for ever.
                 self.progress_idx += 1
             else:
                 break

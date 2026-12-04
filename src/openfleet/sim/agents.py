@@ -193,7 +193,10 @@ class Human:
                     # a machine that is standing still is walked around, not waited for: it may
                     # well be standing still *because* this person is in its protective field
                     stopped = abs(r.v) < 0.05 and abs(r.w) < 0.05
-                    if self.blocked_for > 1.0 and not (stopped and self._go_around(world, r, tx, ty)):
+                    # with no way round (boxed in between machines), first step back out of its reach
+                    if self.blocked_for > 1.0 and not (
+                        stopped and (self._go_around(world, r, tx, ty) or self._escape(world, r))
+                    ):
                         self._step_aside(world, r)
                     return
         for f in world.forklifts:

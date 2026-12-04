@@ -116,3 +116,16 @@ def test_remaining_length_counts_from_the_robot_not_from_the_segment_start():
     f.set_path([(7.66, 5.73), (8.0, 4.2)], final_theta=None)
     rem = f.remaining_length(Pose2D(8.0, 4.66, -math.pi / 2))
     assert abs(rem - 0.46) < 0.02
+
+
+def test_a_cut_corner_moves_on_to_the_next_segment():
+    # Regression (lossy network, seeds 2 and 5): a cart robot leaving the kitting station cut the
+    # corner at NK2 and stood 0.6 m past it on the westbound lane, still "on" the segment into NK2.
+    # The lookahead point was 12 cm away and the robot turned on the spot for the rest of the hour.
+    f = PathFollower(1.1, 0.5)
+    f.set_path([(46.89, 26.04), (47.0, 25.2), (43.0, 25.2)], final_theta=None)
+    pose = Pose2D(46.38, 25.22, math.radians(-118))
+    f.compute(pose, 0.0, 1.0, np.zeros((0, 2)))
+    assert f.progress_idx == 1
+    pose, _ = drive(f, pose, steps=400)
+    assert pose.x < 43.5  # it drove on along the lane

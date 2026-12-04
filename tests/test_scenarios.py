@@ -102,3 +102,40 @@ def test_people_stop_yielding_to_a_robot_that_waits_for_them():
             cleared_at = k * 0.05
             break
     assert cleared_at is not None and cleared_at < 40.0, (h.x, h.y, h.yield_to)
+
+
+def test_a_person_boxed_in_behind_a_reversing_robot_steps_back_out_of_its_way():
+    """Seed 14 (16-seed run): a cart robot backing out of the line-side supermarket stopped for a
+    person behind it. The person wanted to walk south past its rear, had a pallet robot waiting at
+    the line on the other side, found no way round, and stepped "aside" onto the same spot again
+    and again, 0.45 m from the robot: it waited for them for the rest of the hour.
+    Poses taken from that run at t = 305 s. In isolation the person sometimes finds a way out even
+    without the fix (the exact lock depended on the rest of that run's state, and was checked by
+    replaying a snapshot of it); this test pins down that they do get out of the robot's field."""
+    layout = default_layout()
+    w = World(
+        layout,
+        [("CRT-02", "cart"), ("AMR-02", "pallet")],
+        seed=0,
+        n_humans=1,
+        n_forklifts=0,
+        start_nodes=["LS2", "L3"],
+    )
+    w.spawn_load("SUP_2", jitter=False).pose = Pose2D(34.97884, 19.49763, -3.13910)
+    w.spawn_load("LINE_3", jitter=False).pose = Pose2D(41.41601, 21.00923, 0.00123)
+    cart, amr = w.robots["CRT-02"], w.robots["AMR-02"]
+    cart.pose = Pose2D(36.76933, 19.50209, -3.13910)
+    amr.pose = Pose2D(38.72226, 21.00590, 0.00123)
+    h = w.humans[0]
+    h.x, h.y, h.theta = 37.69289, 20.00068, -1.56830
+    h.speed, h.wait, h.v = 0.98, 0.0, 0.0
+    h.path = [(37.69724, 18.25440), (35.62198, 21.65650), (36.76576, 22.78490), (40.27665, 24.83624)]
+    h.yield_to, h.blocked_for, h.pinned_for = "CRT-02", 0.86, 3.95
+    h.no_yield_to, h.no_yield_for = "AMR-02", 0.95
+    from openfleet.sim.world import _point_in_poly_dist
+
+    gaps = []
+    for _ in range(int(20 / 0.05)):  # neither robot moves
+        h.step(0.05, w)
+        gaps.append(_point_in_poly_dist(cart.footprint(), h.x, h.y))
+    assert max(gaps) > 0.8, (h.x, h.y, h.path[:3])  # out of the reversing robot's field

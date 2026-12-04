@@ -185,7 +185,7 @@ pipeline works on those images, not how it would do on a real camera.
 
 The battery and failure models are trained **and tested** on telemetry from the simulator's own
 degradation model, with failure rates far above a real fleet's. They show that telemetry →
-features → LightGBM → fleet decision is wired end to end (the dashboard's *Simulate fault* button
+features → LightGBM → fleet decision is wired end to end (the dashboard's *Fault (demo)* button
 exercises it); they do not show predictive skill, which only real fleet data with failure labels
 could. For the record, on that synthetic data: failure warning ROC-AUC 0.81 (threshold rules 0.73),
 battery minutes-to-empty MAE 50 min (coulomb counting 133 min) —
@@ -249,7 +249,7 @@ Or with Docker: `docker compose up --build`.
 
 In the dashboard you can follow a robot's camera with its detections, watch the safety fields grow with speed,
 create transport orders, switch between the baseline and the AI dispatcher, speed up the simulation (×10), inspect
-every VDA 5050 message, and press **"Simulate fault"** on a robot: the predictive model flags it a few minutes before
+every VDA 5050 message, and press **"Fault (demo)"** on a robot: the predictive model flags it a few minutes before
 the breakdown and the fleet manager sends it to maintenance.
 
 Other commands:

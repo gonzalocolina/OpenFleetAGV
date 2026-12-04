@@ -1,8 +1,10 @@
 # OpenFleetAGV dashboard
 
-Real-time web dashboard of the fleet manager: live map (canvas), KPIs, robot
-detail with onboard camera, fleet and order tables,
-event and VDA 5050 logs. Spanish by default (ES/EN toggle), dark by default.
+Real-time web dashboard of the fleet manager: live map (canvas), KPI tiles with
+trend and sparkline, a fleet overview (state breakdown, robot cards), robot
+detail with onboard camera and current mission, fleet and order tables, event
+and VDA 5050 logs with filters. Operator actions report their outcome as toasts.
+Spanish by default (ES/EN toggle), dark by default (light theme available).
 
 The backend contract is [`../docs/api.md`](../docs/api.md).
 
@@ -38,10 +40,12 @@ src/
   store.ts             pure snapshot reducer (KPI history, event log) + external store
   i18n.ts              the single ES/EN dictionary (`en` is type-checked against `es`)
   prefs.tsx            language and theme
+  toast.ts             global store of short-lived action notifications
   map/transform.ts     world <-> screen transforms, hit testing, interpolation
   map/draw.ts          canvas drawing (high-DPI aware)
   map/MapView.tsx      pan/zoom, selection, layers, legend
-  components/          header, KPI bar, panels and tables
+  components/          header, KPI bar, fleet overview, robot panel, tables, logs
+  index.css            design tokens (dark/light), Inter font, shared component classes
 mock/
   server.mjs           mock of the whole contract
   layout.json          export of the reference layout
@@ -59,7 +63,10 @@ Regenerate `mock/layout.json` after changing the warehouse (from the repo root):
 
 Mouse wheel zooms around the cursor, drag pans, click selects a robot. With the
 map focused: arrows pan, `+`/`-` zoom, `0` fits to screen, `Esc` deselects. When
-a robot is selected, lidar points and detections show only that robot.
+a robot is selected, lidar points and detections show only that robot. Robot
+labels avoid each other (moved below or further out, with a leader line).
+In the robot panel the arrows step through the fleet and ← returns to the
+overview.
 
 ## Notes and assumptions
 
@@ -70,7 +77,9 @@ a robot is selected, lidar points and detections show only that robot.
 - Load and carry-offset dimensions in `map/draw.ts` mirror
   `openfleet.world.layout` and `openfleet.common.specs`.
 - KPI sparklines are built in the browser from the snapshots received since the
-  page was loaded (one sample every 2 s of simulation time, last 120).
+  page was loaded (one sample every 2 s of simulation time, last 120). The trend
+  under each value compares with the sample one simulated minute earlier.
+- The font (Inter) is bundled with the build, so the dashboard works offline.
 - In development, React's strict mode logs one "WebSocket is closed before the
   connection is established" warning at startup; it does not happen in builds.
 - The mock is only a stand-in: its motion and KPIs are not realistic.

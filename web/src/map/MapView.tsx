@@ -1,8 +1,9 @@
-import { Layers as LayersIcon, Maximize2, Minus, Plus } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Bot, Forklift, Layers as LayersIcon, LoaderCircle, Map as MapIcon, Maximize2, Minus, PersonStanding, Plus } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePrefs } from '../prefs'
 import { load, save } from '../lib/storage'
 import { store } from '../store'
+import { useDashboard } from '../useStore'
 import type { Layout, RobotState, Snapshot } from '../types'
 import { DEFAULT_LAYERS, drawMap, LAYER_KEYS, type Layers, type Scene } from './draw'
 import { MAP_PALETTES, STATE_COLORS } from './palette'
@@ -61,6 +62,17 @@ export function MapView({ layout, selectedId, onSelect }: Props) {
   const snapshotRef = useRef<Snapshot | null>(null)
   const [layers, setLayers] = useState<Layers>(() => ({ ...DEFAULT_LAYERS, ...load('layers', {}) }))
   const [panel, setPanel] = useState<'layers' | null>(null)
+  const countsKey = useDashboard((s) => {
+    const snap = s.snapshot
+    if (!snap) return ''
+    return [snap.humans.length, snap.forklifts.length, ...snap.robots.map((r) => r.state)].join('|')
+  })
+  const counts = useMemo(() => {
+    const [humans = '0', forklifts = '0', ...states] = countsKey ? countsKey.split('|') : []
+    const byState: Partial<Record<RobotState, number>> = {}
+    for (const st of states as RobotState[]) byState[st] = (byState[st] ?? 0) + 1
+    return { humans: Number(humans), forklifts: Number(forklifts), robots: states.length, states: byState }
+  }, [countsKey])
 
   const propsRef = useRef({ layout, selectedId, layers, theme, lang, tv })
   useEffect(() => {
@@ -73,7 +85,7 @@ export function MapView({ layout, selectedId, onSelect }: Props) {
   const currentView = useCallback((): View | null => {
     const { layout: l } = propsRef.current
     if (!l) return null
-    return viewRef.current ?? fitView(l, sizeRef.current)
+    return viewRef.current ?? fitView(l, sizeRef.current, 30)
   }, [])
 
   const zoom = useCallback(
@@ -249,80 +261,122 @@ export function MapView({ layout, selectedId, onSelect }: Props) {
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={t('map.title')}>
+      <div className="panel-head">
+        <span className="panel-title">
+          <MapIcon size={14} className="text-accent" />
+          {t('map.title')}
+        </span>
+        <span className="text-[11px] text-muted">{layout?.mapId ?? ''}</span>
+        <span className="flex-1" />
+        <ul className="flex items-center gap-3 text-[11px] text-ink-2" aria-label={t('map.counts')}>
+          <li className="flex items-center gap-1.5" title={t('map.legend.robots')}>
+            <Bot size={13} className="text-muted" />
+            <span className="font-semibold text-ink tabular-nums">{counts.robots}</span>
+            {t('map.legend.robots')}
+          </li>
+          <li className="flex items-center gap-1.5">
+            <PersonStanding size={13} className="text-muted" />
+            <span className="font-semibold text-ink tabular-nums">{counts.humans}</span>
+            {t('map.legend.humans')}
+          </li>
+          <li className="flex items-center gap-1.5">
+            <Forklift size={13} className="text-muted" />
+            <span className="font-semibold text-ink tabular-nums">{counts.forklifts}</span>
+            {t('map.legend.forklifts')}
+          </li>
+        </ul>
+      </div>
       <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
         <canvas
           ref={canvasRef}
           tabIndex={0}
           role="img"
           aria-label={`${t('map.title')}. ${t('map.hint')}`}
+          title={t('map.hint')}
           className="absolute inset-0 h-full w-full touch-none"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={() => (drag.current = null)}
+          onPointerLeave={() => cursorRef.current && (cursorRef.current.textContent = '')}
           onKeyDown={onKeyDown}
         />
         {!layout && (
-          <div className="absolute inset-0 grid place-items-center text-sm text-muted">{t('map.loading')}</div>
+          <div className="absolute inset-0 grid place-items-center text-sm text-muted">
+            <span className="flex items-center gap-2">
+              <LoaderCircle size={16} className="animate-spin" />
+              {t('map.loading')}
+            </span>
+          </div>
         )}
 
-        <div className="absolute top-2 right-2 flex flex-col items-end gap-1">
-          <div className="flex gap-1">
-            <button type="button" className="map-btn" title={t('map.zoomIn')} aria-label={t('map.zoomIn')} onClick={() => zoom(1.3)}>
+        <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5">
+          <div className="flex flex-col overflow-hidden rounded-lg border border-line bg-panel/85 shadow-lg backdrop-blur">
+            <button type="button" className="grid size-8 cursor-pointer place-items-center text-ink-2 hover:bg-panel-3 hover:text-ink" title={t('map.zoomIn')} aria-label={t('map.zoomIn')} onClick={() => zoom(1.3)}>
               <Plus size={15} />
             </button>
-            <button type="button" className="map-btn" title={t('map.zoomOut')} aria-label={t('map.zoomOut')} onClick={() => zoom(1 / 1.3)}>
+            <button type="button" className="grid size-8 cursor-pointer place-items-center border-y border-line text-ink-2 hover:bg-panel-3 hover:text-ink" title={t('map.zoomOut')} aria-label={t('map.zoomOut')} onClick={() => zoom(1 / 1.3)}>
               <Minus size={15} />
             </button>
-            <button type="button" className="map-btn" title={t('map.fit')} aria-label={t('map.fit')} onClick={fit}>
-              <Maximize2 size={15} />
-            </button>
-            <button
-              type="button"
-              className="map-btn !w-auto gap-1.5 px-2"
-              aria-expanded={panel === 'layers'}
-              onClick={() => setPanel(panel === 'layers' ? null : 'layers')}
-            >
-              <LayersIcon size={15} /> {t('map.layers')}
+            <button type="button" className="grid size-8 cursor-pointer place-items-center text-ink-2 hover:bg-panel-3 hover:text-ink" title={t('map.fit')} aria-label={t('map.fit')} onClick={fit}>
+              <Maximize2 size={14} />
             </button>
           </div>
-          {panel === 'layers' && (
-            <fieldset className="panel max-h-[60vh] w-56 overflow-auto p-2 text-xs shadow-xl">
-              {LAYER_KEYS.map((key) => (
-                <label key={key} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 hover:bg-panel-2">
-                  <input
-                    type="checkbox"
-                    className="accent-accent"
-                    checked={layers[key]}
-                    onChange={(e) => setLayers((l) => ({ ...l, [key]: e.target.checked }))}
-                  />
-                  {t(`map.layer.${key}`)}
-                </label>
-              ))}
-            </fieldset>
-          )}
+          <button
+            type="button"
+            className={`map-btn ${panel === 'layers' ? '!border-accent !text-accent' : ''}`}
+            title={t('map.layers')}
+            aria-label={t('map.layers')}
+            aria-expanded={panel === 'layers'}
+            onClick={() => setPanel(panel === 'layers' ? null : 'layers')}
+          >
+            <LayersIcon size={15} />
+          </button>
         </div>
+        {panel === 'layers' && (
+          <fieldset className="panel absolute top-3 right-14 max-h-[calc(100%-24px)] w-60 overflow-auto p-2 text-xs shadow-2xl">
+            <legend className="sr-only">{t('map.layers')}</legend>
+            <div className="label px-1.5 pt-0.5 pb-1.5">{t('map.layers')}</div>
+            {LAYER_KEYS.map((key) => (
+              <label key={key} className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-1.5 py-1.5 hover:bg-panel-2">
+                {t(`map.layer.${key}`)}
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="peer sr-only"
+                  checked={layers[key]}
+                  onChange={(e) => setLayers((l) => ({ ...l, [key]: e.target.checked }))}
+                />
+                <span className="relative h-4 w-7 shrink-0 rounded-full bg-panel-3 transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-accent after:absolute after:top-0.5 after:left-0.5 after:size-3 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-3" />
+              </label>
+            ))}
+          </fieldset>
+        )}
 
+        <span
+          ref={cursorRef}
+          className="pointer-events-none absolute right-3 bottom-3 rounded-md bg-panel/85 px-2 py-0.5 font-mono text-[10.5px] text-muted tabular-nums shadow backdrop-blur empty:hidden"
+        />
       </div>
 
-      <div className="flex shrink-0 items-start justify-between gap-3 border-t border-line px-2 py-1 text-[11px] text-muted">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-3 py-1.5 text-[11px] text-ink-2">
         <ul className="flex flex-wrap gap-x-3 gap-y-0.5" aria-label={t('map.legend')}>
           {(Object.keys(STATE_COLORS) as RobotState[]).map((s) => (
-            <li key={s} className="flex items-center gap-1">
-              <span className="size-2.5 rounded-sm" style={{ background: STATE_COLORS[s] }} />
+            <li key={s} className={`flex items-center gap-1.5 ${counts.states[s] ? '' : 'opacity-50'}`}>
+              <span className="size-2.5 rounded-[3px]" style={{ background: STATE_COLORS[s] }} />
               {t(`state.${s}`)}
+              {counts.states[s] ? <span className="font-semibold text-ink tabular-nums">{counts.states[s]}</span> : null}
             </li>
           ))}
-          <li className="flex items-center gap-1">
+          <li className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-full" style={{ background: MAP_PALETTES[theme].human }} />
             {t('map.legend.human')}
           </li>
-          <li className="flex items-center gap-1">
-            <span className="h-2 w-3.5" style={{ background: MAP_PALETTES[theme].forklift }} />
+          <li className="flex items-center gap-1.5">
+            <span className="h-2 w-3.5 rounded-[2px]" style={{ background: MAP_PALETTES[theme].forklift }} />
             {t('map.legend.forklift')}
           </li>
         </ul>
-        <span ref={cursorRef} className="shrink-0 tabular-nums" title={t('map.hint')} />
       </div>
     </section>
   )

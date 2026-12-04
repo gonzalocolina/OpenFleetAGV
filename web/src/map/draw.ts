@@ -63,7 +63,7 @@ const CARRY_OFFSET = { pallet: 0.6, cart: 0 } as const
 const PROTECTIVE_MARGIN = 0.4
 const WARNING_MARGIN = 1.2
 const HUMAN_RADIUS = 0.3
-const FONT = 'ui-sans-serif, system-ui, sans-serif'
+const FONT = "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
 
 type Ctx = CanvasRenderingContext2D
 
@@ -420,14 +420,24 @@ function drawRobot(ctx: Ctx, robot: RobotView, selected: boolean, palette: MapPa
   const color = STATE_COLORS[robot.state]
   withPose(ctx, robot.pose, () => {
     if (selected) {
+      rect(ctx, length + 1.1, width + 1.1, 0.5)
+      ctx.fillStyle = color
+      ctx.globalAlpha = 0.22
+      ctx.fill()
+      ctx.globalAlpha = 1
       rect(ctx, length + 0.35, width + 0.35, 0.25)
       ctx.strokeStyle = palette.selection
       ctx.lineWidth = 2 * px
       ctx.stroke()
     }
+    // Drop shadow so robots lift off the floor plan.
+    ctx.save()
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
+    ctx.shadowBlur = 6
     rect(ctx, length, width, 0.14)
     ctx.fillStyle = color
     ctx.fill()
+    ctx.restore()
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)'
     ctx.lineWidth = 1.2 * px
     ctx.stroke()
@@ -505,19 +515,53 @@ function drawLabels(ctx: Ctx, input: DrawInput) {
     }
   }
 
-  // Robot id + battery bar.
+  // Robot id + battery bar. Labels are placed greedily (selected robot first) and
+  // nudged upwards, with a leader line, when they would cover another label.
   ctx.font = `700 11px ${FONT}`
-  for (const robot of scene.robots) {
+  const placed: [number, number, number, number][] = []
+  const overlaps = (x: number, y: number, w: number, h: number) =>
+    placed.some(([px0, py0, pw, ph]) => x < px0 + pw && px0 < x + w && y < py0 + ph && py0 < y + h)
+  const ordered = [...scene.robots].sort((a, b) => Number(b.id === input.selectedId) - Number(a.id === input.selectedId))
+  for (const robot of ordered) {
     const [sx, sy] = worldToScreen(view, robot.pose.x, robot.pose.y)
     const half = (Math.hypot(robot.footprint.length, robot.footprint.width) / 2) * view.scale
-    const top = sy - Math.min(half, robot.footprint.length * view.scale * 0.5) - 14
-    pill(ctx, robot.id, sx, top, palette, palette.text)
+    const extent = Math.min(half, robot.footprint.length * view.scale * 0.5)
+    const selected = input.selectedId === robot.id
+    const w0 = ctx.measureText(robot.id).width + 20
+    // Above, below, then further out on either side; stay inside the canvas.
+    const above = sy - extent - 19
+    const below = sy + extent + 12
+    const candidates = [above, below, above - 24, below + 24, above - 48].filter((y) => y > 10 && y < size.height - 16)
+    const top = candidates.find((y) => !overlaps(sx - w0 / 2, y - 8, w0, 23)) ?? candidates[0] ?? above
+    placed.push([sx - w0 / 2, top - 8, w0, 23])
+    if (top < above - 4 || top > below + 4) {
+      ctx.strokeStyle = palette.textMuted
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(sx, top < sy ? top + 14 : top - 8)
+      ctx.lineTo(sx, top < sy ? sy - extent - 2 : sy + extent + 2)
+      ctx.stroke()
+    }
+    ctx.fillStyle = selected ? STATE_COLORS[robot.state] : palette.labelBg
+    ctx.beginPath()
+    ctx.roundRect(sx - w0 / 2, top - 8, w0, 16, 8)
+    ctx.fill()
+    ctx.fillStyle = selected ? '#ffffff' : STATE_COLORS[robot.state]
+    ctx.beginPath()
+    ctx.arc(sx - w0 / 2 + 8, top, 3, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = selected ? '#ffffff' : palette.text
+    ctx.fillText(robot.id, sx + 5, top + 0.5)
     const w = 30
     const soc = Math.min(1, Math.max(0, robot.battery.soc))
     ctx.fillStyle = palette.labelBg
-    ctx.fillRect(sx - w / 2 - 1, top + 7, w + 2, 5)
-    ctx.fillStyle = soc < 0.2 ? '#dc3c3d' : soc < 0.4 ? '#fbb315' : '#0aac23'
-    ctx.fillRect(sx - w / 2, top + 8, w * soc, 3)
+    ctx.beginPath()
+    ctx.roundRect(sx - w / 2 - 1, top + 9, w + 2, 5, 2.5)
+    ctx.fill()
+    ctx.fillStyle = soc < 0.2 ? '#e5484d' : soc < 0.4 ? '#f5b428' : '#19b83a'
+    ctx.beginPath()
+    ctx.roundRect(sx - w / 2, top + 10, Math.max(3, w * soc), 3, 1.5)
+    ctx.fill()
   }
 
   // Scale bar.

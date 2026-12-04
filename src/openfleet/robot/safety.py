@@ -31,7 +31,10 @@ class SafetyConfig:
     warning_side: float = 0.6  # lateral extension of the warning field beyond the protective width (m)
     clear_time: float = 0.5  # time the field must stay clear before restarting (s)
     turn_rate: float = 0.1  # yaw rate above which a moving robot also watches its swept circle (rad/s)
-    turn_margin: float = 0.15  # extra radius of that circle: corner speed x response time + margin (m)
+    bend_time_margin: float = (
+        0.3  # sweep the footprint along the arc this much longer than the stopping time (s)
+    )
+    bend_margin: float = 0.08  # clearance around the footprint swept along the arc (m)
 
 
 class SafetyScanner:
@@ -98,18 +101,11 @@ class SafetyScanner:
                 # turning on the spot: a circular field around the footprint
                 in_prot = in_prot or bool(np.any(np.hypot(points[:, 0], points[:, 1]) < r))
             elif abs(w_cmd) > c.turn_rate:
-                # turning while driving: the rear swings out towards the outside of the bend, where the
-                # straight field does not look. A person (or anything not on the map) beside the rear
-                # half on that side, inside the swept circle, stops the robot; racks and walls do not.
-                outer = -1.0 if w_cmd * direction > 0 else 1.0  # left turn: the rear swings right
-                near = (
-                    (x < 0.0)
-                    & (points[:, 1] * outer > 0.0)
-                    & (np.hypot(points[:, 0], points[:, 1]) < r + c.turn_margin)
-                )
-                if unmapped is not None:
-                    near &= unmapped
-                in_prot = in_prot or bool(np.any(near))
+                # turning while driving: the body sweeps sideways, where the straight field does
+                # not look (the rear swings out on the outside of the bend, the front corner cuts the
+                # inside). Anything not on the map inside the footprint moved along the arc for the
+                # stopping time stops the robot; racks and walls along a bend do not.
+                in_prot = in_prot or self._swept_by_turn(points, v_cmd, w_cmd, speed, direction, unmapped)
         if in_prot:
             if self.state != "protective":
                 self.protective_stops += 1
@@ -123,3 +119,56 @@ class SafetyScanner:
             return float(np.clip(v_cmd, -c.warning_speed, c.warning_speed)), w_cmd
         self.state = "clear"
         return v_cmd, w_cmd
+
+    def _swept_by_turn(
+        self,
+        points: np.ndarray,
+        v_cmd: float,
+        w_cmd: float,
+        speed: float,
+        direction: float,
+        unmapped: np.ndarray | None,
+    ) -> bool:
+        """Something not on the map that the footprint will sweep along the arc before it could stop.
+
+        On a bend the rear corner on the outside and the front corner on the inside move sideways,
+        into space the straight protective field never looks at. Real scanners switch to field sets
+        shaped for the steering angle. Here the footprint (carried pallet included) is moved along
+        the commanded arc for the stopping time (response + braking) plus a margin.
+
+        Two earlier versions froze the fleet: a fixed circle round the rear stopped robots on gentle
+        bends for objects 1.4 m to the side, and a band along the whole bend stopped them for parked
+        carts they would have cleared. Neither object ever moves, so the stop never ended. This test
+        only fires for what the body would actually touch within the stopping time.
+        """
+        c = self.cfg
+        pts = points if unmapped is None else points[unmapped]
+        if not len(pts):
+            return False
+        # the same speed the field set is selected with: a robot standing still is not about to
+        # travel at the commanded speed, and straight ahead belongs to the speed-sized straight field
+        v = direction * speed
+        w = w_cmd * (speed / abs(v_cmd)) if abs(v_cmd) > 1e-6 else w_cmd
+        horizon = c.t_response + abs(v) / c.a_brake + c.bend_time_margin
+        hf = self.length / 2 + self.front_extra + c.bend_margin
+        hr = self.length / 2 + c.bend_margin
+        hw = self.width / 2 + c.bend_margin
+        reach = math.hypot(max(hf, hr), hw) + abs(v) * horizon
+        pts = pts[np.hypot(pts[:, 0], pts[:, 1]) < reach]
+        ahead = pts[:, 0] * direction > 0.0
+        pts = pts[~(ahead & (np.abs(pts[:, 1]) < self.width / 2 + self.cfg.side_margin))]
+        if not len(pts):
+            return False
+        for k in range(1, 7):
+            t = horizon * k / 6
+            th = w * t
+            if abs(w) > 1e-6:
+                ox, oy = v / w * math.sin(th), v / w * (1.0 - math.cos(th))
+            else:
+                ox, oy = v * t, 0.0
+            dx, dy = pts[:, 0] - ox, pts[:, 1] - oy
+            ct, st = math.cos(th), math.sin(th)
+            xf, yf = dx * ct + dy * st, -dx * st + dy * ct
+            if np.any((xf > -hr) & (xf < hf) & (np.abs(yf) < hw)):
+                return True
+        return False

@@ -59,6 +59,9 @@ class Human:
         self.yield_wait = 0.0
         self.pinned_for = 0.0  # standing still right next to a machine
         self.escaping_from: str | None = None  # walking out of a stopped robot's turning circle
+        self.stopped_for = 0.0  # time the robot this person is yielding to has been standing still
+        self.no_yield_to: str | None = None  # a stopped robot this person has given up waiting for
+        self.no_yield_for = 0.0
 
     def _new_goal(self) -> None:
         names = list(self.layout.ped_nodes)
@@ -74,6 +77,8 @@ class Human:
     def _robot_coming(self, world: World):
         """A robot whose driving corridor (next 3 m) contains this person, if any."""
         for r in world.robots.values():
+            if r.id == self.no_yield_to:
+                continue
             dx, dy = self.x - r.pose.x, self.y - r.pose.y
             if dx * dx + dy * dy > 16.0:
                 continue
@@ -113,15 +118,26 @@ class Human:
                 if r is not None:
                     self.wait = 0.0
                     self._step_aside(world, r)
+        if self.no_yield_to is not None:
+            self.no_yield_for -= dt
+            if self.no_yield_for <= 0.0:
+                self.no_yield_to = None
         if self.yield_to is not None and self.arrived_aside:
             r = world.robots.get(self.yield_to)
             self.yield_wait += dt
-            if (
+            still = r is not None and abs(r.v) < 0.05 and abs(r.w) < 0.05
+            self.stopped_for = self.stopped_for + dt if still else 0.0
+            if self.stopped_for > 8.0:
+                # the machine let through is not moving: it is most likely waiting for *this* person
+                # (they still stand inside its field). People stop waiting and walk on, round it.
+                self.no_yield_to, self.no_yield_for = self.yield_to, 20.0
+                self.yield_to, self.arrived_aside, self.yield_wait, self.stopped_for = None, False, 0.0, 0.0
+            elif (
                 r is None
                 or math.hypot(r.pose.x - self.x, r.pose.y - self.y) > r.radius + 1.5
                 or self.yield_wait > 25.0
             ):
-                self.yield_to, self.arrived_aside, self.yield_wait = None, False, 0.0
+                self.yield_to, self.arrived_aside, self.yield_wait, self.stopped_for = None, False, 0.0, 0.0
             else:
                 self.v = 0.0
                 return

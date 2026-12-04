@@ -78,3 +78,27 @@ def test_people_walk_around_a_robot_standing_in_their_way(start, goal):
     # ... and ended up past the robot, without ever touching it
     assert (h.x - r.pose.x) * ux + (h.y - r.pose.y) * uy > 0
     assert closest > 0.3
+
+
+def test_people_stop_yielding_to_a_robot_that_waits_for_them():
+    """Seed 11 (30 min runs): a loaded pallet robot stopped at the NC corner for a person standing in
+    front-left of it, inside the area its body would sweep through the bend. The person had stepped
+    aside to let it pass and kept waiting; after 25 s they tried to walk on, met the robot again and
+    stepped aside again, for 17 minutes. A machine that stays put for a while is walked round."""
+    layout = default_layout()
+    w = World(layout, [("AMR-02", "pallet")], seed=0, n_humans=1, n_forklifts=0, start_nodes=["NC"])
+    r = w.robots["AMR-02"]
+    r.pose = Pose2D(18.30, 24.96, math.radians(-98))
+    h = w.humans[0]
+    h.x, h.y = 18.43, 23.03
+    h.wait, h.path = 0.0, [(18.0, 23.9)]
+    h.yield_to, h.arrived_aside = "AMR-02", True
+    from openfleet.sim.world import _point_in_poly_dist
+
+    cleared_at = None
+    for k in range(int(60 / 0.05)):  # the robot does not move: the person is in its way
+        h.step(0.05, w)
+        if _point_in_poly_dist(r.footprint(), h.x, h.y) > 1.5:
+            cleared_at = k * 0.05
+            break
+    assert cleared_at is not None and cleared_at < 40.0, (h.x, h.y, h.yield_to)

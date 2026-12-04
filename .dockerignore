@@ -10,3 +10,7 @@ ros2/build
 ros2/install
 ros2/log
 *.log
+.venv-rocm
+.pytest_cache
+.ruff_cache
+results/parts

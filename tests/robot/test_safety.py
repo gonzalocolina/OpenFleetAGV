@@ -1,5 +1,7 @@
 """Unit tests of the emulated safety scanner (speed-dependent fields, stops, muting)."""
 
+import math
+
 import numpy as np
 import pytest
 
@@ -90,14 +92,24 @@ def test_carried_pallet_extends_the_front_field():
 
 
 def test_turning_while_driving_watches_where_the_rear_swings():
-    """Seen at higher load: a robot turning left at 0.4 m/s and 0.36 rad/s swung its rear to the
-    right into a person standing there; the straight field never looked there."""
+    """Seen at higher load: a robot turning left at 0.4 m/s and 0.36 rad/s (radius 1.1 m) swung its
+    rear to the right into a person standing there; the straight field never looked there."""
     s = SafetyScanner(L, W)
-    person = pts((-0.7, -0.75))  # beside the rear, on the right
+    person = pts((-0.7, -0.55))  # beside the rear, on the right, where the corner will pass
     unmapped = np.array([True])
     assert s.apply(0.0, person, 0.4, 0.0, 0.4, unmapped=unmapped) == (0.4, 0.0)  # driving straight
     assert s.apply(1.0, person, 0.4, 0.36, 0.4, unmapped=unmapped) == (0.0, 0.0)  # turning left
     assert s.state == "protective"
+
+
+def test_a_gentle_bend_does_not_stop_for_objects_the_rear_cannot_reach():
+    """Regression: a loaded robot leaving a dock curved right at 0.8 m/s and 0.1 rad/s (radius 7.5 m)
+    and stopped for good for a robot 1.4 m to its left: a fixed circle round the rear saw it, but
+    on that radius the rear swings out by 5 cm."""
+    s = SafetyScanner(L, W)
+    s.front_extra = 0.3
+    other = pts((-0.19, 1.39), (-0.32, 1.37), (0.03, 1.45))
+    assert s.apply(0.0, other, 0.79, -0.105, 0.0, unmapped=np.ones(3, bool)) == (0.79, -0.105)
 
 
 def test_the_inside_of_a_bend_and_racks_do_not_stop_a_turning_robot():
@@ -106,3 +118,53 @@ def test_the_inside_of_a_bend_and_racks_do_not_stop_a_turning_robot():
     assert s.apply(0.0, left_rear, 0.4, 0.36, 0.4, unmapped=np.array([True])) == (0.4, 0.36)
     rack = pts((-0.7, -0.75))
     assert s.apply(1.0, rack, 0.4, 0.36, 0.4, unmapped=np.array([False])) == (0.4, 0.36)
+
+
+def _person(cx, cy, r=0.25, n=12):
+    """Lidar endpoints on the side of a standing person facing the robot."""
+    a0 = math.atan2(-cy, -cx)
+    a = a0 + np.linspace(-1.2, 1.2, n)
+    return np.stack([cx + r * np.cos(a), cy + r * np.sin(a)], axis=1)
+
+
+def _rotate_about(px, py, cx, cy, ang):
+    c, s = math.cos(ang), math.sin(ang)
+    return cx + (px - cx) * c - (py - cy) * s, cy + (px - cx) * s + (py - cy) * c
+
+
+def test_front_corner_on_the_inside_of_a_tight_bend_stops_for_a_person():
+    """The contact left in the 16-seed benchmark (twice, same geometry): a robot turning left at
+    0.3 m/s and 0.41 rad/s (radius 0.73 m) drove its front-left corner into a person standing
+    beside its straight protective field. Recorded at contact: person at (0.73, 0.67) in the robot
+    frame. Half a second earlier (the person seen from where the robot was) it must already stop."""
+    v, w = 0.3, 0.41
+    r = v / w
+    # in the robot frame a standing person circles the turning centre (0, r) at -w: half a second
+    # before the contact they were w * 0.5 further round
+    px, py = _rotate_about(0.73, 0.67, 0.0, r, w * 0.5)
+    scan = _person(px, py)
+    s = SafetyScanner(L, W)
+    assert s.apply(0.0, scan, v, 0.0, v, unmapped=np.ones(len(scan), bool)) == (v, 0.0)  # straight: not seen
+    assert s.apply(1.0, scan, v, w, v, unmapped=np.ones(len(scan), bool)) == (0.0, 0.0)
+    assert s.state == "protective"
+
+
+def test_bend_field_ignores_people_the_body_will_clear_and_mapped_structure():
+    v, w = 0.3, 0.41
+    s = SafetyScanner(L, W)
+    outside = _person(0.5, -1.6)  # well outside the bend, ahead-right
+    assert s.apply(0.0, outside, v, w, v, unmapped=np.ones(len(outside), bool)) == (v, w)
+    later = _person(*_rotate_about(0.73, 0.67, 0.0, v / w, w * 3.0))  # 3 s away along the bend
+    assert s.apply(1.0, later, v, w, v, unmapped=np.ones(len(later), bool))[0] > 0.0
+    rack = _person(*_rotate_about(0.73, 0.67, 0.0, v / w, w * 0.5))
+    assert s.apply(2.0, rack, v, w, v, unmapped=np.zeros(len(rack), bool))[0] > 0.0
+
+
+def test_a_stopped_robot_does_not_sweep_at_the_commanded_speed():
+    """Regression (30 min runs, seed 7): a robot standing 0.46 m before its pre-dock node was
+    commanded 0.98 m/s with a slight turn. Swept at that speed the footprint reached the pallet
+    waiting at the dock 1.5 m ahead, so it never started again. Straight ahead is the straight
+    field's job, sized with the current speed."""
+    s = SafetyScanner(L, W)
+    pallet_face = pts(*[(2.45, y) for y in np.linspace(-0.45, 0.2, 8)])
+    assert s.apply(0.0, pallet_face, 0.98, -0.108, 0.0, unmapped=np.ones(8, bool))[0] > 0.0

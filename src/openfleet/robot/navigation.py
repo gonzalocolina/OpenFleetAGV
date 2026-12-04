@@ -27,6 +27,7 @@ class NavConfig:
     decel: float = 0.45  # comfortable deceleration for planned stops (m/s^2)
     curvature_slowdown: float = 0.9  # speed reduced at curvature 1/r > this...
     obstacle_margin: float = 0.45  # stop this far before obstacles detected ahead
+    rotation_clearance: float = 0.15  # free margin around the swept circle to turn in place when blocked
 
 
 class PathFollower:
@@ -51,8 +52,9 @@ class PathFollower:
         if len(self.path) == 0:
             return 0.0
         p = np.array([pose.x, pose.y])
-        seg = self.path[self.progress_idx :]
-        d = float(np.linalg.norm(seg[0] - p)) if len(seg) else 0.0
+        seg = self.path[self.progress_idx + 1 :] if self.progress_idx + 1 < len(self.path) else self.path[-1:]
+        # from the robot to the next vertex, then along the path (not back to the segment start)
+        d = float(np.linalg.norm(seg[0] - p))
         return d + float(np.linalg.norm(np.diff(seg, axis=0), axis=1).sum()) if len(seg) > 1 else d
 
     def _closest_progress(self, p: np.ndarray) -> None:
@@ -134,7 +136,33 @@ class PathFollower:
         w = v * curvature
         if v < 0.05 and abs(alpha) > 0.1 and not math.isfinite(self.obstacle_dist):
             w = float(np.clip(c.k_rot * alpha, -0.6, 0.6))
+        elif v < 0.05 and math.isfinite(self.obstacle_dist):
+            w = self._straighten(pose, scan_pts)
         return float(v), float(w), False
+
+    def _straighten(self, pose: Pose2D, scan_pts: np.ndarray) -> float:
+        """Stopped by an obstacle while not aligned with the lane: turn in place towards it.
+
+        A robot that brakes for an obstacle half-way through a corner stops at whatever heading
+        it had, and the corridor it checks points along that heading. An object *beside* the
+        lane (the rear of a robot standing in a station spur) can then sit in the corridor only
+        because the turn is unfinished, and the robot would wait for it forever. Turning to the
+        direction of the current path segment is safe when nothing is within the circle the
+        footprint sweeps while rotating; if the obstacle really is on the path, the corridor
+        still sees it once the robot is aligned, and it waits as before.
+        """
+        if self.progress_idx >= len(self.path) - 1:
+            return 0.0
+        a, b = self.path[self.progress_idx], self.path[self.progress_idx + 1]
+        if float(np.linalg.norm(b - a)) < 1e-6:
+            return 0.0
+        err = wrap_angle(math.atan2(b[1] - a[1], b[0] - a[0]) - pose.theta)
+        if abs(err) < 0.05:
+            return 0.0
+        sweep = math.hypot(self.length / 2, self.width / 2) + self.cfg.rotation_clearance
+        if len(scan_pts) and float(np.min(np.hypot(scan_pts[:, 0], scan_pts[:, 1]))) < sweep:
+            return 0.0
+        return float(np.clip(self.cfg.k_rot * err, -0.5, 0.5))
 
     def _passed(self, p: np.ndarray) -> bool:
         if len(self.path) < 2:

@@ -53,3 +53,66 @@ def test_ignores_obstacles_outside_the_corridor():
     v_free, _, _ = f.compute(Pose2D(0, 0, 0), 1.0, 1.0, np.zeros((0, 2)))
     v_side, _, _ = f.compute(Pose2D(0, 0, 0), 1.0, 1.0, np.array([[2.0, 1.5]]))
     assert v_side == v_free
+
+
+def _to_robot(pose: Pose2D, pts: np.ndarray) -> np.ndarray:
+    c, s = math.cos(pose.theta), math.sin(pose.theta)
+    d = pts - np.array([pose.x, pose.y])
+    return np.stack([d[:, 0] * c + d[:, 1] * s, -d[:, 0] * s + d[:, 1] * c], axis=1)
+
+
+def _parked_robot_outline() -> np.ndarray:
+    """A pallet robot standing in a station spur north of the lane (y = 25.2), facing north:
+    its rear edge is 0.75 m from the lane centre line."""
+    xs = np.linspace(30.57, 31.37, 9)
+    rear = np.stack([xs, np.full_like(xs, 25.95)], axis=1)
+    ys = np.linspace(25.95, 27.0, 8)
+    sides = np.concatenate(
+        [np.stack([np.full_like(ys, 30.57), ys], 1), np.stack([np.full_like(ys, 31.37), ys], 1)]
+    )
+    return np.concatenate([rear, sides])
+
+
+def test_straightens_up_when_a_corner_was_cut_short_beside_a_parked_robot():
+    # Regression (full-system seeds 0 and 8): a robot braked half-way through the corner onto the
+    # westbound lane, at 164 deg instead of 180 deg. The rear of a robot parked in the spur next to
+    # the lane fell inside its straight-ahead corridor, so it stopped, could not turn while
+    # "blocked", and both robots waited for each other for the rest of the shift.
+    f = PathFollower(1.8, 0.8)
+    pose = Pose2D(32.47, 25.05, math.radians(164))
+    f.set_path([(32.6, 25.1), (31.0, 25.2), (28.0, 25.2)], final_theta=None)
+    world = _parked_robot_outline()
+    v, w, _ = f.compute(pose, 0.0, 1.0, _to_robot(pose, world))
+    assert v == 0.0 and w > 0.1  # blocked: turn towards the lane instead of freezing
+    # driven in closed loop it gets past the parked robot without touching its outline
+    v_now, passed = 0.0, False
+    for _ in range(600):
+        scan = _to_robot(pose, world)
+        v, w, _ = f.compute(pose, v_now, 1.0, scan)
+        th = pose.theta + w * 0.05
+        pose = Pose2D(pose.x + v * math.cos(th) * 0.05, pose.y + v * math.sin(th) * 0.05, th)
+        v_now = v
+        assert np.min(np.abs(_to_robot(pose, world)[:, 1])) > 0.4 or np.all(
+            np.abs(_to_robot(pose, world)[:, 0]) > 0.9
+        )
+        if pose.x < 29.5:
+            passed = True
+            break
+    assert passed
+
+
+def test_does_not_turn_in_place_into_a_nearby_obstacle():
+    f = PathFollower(1.8, 0.8)
+    pose = Pose2D(0.0, 0.0, math.radians(15))
+    f.set_path([(0, 0), (10, 0)], final_theta=None)
+    # something right ahead and close beside: blocked, and too close to swing the footprint round
+    scan = _to_robot(pose, np.array([[1.3, 0.35], [0.4, -0.75]]))
+    v, w, _ = f.compute(pose, 0.0, 1.0, scan)
+    assert v == 0.0 and w == 0.0
+
+
+def test_remaining_length_counts_from_the_robot_not_from_the_segment_start():
+    f = PathFollower(1.8, 0.8)
+    f.set_path([(7.66, 5.73), (8.0, 4.2)], final_theta=None)
+    rem = f.remaining_length(Pose2D(8.0, 4.66, -math.pi / 2))
+    assert abs(rem - 0.46) < 0.02

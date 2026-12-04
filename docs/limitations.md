@@ -34,14 +34,14 @@ should know about, in rough order of importance.
   warning slow-down, muting during docking). It is not a safety function and has none of the
   properties of a certified one (dual channel, diagnostics, PL d). The camera is never used as a safety
   sensor: person recall within 3 m is ~0.77 (see `src/openfleet/vision/README.md`).
-* **Contacts with people still happen in the simulation.** In 48 simulated fleet-hours (288 robot-hours) of the full-system
-  benchmark there were two, both of the same kind. A robot turned left at ~0.3 m/s on a tight radius
-  and drove its front into a person standing just beside its straight protective field. The emulated
-  scanner switches fields with speed and watches the outside of a bend, where the rear swings out.
-  It does not yet switch fields with the steering angle for the front. A first attempt at that froze
-  the fleet whenever a parked cart sat inside a bend, so it was reverted. A real site would tune field
-  sets per bend and enforce a larger lateral clearance to people. The closest passes, a few
-  centimetres, are below what a real site would accept.
+* **Contacts with people are rare but not excluded.** In the last 48 simulated fleet-hours (288
+  robot-hours) of the full-system benchmark there was one: a robot putting a pallet down at a line
+  pushed it into a person standing on the drop spot, because the scanner muted the whole drop
+  outline. Muting for drops is now limited to mapped structure; that fix has unit tests but has not
+  yet been through a full 16-seed run. The bend geometry that caused the earlier contacts (a robot's
+  front corner on the inside of a tight turn) is covered by sweeping the footprint along the arc for
+  the stopping time; real scanners do this with field sets per steering angle, tuned per site.
+  Closest passes are still 4–14 cm, below the lateral clearance a real site would enforce to people.
 * "No contact" in a benchmark means none in the scenarios that were run, with the pedestrian and
   forklift behaviour described above.
 
@@ -49,16 +49,19 @@ should know about, in rough order of importance.
 
 * Traffic control is node reservation on a one-way lane graph with conflict zones, atomic critical
   sections at corners and junctions, time-aware route choice, deadlock detection and re-planning.
-  It is not a space-time planner that robots follow in time (no SIPP/CBS execution). **Some runs
-  still stall for a long time:** with the baseline dispatcher, 2 of 16 one-hour runs had a stall
-  longer than 5 minutes, and 5 of 16 with the AI dispatcher. The traced causes:
-  * a robot backing out of a dead-end spur into a robot that was driving past it. Reserving the
-    spur's access node prevents this but cost ~10 % of deliveries, so it was reverted;
-  * robots stopped beside people at line-side stations, with others queueing behind.
-* **The learned dispatcher does not beat FIFO + nearest robot in the full simulation** (−4.9
-  deliveries/h, 95 % interval [−11.7, +1.2] on 16 paired seeds), although it halves the lead time in
-  the plant model it was trained on. The plant model has no stalls, and in the full simulation stalls
-  decide throughput.
+  It is not a space-time planner that robots follow in time (no SIPP/CBS execution). **A long stall is now rare but
+  possible:** in the last benchmark one of 48 one-hour runs at the nominal load with the deployed
+  traffic control (and none of 24 under higher load or a lossy network) had a stall longer than
+  5 minutes. Its cause: a robot standing at a STORE pre-dock node sticks out 0.8 m towards the north
+  lane, and a robot coming round the NE corner at a slight angle sees it in its straight-ahead
+  corridor and waits, while the robot in the spur waits for the lane node the other holds. Moving
+  the pre-dock nodes off the lane, or checking the corridor along the path rather than the heading,
+  would remove it. Reserving the spur's access node for as long as a robot is in the spur cost
+  ~10 % of deliveries and was reverted.
+* **The learned dispatcher barely matters in the full simulation**: +0.6 deliveries/h [−2.2, +4.1]
+  at the nominal load and +1.75/h [+0.1, +3.4] at the higher load on paired seeds, although it
+  halves the lead time in the plant model it was trained on. On the floor, waiting for people and
+  for other robots dominates the cost the dispatcher can influence.
 * The dispatch plant has two fidelities of the **same** order lifecycle. `abstract` is travel on the
   lane graph plus a flat congestion penalty — the plant the checked-in policy was trained on.
   `floor` draws, once per seed, the waits that dominate the full simulation: people on junction

@@ -168,3 +168,23 @@ def test_a_stopped_robot_does_not_sweep_at_the_commanded_speed():
     s = SafetyScanner(L, W)
     pallet_face = pts(*[(2.45, y) for y in np.linspace(-0.45, 0.2, 8)])
     assert s.apply(0.0, pallet_face, 0.98, -0.108, 0.0, unmapped=np.ones(8, bool))[0] > 0.0
+
+
+def test_a_person_on_the_drop_spot_is_not_muted():
+    """Regression (16-seed run, seed 10): while putting a pallet down at a line, the robot muted the
+    outline of the place where the pallet would go, and drove the pallet into a person standing
+    there. For a drop only mapped structure on that spot is muted; for a pick the pallet is."""
+    from openfleet.common.geometry import Pose2D
+    from openfleet.robot.agent import pallet_target_mute
+
+    target = Pose2D(1.5, 0.0, 0.0)  # pallet centre 1.5 m ahead
+    pts_ = pts((1.2, 0.1), (1.3, -0.2))  # a person (unmapped) and the conveyor end (mapped)
+    unmapped = np.array([True, False])
+    drop = pallet_target_mute(target, "drop", lambda: unmapped)(pts_)
+    assert list(drop) == [False, True]
+    pick = pallet_target_mute(target, "pick", lambda: unmapped)(pts_)
+    assert list(pick) == [True, True]
+    s = SafetyScanner(L, W)
+    s.front_extra = 0.3
+    s.mute = pallet_target_mute(target, "drop", lambda: unmapped)
+    assert s.apply(0.0, pts_, 0.12, 0.0, 0.12, unmapped=unmapped) == (0.0, 0.0)

@@ -35,8 +35,8 @@ Nothing is hand-typed: rerun the script and you get the same table (seeded).
 <!-- fullsim:start -->
 | Dispatcher | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open orders | Pallets waiting at the gate (end) | Robot time stuck / h | Runs with a stall > 5 min | Contacts with people / other collisions | Closest pass to a person | Pick-ups succeeded |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| FIFO + nearest (baseline) | 0.7 | 43.1 (40.2–45.9) | 224 (213–235) s | 459 (244–674) s | 3.1 (1.7–4.4) | 23 min | 2/16 | 1 / 0 | 3 cm | 97% |
-| AI dispatcher | 0.7 | 38.2 (32.1–44.2) | 262 (179–344) s | 823 (335–1311) s | 4.4 (2.2–6.7) | 51 min | 5/16 | 0 / 0 | 6 cm | 97% |
+| FIFO + nearest (baseline) | 0.7 | 44.7 (41.9–47.5) | 223 (217–229) s | 428 (239–618) s | 1.9 (0.0–3.7) | 21 min | 1/16 | 0 / 0 | 8 cm | 97% |
+| AI dispatcher | 0.7 | 45.2 (43.8–46.7) | 223 (218–229) s | 349 (328–371) s | 1.9 (0.8–3.0) | 12 min | 0/16 | 1 / 0 | 4 cm | 97% |
 
 Mean (95 % t-interval) over 16 seeds × 1 h per dispatcher, 6 robots, 8 people, 2 manual forklifts, camera + lidar docking, trucks arriving on their own clock (open-loop demand; load 1.0 = 30 inbound pallets / h, line and kitting cycles scaled alike). "Incl. open orders" counts orders still open at the end as censored observations (Kaplan–Meier). [`scripts/bench_fullsim.py`](scripts/bench_fullsim.py) → [`results/fullsim_benchmark.json`](results/fullsim_benchmark.json)
 
@@ -44,83 +44,78 @@ Paired difference AI − baseline on the same seeds (mean [95 % bootstrap interv
 
 | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open | Pallets waiting (end) | Robot time stuck |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.7 | -4.9 [-11.7, +1.2] | +38 [-11, +122] s | +364 [-103, +883] s | +1.4 [-0.9, +3.9] | +1658 [-758, +4325] s |
+| 0.7 | +0.6 [-2.2, +4.1] | +1 [-6, +6] s | -79 [-266, +24] s | +0.0 [-2.1, +1.6] | -517 [-1709, +190] s |
 <!-- fullsim:end -->
 
 How to read it:
 
-* **The learned dispatcher does not help in the full simulation.** On the same 16 seeds it delivered
-  4.9 pallets/h *fewer* than FIFO + nearest robot. The 95 % interval [−11.7, +1.2] includes zero, so
-  there is no evidence either way. The difference comes mostly from three AI runs in which the fleet
-  locked up, which is a traffic failure more than a dispatch decision. Its large gains in the fast
-  plant model below do not carry over to a floor where waiting for people and for other robots
-  dominates.
-* **Throughput is set by the floor, not by the dispatcher.** When nothing locks up, both
-  dispatchers deliver about 38–49 pallets/h at this load. The runs that fall below that are the ones with
-  a long stall, so the "runs with a stall" column matters more than the mean.
-* **Safety.** There were 48 simulated fleet-hours (288 robot-hours) across the three configurations here (this table and the
-  next). In that time there was **one contact with a person in each baseline configuration**,
-  always the same geometry: a robot turning left at ~0.3 m/s on a tight radius drove its front into
-  a person standing just beside its straight protective field. Closest passes were a few
-  centimetres. The rear of a turning robot is now covered; the front in a bend is not, and the
-  attempt to cover it froze the fleet ([decisions §18](docs/decisions.md),
-  [limitations](docs/limitations.md)). 97 % of pallet and cart pick-ups succeeded.
-* **Earlier versions of this table were wrong.** They reported −49 % lead time for the AI, and a
-  benchmark with 3 seeds, closed-loop demand and stalls invisible in the KPIs. The 16-seed runs
-  exposed several bugs that had been read as "variance" ([decisions §13–18](docs/decisions.md)).
+* **The learned dispatcher makes no measurable difference in the full simulation at this load.**
+  On the same 16 seeds it delivered +0.6 pallets/h [−2.2, +4.1] compared with FIFO + nearest robot.
+  Its large gains in the fast plant model below do not carry over to a floor where waiting for
+  people and for other robots dominates. At the higher load further down it does slightly better
+  (+1.75/h [+0.1, +3.4]).
+* **Throughput is set by the floor, not by the dispatcher.** Both dispatchers deliver about
+  40–50 pallets/h at this load. Runs that fall below that are the ones with a long stall, so the
+  "runs with a stall" column matters more than the mean. One baseline run of 16 still had one
+  (27/h; the spur case below).
+* **Safety.** There were 48 simulated fleet-hours (288 robot-hours) across the three configurations
+  here (this table and the next) and one contact with a person: a robot putting a pallet down at a
+  line at 0.12 m/s pushed it into a person standing on the drop spot, because the scanner muted the
+  whole drop outline. That is fixed: for a drop only mapped structure is muted now
+  ([decisions §19](docs/decisions.md)). The contacts of earlier versions, a robot's front corner on
+  the inside of a tight bend, no longer happen since the scanner watches the footprint swept along
+  the arc. Closest passes: 4–14 cm. 96–97 % of pallet and cart pick-ups succeeded.
+* **Earlier versions of this table were wrong, and later ones much worse.** The first reported −49 %
+  lead time for the AI from 3 seeds with closed-loop demand. The previous 16-seed version had 2
+  (baseline) and 5 (AI) of 16 runs locked up for most of the hour, 38–43 deliveries/h, and two
+  contacts with people. Each lock-up was traced to a cause in the robots' geometry, not in the
+  reservation rules, and fixed with a regression test ([decisions §13–19](docs/decisions.md)).
 
 ### Traffic control — what the reservation rules change
 
 <!-- traffic:start -->
 | Traffic control | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open orders | Pallets waiting at the gate (end) | Robot time stuck / h | Runs with a stall > 5 min | Contacts with people / other collisions | Closest pass to a person | Pick-ups succeeded |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| shortest path, no atomic sections | 0.7 | 40.8 (35.9–45.8) | 219 (210–228) s | 633 (284–983) s | 4.1 (2.4–5.7) | 39 min | 5/16 | 1 / 0 | 1 cm | 97% |
-| time-aware routing + atomic sections | 0.7 | 43.1 (40.2–45.9) | 224 (213–235) s | 459 (244–674) s | 3.1 (1.7–4.4) | 23 min | 2/16 | 1 / 0 | 3 cm | 97% |
+| shortest path, no atomic sections | 0.7 | 42.8 (39.0–46.7) | 215 (204–225) s | 469 (210–728) s | 3.4 (1.4–5.4) | 19 min | 2/16 | 0 / 0 | 14 cm | 96% |
+| time-aware routing + atomic sections | 0.7 | 44.7 (41.9–47.5) | 223 (217–229) s | 428 (239–618) s | 1.9 (0.0–3.7) | 21 min | 1/16 | 0 / 0 | 8 cm | 97% |
 
-Baseline dispatcher, the same 16 seeds × 1 h as above; only the traffic control differs (both include every fix in [decisions §14–18](docs/decisions.md)).
+Baseline dispatcher, the same 16 seeds × 1 h as above; only the traffic control differs (both include every fix in [decisions §14–19](docs/decisions.md)).
 
-Paired difference timed − legacy: deliveries/h +2.2 [-2.8, +8.4], lead time +5 [-6, +19] s, p95 incl. open -175 [-580, +189] s, robot time stuck -963 [-3073, +912] s, longest stall -250 [-704, +139] s.
+Paired difference timed − legacy: deliveries/h +1.9 [-2.8, +6.4], lead time +8 [-2, +19] s, p95 incl. open -41 [-357, +243] s, robot time stuck +103 [-1568, +1756] s, longest stall -44 [-391, +253] s.
 <!-- traffic:end -->
 
-Time-aware routing with atomic critical sections changes the outcome in the expected direction:
-fewer runs with a long stall (2 vs 5 of 16) and less robot time stuck. With 16 seeds the paired
-intervals still include zero, so this is **suggestive, not established**. The remaining stalls are
-traced to known causes:
+Time-aware routing with atomic critical sections points the expected way (+1.9 deliveries/h, 1 vs 2
+runs of 16 with a long stall), but with 16 seeds every paired interval includes zero: **suggestive,
+not established**. The long stalls left are traced to two known causes:
 
-* a robot backing out of a dead-end spur into a robot driving past it;
-* robots stopping beside people at line-side stations.
-
-An attempted fix for the spur case reduced throughput and was reverted
-([decisions §15, §18](docs/decisions.md)).
+* the shortest-path variant without atomic sections can still close a circular wait between the
+  north lane and the parking spur (both stalls in that row);
+* a robot standing at a STORE pre-dock node sticks out 0.8 m towards the north lane; a robot coming
+  round the NE corner at a slight angle sees it in its straight-ahead corridor and waits, while the
+  one in the spur waits for the lane node the other holds (the one baseline stall).
 
 ### Under stress — higher load and an imperfect network
 
 <!-- stress:start -->
 | Condition | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open orders | Pallets waiting at the gate (end) | Robot time stuck / h | Runs with a stall > 5 min | Contacts with people / other collisions | Closest pass to a person | Pick-ups succeeded |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Higher load: FIFO + nearest (baseline) | 1 | 32.1 (14.1–50.1) | 222 (202–242) s | 1485 (198–2773) s | 13.1 (3.5–22.7) | 98 min | 3/8 | 0 / 0 | 14 cm | 99% |
-| Higher load: AI dispatcher | 1 | 31.5 (16.5–46.5) | 239 (214–264) s | 1509 (316–2702) s | 13.8 (5.8–21.7) | 105 min | 4/8 | 0 / 0 | 14 cm | 97% |
-| Lossy network (150 ms + up to 250 ms, 5% lost): FIFO + nearest (baseline) | 0.7 | 34.6 (21.1–48.1) | 237 (219–256) s | 1074 (-44–2192) s | 6.4 (0.4–12.4) | 73 min | 2/8 | 1 / 0 | 6 cm | 96% |
+| Higher load: FIFO + nearest (baseline) | 1 | 46.9 (44.8–48.9) | 215 (210–220) s | 337 (319–355) s | 5.2 (2.0–8.5) | 12 min | 0/8 | 0 / 0 | 12 cm | 98% |
+| Higher load: AI dispatcher | 1 | 48.6 (45.8–51.5) | 221 (214–229) s | 356 (333–378) s | 7.0 (4.0–10.0) | 13 min | 0/8 | 0 / 0 | 12 cm | 97% |
+| Lossy network (150 ms + up to 250 ms, 5% lost): FIFO + nearest (baseline) | 0.7 | 42.8 (41.4–44.1) | 232 (223–242) s | 357 (334–381) s | 1.0 (-0.1–2.1) | 13 min | 0/8 | 0 / 0 | 13 cm | 96% |
 
-Over the lossy network 48504 VDA 5050 messages were dropped in 8 runs and the fleet manager re-sent 413 orders / order updates that robots had not acknowledged. [`results/fullsim_load.json`](results/fullsim_load.json), [`results/fullsim_network.json`](results/fullsim_network.json)
+Over the lossy network 48449 VDA 5050 messages were dropped in 8 runs and the fleet manager re-sent 512 orders / order updates that robots had not acknowledged. [`results/fullsim_load.json`](results/fullsim_load.json), [`results/fullsim_network.json`](results/fullsim_network.json)
 <!-- stress:end -->
 
-* **Higher load (1.0 instead of 0.7).** In runs that do not lock up, the fleet still delivers 39–51
-  pallets/h. That is its ceiling, and the gate backlog grows. But 3–4 of 8 runs lock up for most of
-  the hour, so the mean drops to ~32/h and the dispatcher makes no measurable difference
-  ([−20, +18] deliveries/h). More traffic on the same lanes gives the spur and line-side
-  deadlocks described above more chances to happen.
-* **Lossy network** (QoS 0, 5 % of VDA 5050 messages lost, 150–400 ms latency). Six of 8 runs
-  delivered as many pallets as on an ideal network (40–46/h on the same seeds). The fleet manager
-  re-sent 413 unacknowledged orders and order updates, and robots rejected updates that no longer
-  continued their base, as VDA 5050 requires. Two runs locked up:
-  * seed 2: the spur deadlock above;
-  * seed 3: a chain of waits not yet traced.
-
-  Before robots rejected updates that do not continue their base, all 8 runs over this network had
-  a stall over 5 minutes, averaging 16.5 pallets/h ([decisions §16, §18](docs/decisions.md)).
-* The one contact with a person over the lossy network was in the same bend, in the same way, as
-  the two in the main table.
+* **Higher load (1.0 instead of 0.7).** No run locked up; the fleet delivered 47–49 pallets/h,
+  which is about its ceiling, and the gate backlog grows (5–7 pallets waiting at the end). Here the
+  AI dispatcher is slightly better (+1.75 deliveries/h [+0.1, +3.4]) with a slightly longer lead
+  time (+6 s [+3, +10]). The previous version of this table had 3–4 of 8 runs locked up and ~32/h.
+* **Lossy network** (QoS 0, 5 % of VDA 5050 messages lost, 150–400 ms latency). No run locked up
+  and throughput matches the ideal network (42.8/h). The fleet manager re-sent 512 orders and order
+  updates the robots had not acknowledged, and robots rejected updates that no longer continued
+  their base, as VDA 5050 requires ([decisions §16, §18](docs/decisions.md)). Two lock-ups of the
+  previous version were a cart robot turning round a lookahead point 12 cm away after cutting a
+  corner, fixed in the path follower ([decisions §19](docs/decisions.md)).
 
 ### Dispatch alone, in a fast plant model (not the full simulation)
 

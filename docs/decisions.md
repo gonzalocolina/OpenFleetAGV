@@ -324,3 +324,57 @@ Tried and reverted:
   remains (see limitations).
 
 The earlier 3-seed benchmark had read all of this as "seed-to-seed variance".
+
+## 19. Geometry, not reservations: what still froze the fleet
+
+After §18 the remaining long stalls were not circular waits on the reservation graph. Each was
+traced to a robot that would not move for something it could not reach, with a regression test
+that fails without its fix:
+
+* **A corner cut short beside a station spur.** A robot that braked half-way through the corner
+  onto the north lane stopped at 164° instead of 180°. The rear of a robot standing at a STORE
+  pre-dock node (1.7 m off the lane) then sat inside its *straight-ahead* corridor, so it would not
+  drive, and it could not turn either, because turning in place was disabled while "blocked". The
+  robot in the spur waited for the lane node the other one held. This was the most frequent long
+  stall of the 16-seed runs (both dispatchers, every load). A robot stopped by an obstacle now
+  turns in place towards its lane when nothing is inside the circle its footprint sweeps; if the
+  obstacle really is on the path, the corridor still sees it once aligned and it waits as before
+  (`PathFollower._straighten`).
+* **Bend fields that saw too much, and one that saw too little.** The fixed circle round the rear
+  of a turning robot (§18) stopped a loaded robot curving out of a dock on a 7.5 m radius for a
+  robot 1.4 m to its side, where the rear swings out by 5 cm; nothing moved again. At the same time
+  the front corner on the inside of a tight bend was not watched, which is where the last contacts
+  with people happened. Both are replaced by one check: the footprint, carried pallet included, is
+  moved along the commanded arc for the stopping time (response + braking + 0.3 s), and anything not
+  on the map inside it stops the robot. It is sized with the same speed as the field set: sized with
+  the *commanded* speed, a robot standing before a dock "saw" the pallet 1.5 m ahead and never
+  started again. Straight ahead is left to the straight, speed-dependent field.
+* **A person and a robot each letting the other go first.** With the bend covered, a robot stopped
+  for a person beside its front corner; the person had stepped aside to let it pass, waited 25 s,
+  tried to walk on, met the robot and stepped aside again, for 17 minutes. A person yielding to a
+  robot that then stands still for 8 s now walks round it.
+* **A cut corner that never ended.** Over the lossy network a cart robot leaving the kitting station
+  cut the corner at NK2 and stood 0.6 m past it, still "on" the segment into NK2: the follower only
+  moved on within 0.35 m of a vertex. Its lookahead point was 12 cm away and it turned on the spot for
+  the rest of the hour. It now moves on to the next segment when it is already closer to it.
+* **Boxed in behind a reversing robot.** A person behind a cart robot reversing out of the line-side
+  supermarket, with a pallet robot waiting at the line on the other side, found no way round and kept
+  stepping "aside" onto the same spot 0.45 m from the robot. With no way round a stopped machine,
+  people now first step back out of its reach.
+* **Remaining length to a stop node** was measured back to the start of the path segment, so robots
+  approached their pre-dock nodes faster than planned.
+
+The order of the work matters as much as the fixes. A first 16-seed run with only the corridor fix
+and a front-of-bend field *added* to the rear circle froze more often than before (5 of the first
+12 runs); a 12-seed × 30 min A/B of four variants on the same seeds separated the causes before
+the full benchmark was run again. Each later fix changed trajectories everywhere, so the whole
+suite was re-run after it rather than patched. Outcome on 16 seeds × 1 h (README): 1 of 16 runs with
+a stall over 5 minutes with the baseline and 0 with the AI dispatcher (2 and 5 before), none of 24
+under higher load or a lossy network (7 before), deliveries up from 38–43 to 45 pallets/h at the
+nominal load and from ~32 to 47–49 at the higher load. Protective stops fell by more than half,
+because the old rear circle fired on every gentle bend.
+
+The one contact with a person left in those 48 fleet-hours (2 before) exposed one more flaw: for a
+*drop*, the scanner muted the outline of the place where the pallet goes, which is empty, so a
+person standing there was ignored and the pallet was pushed into them at 0.12 m/s. For a drop only
+mapped structure (the end of a line) is muted now (`pallet_target_mute`).

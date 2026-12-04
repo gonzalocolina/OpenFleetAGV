@@ -548,13 +548,7 @@ class RobotAgent:
             legs = np.array([[sx * 0.45, sy * 0.35] for sx in (-1, 1) for sy in (-1, 1)])
             legs = legs @ np.array([[c, s], [-s, c]]) + np.array([load.x, load.y])
             return lambda p: (np.linalg.norm(p[:, None, :] - legs[None], axis=2) < 0.15).any(axis=1)
-        hl, hw = 1.2 / 2 + 0.08, 0.8 / 2 + 0.08  # pallet outline + estimation margin
-
-        def mask(p):
-            dx, dy = p[:, 0] - load.x, p[:, 1] - load.y
-            return (np.abs(dx * c + dy * s) < hl) & (np.abs(-dx * s + dy * c) < hw)
-
-        return mask
+        return pallet_target_mute(load, task.kind, lambda: self._unmapped)
 
     def _run_docking(self, t: float, odom: Pose2D) -> tuple[float, float]:
         task = self.docking
@@ -942,3 +936,26 @@ class RobotAgent:
             "mobileRobotGeometry": {},
             "loadSpecification": {"loadPositions": ["front"] if s.kind == "pallet" else ["top"]},
         }
+
+
+def pallet_target_mute(load: Pose2D, kind: str, unmapped=lambda: None):
+    """Muting mask for pallet docking: lidar points on the pallet outline (robot frame) + margin.
+
+    For a pick the outline holds the pallet to be picked, which the forks must reach. For a drop
+    it is the *empty* place where the carried pallet goes (the carried pallet itself is not seen),
+    so only the mapped structure there (a line's conveyor end) is muted: anything not on the map —
+    a person standing on the drop spot — keeps the protective field. A first version muted the
+    whole outline for drops too, and a robot put a pallet down into a person (16-seed run, seed 10).
+    """
+    c, s = math.cos(load.theta), math.sin(load.theta)
+    hl, hw = 1.2 / 2 + 0.08, 0.8 / 2 + 0.08  # pallet outline + estimation margin
+
+    def mask(p):
+        dx, dy = p[:, 0] - load.x, p[:, 1] - load.y
+        m = (np.abs(dx * c + dy * s) < hl) & (np.abs(-dx * s + dy * c) < hw)
+        if kind == "drop":
+            u = unmapped()
+            m = m & ~u if u is not None and len(u) == len(p) else np.zeros(len(p), bool)
+        return m
+
+    return mask

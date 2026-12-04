@@ -102,7 +102,7 @@ def traffic_table(d: dict) -> str:
     out.append(
         f"\nBaseline dispatcher, the same {len(d['seeds'])} seeds × {d['duration_s'] / 3600:.0f} h as above; "
         "only the traffic control differs (both include every fix in "
-        "[decisions §14–18](docs/decisions.md))."
+        "[decisions §14–19](docs/decisions.md))."
     )
     for p in paired:
         a, b = p["a"]["traffic"], p["b"]["traffic"]

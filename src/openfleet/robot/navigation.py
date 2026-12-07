@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from openfleet.common.geometry import Pose2D, wrap_angle
+from openfleet.common.geometry import Pose2D, clamp, wrap_angle
 
 
 @dataclass
@@ -32,7 +32,7 @@ class NavConfig:
 
 def _seg_dist(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> float:
     ab = b - a
-    t = float(np.clip(np.dot(p - a, ab) / max(float(np.dot(ab, ab)), 1e-9), 0.0, 1.0))
+    t = float(clamp(np.dot(p - a, ab) / max(float(np.dot(ab, ab)), 1e-9), 0.0, 1.0))
     return float(np.linalg.norm(p - (a + t * ab)))
 
 
@@ -129,7 +129,7 @@ class PathFollower:
             if self.final_theta is not None:
                 err = wrap_angle(self.final_theta - pose.theta)
                 if abs(err) > c.yaw_tolerance:
-                    return 0.0, float(np.clip(c.k_rot * err, -0.8, 0.8)), False
+                    return 0.0, float(clamp(c.k_rot * err, -0.8, 0.8)), False
             return 0.0, 0.0, True
         if not self.stop_at_end and dist_goal < 0.35:
             return v_now, 0.0, True
@@ -138,7 +138,7 @@ class PathFollower:
         dx, dy = target - p
         alpha = wrap_angle(math.atan2(dy, dx) - pose.theta)
         if abs(alpha) > c.rotate_threshold:
-            return 0.0, float(np.clip(c.k_rot * alpha, -1.0, 1.0)), False
+            return 0.0, float(clamp(c.k_rot * alpha, -1.0, 1.0)), False
         curvature = 2 * math.sin(alpha) / max(math.hypot(dx, dy), 1e-3)
         v = vmax
         v = min(v, vmax / (1 + 2.0 * abs(curvature)))
@@ -150,7 +150,7 @@ class PathFollower:
             v = min(v, max(0.0, math.sqrt(2 * c.decel * max(self.obstacle_dist - c.obstacle_margin, 0.0))))
         w = v * curvature
         if v < 0.05 and abs(alpha) > 0.1 and not math.isfinite(self.obstacle_dist):
-            w = float(np.clip(c.k_rot * alpha, -0.6, 0.6))
+            w = float(clamp(c.k_rot * alpha, -0.6, 0.6))
         elif v < 0.05 and math.isfinite(self.obstacle_dist):
             w = self._straighten(pose, scan_pts)
         return float(v), float(w), False
@@ -177,7 +177,7 @@ class PathFollower:
         sweep = math.hypot(self.length / 2, self.width / 2) + self.cfg.rotation_clearance
         if len(scan_pts) and float(np.min(np.hypot(scan_pts[:, 0], scan_pts[:, 1]))) < sweep:
             return 0.0
-        return float(np.clip(self.cfg.k_rot * err, -0.5, 0.5))
+        return float(clamp(self.cfg.k_rot * err, -0.5, 0.5))
 
     def _passed(self, p: np.ndarray) -> bool:
         if len(self.path) < 2:

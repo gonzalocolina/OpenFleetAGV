@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from openfleet.common.geometry import Pose2D, wrap_angle
+from openfleet.common.geometry import Pose2D, clamp, wrap_angle
 
 
 @dataclass
@@ -195,18 +195,18 @@ class DockingController:
             elif abs(bearing) < math.radians(0.7):
                 task.sub = "DRIVE"
             else:
-                w = float(np.clip(2.0 * bearing, -0.5, 0.5))
+                w = float(clamp(2.0 * bearing, -0.5, 0.5))
                 return 0.0, math.copysign(max(abs(w), 0.04), w), False
         if task.sub == "DRIVE":
             if rel.x * sign <= 0.004 or dist < 0.01:
                 task.sub = "TURN2"
             else:
                 v = min(0.25 if sign > 0 else 0.15, 0.04 + 0.8 * dist)
-                return sign * v, float(np.clip(1.5 * bearing, -0.3, 0.3)), False
+                return sign * v, float(clamp(1.5 * bearing, -0.3, 0.3)), False
         e = wrap_angle(goal.theta - odom.theta)
         if abs(e) < math.radians(0.3):
             return 0.0, 0.0, True
-        w = float(np.clip(2.0 * e, -0.4, 0.4))
+        w = float(clamp(2.0 * e, -0.4, 0.4))
         return 0.0, math.copysign(max(abs(w), 0.03), w), False
 
     def step(self, task: DockingTask, odom: Pose2D, t: float) -> tuple[float, float, str | None]:
@@ -256,7 +256,7 @@ class DockingController:
             v = min(0.12, 0.03 + 0.5 * ex)
             # Stanley-like line following toward the target axis
             w = -(2.0 * eth + math.atan2(2.5 * ey, v + 0.05))
-            return v, float(np.clip(w, -0.3, 0.3)), None
+            return v, float(clamp(w, -0.3, 0.3)), None
         if task.phase == "ACT":
             if not task.lift_done:
                 task.lift_done = True

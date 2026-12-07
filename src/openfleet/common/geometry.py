@@ -21,6 +21,12 @@ def wrap_angle(a: float | np.ndarray) -> float | np.ndarray:
     )
 
 
+def clamp(x: float, lo: float, hi: float) -> float:
+    """Scalar `np.clip` (same result, including lo > hi giving hi) without NumPy's call overhead."""
+    x = lo if x < lo else x
+    return hi if x > hi else x
+
+
 @dataclass(frozen=True, slots=True)
 class Pose2D:
     x: float = 0.0
@@ -67,14 +73,15 @@ class Pose2D:
 def rect_corners(cx: float, cy: float, length: float, width: float, theta: float) -> np.ndarray:
     """Corners (4,2) of an oriented rectangle; `length` is along the local x axis. CCW order."""
     hl, hw = length / 2, width / 2
+    c, s = math.cos(theta), math.sin(theta)
     local = np.array([[hl, hw], [-hl, hw], [-hl, -hw], [hl, -hw]])
-    return Pose2D(cx, cy, theta).transform_points(local)
+    # same arithmetic as Pose2D.transform_points (kept bit-identical), without building a Pose2D
+    return local @ np.array([[c, s], [-s, c]]) + np.array([cx, cy])
 
 
 def polygon_segments(corners: np.ndarray) -> np.ndarray:
     """Closed polygon (N,2) -> segments (N,4) as [x1, y1, x2, y2]."""
-    nxt = np.roll(corners, -1, axis=0)
-    return np.hstack([corners, nxt])
+    return np.concatenate((corners, np.concatenate((corners[1:], corners[:1]))), axis=1)
 
 
 def point_segment_distance(p: np.ndarray, seg: np.ndarray) -> np.ndarray:
@@ -89,11 +96,8 @@ def point_segment_distance(p: np.ndarray, seg: np.ndarray) -> np.ndarray:
 
 def polygons_overlap(a: np.ndarray, b: np.ndarray) -> bool:
     """Separating-axis test for two convex polygons given as (N,2) corner arrays."""
-    for poly in (a, b):
-        edges = np.roll(poly, -1, axis=0) - poly
-        normals = np.stack([-edges[:, 1], edges[:, 0]], axis=1)
-        for n in normals:
-            pa, pb = a @ n, b @ n
-            if pa.max() < pb.min() or pb.max() < pa.min():
-                return False
-    return True
+    edges = np.concatenate((a[1:] - a[:-1], a[:1] - a[-1:], b[1:] - b[:-1], b[:1] - b[-1:]))
+    nx, ny = -edges[:, 1], edges[:, 0]
+    pa = a[:, :1] * nx + a[:, 1:] * ny  # (len(a), axes): every corner on every axis
+    pb = b[:, :1] * nx + b[:, 1:] * ny
+    return not bool(np.any((pa.max(0) < pb.min(0)) | (pb.max(0) < pa.min(0))))

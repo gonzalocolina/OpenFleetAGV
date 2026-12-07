@@ -12,6 +12,7 @@ Images are uint8 BGR (OpenCV convention).
 
 from __future__ import annotations
 
+import functools
 import math
 import zlib
 from dataclasses import dataclass, field, replace
@@ -457,32 +458,38 @@ class Renderer:
         fixed = np.rint((proj - box_lo[:, None, :]) * (1 << _SHIFT)).astype(np.int32)
         polys: dict[int, list[np.ndarray]] = {}
         mask_buf = self._mask
-        for k in np.flatnonzero(visible_face):
-            o = owner[k]
-            if needs_clip[k]:
+        # plain Python scalars: indexing numpy arrays one element at a time dominates this loop
+        owners, clips, ann = owner.tolist(), needs_clip.tolist(), annotated.tolist()
+        lo_l, hi_l = box_lo.tolist(), box_hi.tolist()
+        pa_l, pb_l, pc_l = pa.tolist(), pb.tolist(), pc.tolist()
+        us, vs = self._u, self._v
+        for k in np.flatnonzero(visible_face).tolist():
+            o = owners[k]
+            if clips[k]:
                 c3 = _clip_near(cam_v[k])
                 if len(c3) < 3:
                     continue
                 pts = np.stack(
                     [intr.fx * c3[:, 0] / c3[:, 2] + intr.cx, intr.fy * c3[:, 1] / c3[:, 2] + intr.cy], axis=1
                 )
-                u0, v0 = np.clip(np.floor(pts.min(0)), 0, (w, h)).astype(int)
-                u1, v1 = np.clip(np.floor(pts.max(0)) + 2, 0, (w, h)).astype(int)
+                u0, v0 = np.clip(np.floor(pts.min(0)), 0, (w, h)).astype(int).tolist()
+                u1, v1 = np.clip(np.floor(pts.max(0)) + 2, 0, (w, h)).astype(int).tolist()
                 ip = np.rint((pts - (u0, v0)) * (1 << _SHIFT)).astype(np.int32)
             else:
                 pts, ip = proj[k], fixed[k]
-                u0, v0 = box_lo[k]
-                u1, v1 = box_hi[k]
-            if annotated[o]:
-                polys.setdefault(int(o), []).append(pts)
+                u0, v0 = lo_l[k]
+                u1, v1 = hi_l[k]
+            if ann[o]:
+                polys.setdefault(o, []).append(pts)
             if u0 >= u1 or v0 >= v1:
                 continue
             mask = mask_buf[v0:v1, u0:u1]
             mask.fill(0)
             cv2.fillConvexPoly(mask, ip, 1, cv2.LINE_8, _SHIFT)
-            depth = (pa[k] * self._u[u0:u1])[None, :] + (pb[k] * self._v[v0:v1] + pc[k])[:, None]
+            depth = (pa_l[k] * us[u0:u1])[None, :] + (pb_l[k] * vs[v0:v1] + pc_l[k])[:, None]
             zroi = zinv[v0:v1, u0:u1]
-            sel = mask.view(bool) & (depth > zroi)
+            sel = mask.view(bool)
+            sel &= depth > zroi
             np.copyto(zroi, depth, where=sel)
             np.copyto(face_buf[v0:v1, u0:u1], k + 1, where=sel)
 
@@ -494,6 +501,15 @@ class Renderer:
 
 
 # ---------------------------------------------------------------------- sensor effects
+@functools.lru_cache(maxsize=8)
+def _vignette(h: int, w: int, strength: float) -> np.ndarray:
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    r2 = ((xx - w / 2) / (w / 2)) ** 2 + ((yy - h / 2) / (h / 2)) ** 2
+    gain = (1.0 - strength * r2 / 2)[..., None]
+    gain.flags.writeable = False
+    return gain
+
+
 def apply_effects(img: np.ndarray, fx: Effects, rng: np.random.Generator) -> np.ndarray:
     h, w = img.shape[:2]
     out = img
@@ -505,9 +521,7 @@ def apply_effects(img: np.ndarray, fx: Effects, rng: np.random.Generator) -> np.
     out = cv2.LUT(out, lut)
     out = out.astype(np.float32)
     if fx.vignette > 0:
-        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-        r2 = ((xx - w / 2) / (w / 2)) ** 2 + ((yy - h / 2) / (h / 2)) ** 2
-        out *= (1.0 - fx.vignette * r2 / 2)[..., None]
+        out *= _vignette(h, w, fx.vignette)
     if fx.noise_sigma > 0:
         out += rng.standard_normal((h, w, 1), dtype=np.float32) * fx.noise_sigma
         out += rng.standard_normal((h, w, 3), dtype=np.float32) * (fx.noise_sigma * 0.4)

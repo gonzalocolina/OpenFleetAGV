@@ -12,7 +12,14 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from openfleet.common.geometry import Pose2D, polygon_segments, polygons_overlap, rect_corners, wrap_angle
+from openfleet.common.geometry import (
+    Pose2D,
+    clamp,
+    polygon_segments,
+    polygons_overlap,
+    rect_corners,
+    wrap_angle,
+)
 from openfleet.common.specs import SPECS, RobotSpec
 from openfleet.sim.agents import AisleForklift, Human, spawn_forklifts, spawn_humans
 from openfleet.sim.lidar import raycast
@@ -76,9 +83,22 @@ class SimRobot:
     health: object | None = None  # RobotHealthModel (openfleet.predict) if available
     telemetry: dict = field(default_factory=dict)
     blocked_by: str | None = None
+    # last outline computed: the same pose is queried many times per step (collisions, every
+    # other robot's lidar, people), so it is kept until the pose or the carried load changes
+    _fp_key: tuple | None = field(default=None, init=False, repr=False, compare=False)
+    _fp: np.ndarray | None = field(default=None, init=False, repr=False, compare=False)
 
     def footprint(self, pose: Pose2D | None = None, include_load: bool = True) -> np.ndarray:
+        """Outline (4,2), read-only (it may be shared between callers)."""
         p = pose or self.pose
+        key = (p, self.spec, self.load_id if include_load else None)
+        if key != self._fp_key:
+            self._fp = self._outline(p, include_load)
+            self._fp.flags.writeable = False
+            self._fp_key = key
+        return self._fp
+
+    def _outline(self, p: Pose2D, include_load: bool) -> np.ndarray:
         if self.spec.kind == "pallet" and self.load_id and include_load:
             # carried pallet sticks out 0.3 m ahead of the forks
             front = self.spec.load_offset + PALLET_LENGTH / 2
@@ -122,6 +142,9 @@ class World:
         self.events: list[WorldEvent] = []
         self.static_segments = layout.segments
         self._static_corners = [(b, b.corners(), math.hypot(b.length, b.width) / 2) for b in layout.boxes]
+        # vectorised pre-filter of the static boxes near a robot (`_collides`)
+        self._static_xy = np.array([[b.x, b.y] for b in layout.boxes]).reshape(-1, 2)
+        self._static_r = np.array([br for _, _, br in self._static_corners])
         self.robots: dict[str, SimRobot] = {}
         start_nodes = start_nodes or ["NC1", "NC2", "NC3", "N1", "N2", "N3", "NK", "NK2", "SW", "S1"]
         for i, (rid, kind) in enumerate(fleet):
@@ -171,46 +194,48 @@ class World:
         r = self.robots[robot_id]
         r.cmd_v, r.cmd_w = float(v), float(w)
 
-    def _dynamic_polys(self, exclude_robot: str | None) -> list[tuple[str, str, np.ndarray]]:
-        polys: list[tuple[str, str, np.ndarray]] = []
-        for r in self.robots.values():
-            if r.id != exclude_robot:
-                polys.append(("robot", r.id, r.footprint()))
-        for f in self.forklifts:
-            polys.append(("forklift", f.id, f.corners()))
-        for ld in self.loads.values():
-            if ld.carried_by is None:
-                polys.append(("load", ld.id, ld.corners() if ld.kind == "pallet" else None))
-        return polys
+    # Any outline (robot with a carried pallet, forklift, load) lies within this distance of its
+    # owner's pose; objects farther away are skipped before their outline is computed. The exact
+    # tests below run unchanged on the rest, so the outcome is the same as testing everything.
+    _OUTLINE_REACH = 3.0
 
     def _collides(self, robot: SimRobot, pose: Pose2D) -> tuple[str, str] | None:
         fp = robot.footprint(pose)
         c = fp.mean(0)
         rad = robot.radius + 0.1
-        for b, corners, br in self._static_corners:
-            if math.hypot(b.x - c[0], b.y - c[1]) < rad + br and polygons_overlap(fp, corners):
-                return ("charger" if b.kind == "charger" else "static", b.id)
-        for kind, oid, poly in self._dynamic_polys(robot.id):
-            if poly is None:
+        cx, cy = float(c[0]), float(c[1])
+        if len(self._static_r):
+            sd = np.hypot(self._static_xy[:, 0] - cx, self._static_xy[:, 1] - cy)
+            for i in np.flatnonzero(sd < rad + self._static_r + 0.01).tolist():
+                b, corners, br = self._static_corners[i]
+                if math.hypot(b.x - c[0], b.y - c[1]) < rad + br and polygons_overlap(fp, corners):
+                    return ("charger" if b.kind == "charger" else "static", b.id)
+        reach = rad + 2.5 + self._OUTLINE_REACH
+        for r in self.robots.values():
+            if r.id != robot.id and math.hypot(r.pose.x - cx, r.pose.y - cy) <= reach:
+                hit = self._poly_hit(robot, pose, fp, c, rad, "robot", r.id, r.footprint())
+                if hit is not None:
+                    return hit
+        for f in self.forklifts:
+            if math.hypot(f.pose.x - cx, f.pose.y - cy) <= reach:
+                hit = self._poly_hit(robot, pose, fp, c, rad, "forklift", f.id, f.corners())
+                if hit is not None:
+                    return hit
+        for ld in self.loads.values():
+            if ld.carried_by is not None:
+                continue
+            if ld.kind != "pallet":
                 # carts: only the legs are obstacles (an under-ride robot drives between them)
-                ld = self.loads[oid]
                 if math.hypot(ld.pose.x - c[0], ld.pose.y - c[1]) > rad + 1.0:
                     continue
                 for lx, ly, lr in ld.leg_circles():
                     if _point_in_poly_dist(fp, lx, ly) < lr:
-                        return ("fork_impact" if oid == robot.docking_target else "load", oid)
+                        return ("fork_impact" if ld.id == robot.docking_target else "load", ld.id)
                 continue
-            pc = poly.mean(0)
-            if math.hypot(pc[0] - c[0], pc[1] - c[1]) > rad + 2.5:
-                continue
-            if polygons_overlap(fp, poly):
-                if (
-                    kind == "load"
-                    and oid == robot.docking_target
-                    and (robot.v < 0 or self._fork_aligned(robot, pose, oid))
-                ):
-                    continue  # forks inside the pockets, or pulling out of them
-                return (kind if not (kind == "load" and oid == robot.docking_target) else "fork_impact", oid)
+            if math.hypot(ld.pose.x - cx, ld.pose.y - cy) <= reach:
+                hit = self._poly_hit(robot, pose, fp, c, rad, "load", ld.id, ld.corners())
+                if hit is not None:
+                    return hit
         for h in self.humans:
             if (
                 math.hypot(h.x - c[0], h.y - c[1]) < rad + 0.5
@@ -218,6 +243,26 @@ class World:
             ):
                 return ("human", h.id)
         return None
+
+    def _poly_hit(
+        self,
+        robot: SimRobot,
+        pose: Pose2D,
+        fp: np.ndarray,
+        c: np.ndarray,
+        rad: float,
+        kind: str,
+        oid: str,
+        poly: np.ndarray,
+    ) -> tuple[str, str] | None:
+        pc = poly.mean(0)
+        if math.hypot(pc[0] - c[0], pc[1] - c[1]) > rad + 2.5 or not polygons_overlap(fp, poly):
+            return None
+        if kind == "load" and oid == robot.docking_target:
+            if robot.v < 0 or self._fork_aligned(robot, pose, oid):
+                return None  # forks inside the pockets, or pulling out of them
+            return ("fork_impact", oid)
+        return (kind, oid)
 
     def _fork_aligned(self, robot: SimRobot, pose: Pose2D, load_id: str) -> bool:
         ld = self.loads[load_id]
@@ -296,13 +341,16 @@ class World:
         rel = np.linspace(-math.pi, math.pi, n, endpoint=False)
         segs = [self.static_segments]
         circles = [np.array([[h.x, h.y, HUMAN_RADIUS] for h in self.humans]).reshape(-1, 3)]
+        # objects out of lidar range cannot shorten a beam: skip building their outlines
+        x0, y0, reach = r.pose.x, r.pose.y, self.LIDAR_RANGE + self._OUTLINE_REACH
         for other in self.robots.values():
-            if other.id != robot_id:
+            if other.id != robot_id and math.hypot(other.pose.x - x0, other.pose.y - y0) <= reach:
                 segs.append(polygon_segments(other.footprint()))
         for f in self.forklifts:
-            segs.append(polygon_segments(f.corners()))
+            if math.hypot(f.pose.x - x0, f.pose.y - y0) <= reach:
+                segs.append(polygon_segments(f.corners()))
         for ld in self.loads.values():
-            if ld.carried_by == robot_id:
+            if ld.carried_by == robot_id or math.hypot(ld.pose.x - x0, ld.pose.y - y0) > reach:
                 continue
             if ld.kind == "pallet":
                 segs.append(polygon_segments(ld.corners()))
@@ -380,12 +428,12 @@ class World:
         if r.failed:
             r.cmd_v = r.cmd_w = 0.0
         vmax = spec.max_speed_loaded if r.load_id else spec.max_speed
-        tv = float(np.clip(r.cmd_v, -0.3, vmax))
-        tw = float(np.clip(r.cmd_w, -spec.max_yaw_rate, spec.max_yaw_rate))
-        dv = np.clip(tv - r.v, -2.0 * spec.max_accel * dt, spec.max_accel * dt)  # braking is stronger
+        tv = float(clamp(r.cmd_v, -0.3, vmax))
+        tw = float(clamp(r.cmd_w, -spec.max_yaw_rate, spec.max_yaw_rate))
+        dv = clamp(tv - r.v, -2.0 * spec.max_accel * dt, spec.max_accel * dt)  # braking is stronger
         accel = dv / dt
         r.v += float(dv)
-        r.w += float(np.clip(tw - r.w, -2.5 * dt, 2.5 * dt))
+        r.w += float(clamp(tw - r.w, -2.5 * dt, 2.5 * dt))
         if abs(r.v) < 1e-4 and abs(r.w) < 1e-4:
             r.v = r.w = 0.0
         new_pose = _integrate(r.pose, r.v, r.w, dt)
@@ -489,7 +537,7 @@ def _integrate(p: Pose2D, v: float, w: float, dt: float) -> Pose2D:
 def _point_in_poly_dist(poly: np.ndarray, x: float, y: float) -> float:
     """0 if (x,y) is inside the convex polygon, else distance to it."""
     p = np.array([x, y])
-    edges = np.roll(poly, -1, axis=0) - poly
+    edges = np.concatenate((poly[1:] - poly[:-1], poly[:1] - poly[-1:]))
     rel = p - poly
     cross = edges[:, 0] * rel[:, 1] - edges[:, 1] * rel[:, 0]
     if np.all(cross >= 0) or np.all(cross <= 0):

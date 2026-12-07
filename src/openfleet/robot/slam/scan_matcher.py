@@ -204,19 +204,19 @@ def refine(
         c, s = math.cos(state[2]), math.sin(state[2])
         q = _transform(points, state[0], state[1], state[2])
         r, grad = target.residuals(q)
-        cost = 0.5 * inv_var * kernel**2 * np.log1p((r / kernel) ** 2).sum()
+        rk2 = (r / kernel) ** 2
+        cost = 0.5 * inv_var * kernel**2 * np.log1p(rk2).sum()
         e = None
         if mu is not None:
             e = state - mu
             e[2] = wrap_angle(float(e[2]))
             cost += 0.5 * float(e @ info0 @ e)
-        dq_dtheta = np.stack(
-            [-s * points[:, 0] - c * points[:, 1], c * points[:, 0] - s * points[:, 1]], axis=1
-        )
+        px, py = points[:, 0], points[:, 1]
         jac = np.empty((len(points), 3))
         jac[:, :2] = grad
-        jac[:, 2] = (grad * dq_dtheta).sum(1)
-        w = inv_var / (1.0 + (r / kernel) ** 2)
+        # d(residual)/d(theta) = grad . dq/dtheta
+        jac[:, 2] = grad[:, 0] * (-s * px - c * py) + grad[:, 1] * (c * px - s * py)
+        w = inv_var / (1.0 + rk2)
         data_h = (jac * w[:, None]).T @ jac
         g = jac.T @ (w * r)
         h = data_h.copy()

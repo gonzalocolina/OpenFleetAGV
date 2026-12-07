@@ -27,7 +27,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from openfleet.common.geometry import Pose2D, wrap_angle
+from openfleet.common.geometry import Pose2D, clamp, wrap_angle
 from openfleet.robot.slam.grid import LikelihoodField, scan_to_points
 from openfleet.robot.slam.map_io import GridMap, load_map
 from openfleet.robot.slam.scan_matcher import MatchResult, refine
@@ -410,9 +410,9 @@ class Localizer:
         evidence = self._evidence(points)
         if len(evidence) >= 20:
             self.quality = self._quality(evidence, self.pose if self.mode == "tracking" else cluster)
-        fit = float(np.clip((self.quality - 0.45) / 0.4, 0.0, 1.0))
+        fit = float(clamp((self.quality - 0.45) / 0.4, 0.0, 1.0))
         ambiguity = share if self.mode == "tracking" else share * 0.5
-        confidence = fit * float(np.clip(ambiguity * 1.2, 0.0, 1.0))
+        confidence = fit * float(clamp(ambiguity * 1.2, 0.0, 1.0))
         if self._holding:
             confidence = min(confidence, 0.1)
         if confidence < self.confidence and not self._holding:

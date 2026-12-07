@@ -126,7 +126,7 @@ class LikelihoodField:
         else:
             d = np.full(occupied.shape, max_dist, np.float32)
         self.dist = np.minimum(d, max_dist).astype(np.float32)
-        self._grad: tuple[np.ndarray, np.ndarray] | None = None
+        self._table: np.ndarray | None = None  # (cells, 3): distance, d/dx, d/dy
         self._scores: dict[tuple[float, int], np.ndarray] = {}
 
     @classmethod
@@ -170,9 +170,11 @@ class LikelihoodField:
 
     def residuals(self, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Bilinearly interpolated distance (N,) and its spatial gradient (N, 2)."""
-        if self._grad is None:
+        if self._table is None:
             gy, gx = np.gradient(self.dist, self.resolution)
-            self._grad = (gx.astype(np.float32).ravel(), gy.astype(np.float32).ravel())
+            self._table = np.stack(
+                [self.dist.ravel(), gx.astype(np.float32).ravel(), gy.astype(np.float32).ravel()], axis=1
+            )
         h, w = self.dist.shape
         # Cell values live at cell centres.
         u = (points[:, 0] - self.origin[0]) / self.resolution - 0.5
@@ -181,16 +183,15 @@ class LikelihoodField:
         u = np.where(inside, u, 0.0)
         v = np.where(inside, v, 0.0)
         c, r = u.astype(np.int64), v.astype(np.int64)
-        a, b = u - c, v - r
+        a, b = (u - c)[:, None], (v - r)[:, None]
         i00 = r * w + c
-        weights = ((1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b)
-        offsets = (0, 1, w, w + 1)
-
-        def interp(arr: np.ndarray) -> np.ndarray:
-            return sum(k * arr.take(i00 + o) for k, o in zip(weights, offsets, strict=True))
-
-        d = interp(self.dist.ravel())
-        grad = np.stack([interp(self._grad[0]), interp(self._grad[1])], axis=1)
-        d = np.where(inside, d, self.max_dist)
+        table = self._table
+        # bilinear blend of distance and gradient together, one gather per corner
+        out = (1 - a) * (1 - b) * table.take(i00, axis=0)
+        out += a * (1 - b) * table.take(i00 + 1, axis=0)
+        out += (1 - a) * b * table.take(i00 + w, axis=0)
+        out += a * b * table.take(i00 + w + 1, axis=0)
+        d = np.where(inside, out[:, 0], self.max_dist)
+        grad = out[:, 1:]
         grad[~inside] = 0.0
         return d, grad

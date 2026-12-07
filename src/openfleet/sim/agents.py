@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from openfleet.common.geometry import Pose2D, rect_corners
+from openfleet.common.geometry import Pose2D, clamp, rect_corners
 
 if TYPE_CHECKING:
     from openfleet.sim.world import World
@@ -352,7 +352,7 @@ class AisleForklift:
             for r in world.robots.values()
         )
         want = 0.0 if blocked else min(vmax, math.sqrt(2 * 0.8 * abs(dx)) + 0.1)
-        speed = abs(self.v) + float(np.clip(want - abs(self.v), -2.0 * dt, 0.8 * dt))
+        speed = abs(self.v) + float(clamp(want - abs(self.v), -2.0 * dt, 0.8 * dt))
         self.v = direction * speed if forward else -direction * speed  # signed along the heading
         step = min(speed * dt, abs(dx))
         self.pose = Pose2D(self.pose.x + direction * step, self.y, self.pose.theta)

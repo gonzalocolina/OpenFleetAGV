@@ -18,6 +18,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from openfleet.common.geometry import clamp
+
 
 @dataclass
 class SafetyConfig:
@@ -116,7 +118,7 @@ class SafetyScanner:
             return 0.0, 0.0
         if in_warn:
             self.state = "warning"
-            return float(np.clip(v_cmd, -c.warning_speed, c.warning_speed)), w_cmd
+            return float(clamp(v_cmd, -c.warning_speed, c.warning_speed)), w_cmd
         self.state = "clear"
         return v_cmd, w_cmd
 

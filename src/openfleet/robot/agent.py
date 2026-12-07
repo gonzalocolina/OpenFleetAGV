@@ -862,12 +862,12 @@ class RobotAgent:
         path = []
         if self.follower.path is not None and len(self.follower.path):
             path = [
-                [round(float(x), 2), round(float(y), 2)]
-                for x, y in self.follower.path[self.follower.progress_idx :]
+                [round(x, 2), round(y, 2)]
+                for x, y in self.follower.path[self.follower.progress_idx :].tolist()
             ]
         return {
             "t": t,
-            "scan": [[round(float(x), 2), round(float(y), 2)] for x, y in self._scan_map],
+            "scan": [[round(x, 2), round(y, 2)] for x, y in np.asarray(self._scan_map).tolist()],
             "detections": self.detections,
             "path": path,
             "mode": self.mode,

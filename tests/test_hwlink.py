@@ -52,3 +52,34 @@ def test_remote_agent_ticks_on_simulator_time_and_lift_answers():
 
 def _retained(runner) -> dict:
     return runner.hardware.bus.bus._retained
+
+
+def test_drive_stops_a_stale_remote_command():
+    runner, robots = _remote()
+    robots.hardware["AMR-01"].set_cmd(0.5, 0.0)
+    for _ in range(4):
+        runner.step(0.05)
+    assert runner.world.robot_velocity("AMR-01")[0] > 0.05
+    # the onboard software stops answering: once its command is older than the timeout the drive brakes
+    for _ in range(30):
+        runner.step(0.05)
+    assert runner.world.robot_velocity("AMR-01")[0] == 0.0
+    assert runner.world.watchdog_steps > 0
+
+
+def test_in_process_commands_have_no_watchdog():
+    runner, _robots = _remote()
+    runner.world.set_cmd("AMR-01", 0.5, 0.0)
+    for _ in range(30):
+        runner.step(0.05)
+    assert runner.world.robot_velocity("AMR-01")[0] > 0.1
+
+
+def test_lagging_onboard_software_skips_to_the_newest_sample():
+    runner, robots = _remote()
+    for _ in range(5):
+        runner.step(0.05)
+    robots.spin()
+    hw = robots.hardware["AMR-01"]
+    assert hw.applied_t == runner.world.t
+    assert hw.skipped >= 4

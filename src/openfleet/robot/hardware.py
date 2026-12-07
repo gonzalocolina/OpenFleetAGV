@@ -75,8 +75,8 @@ class SimHardware:
                 self._camera_failed = True
         return self._camera
 
-    def set_cmd(self, v: float, w: float) -> None:
-        self.world.set_cmd(self.id, v, w)
+    def set_cmd(self, v: float, w: float, stamp: float | None = None) -> None:
+        self.world.set_cmd(self.id, v, w, stamp)
 
     def lift(self) -> tuple[bool, str]:
         return self.world.try_pick(self.id)

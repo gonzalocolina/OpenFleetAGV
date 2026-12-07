@@ -35,6 +35,9 @@ from openfleet.world.layout import (
 )
 
 HUMAN_RADIUS = 0.25
+# Drive watchdog: a stamped velocity command older than this (simulator seconds) is not executed.
+# The real-time runner raises it with the speed factor, see `SimRunner.run_realtime`.
+CMD_TIMEOUT = 0.5
 CART_LEG_RADIUS = 0.03
 
 # Docking tolerances (load pose expressed in the robot frame at the end of insertion)
@@ -82,6 +85,8 @@ class SimRobot:
     w: float = 0.0
     cmd_v: float = 0.0
     cmd_w: float = 0.0
+    # simulator time of the sample the command was computed from; None = no drive watchdog
+    cmd_stamp: float | None = None
     odom: Pose2D = field(default_factory=Pose2D)
     load_id: str | None = None
     docking_target: str | None = None
@@ -167,6 +172,8 @@ class World:
         self.forklifts: list[AisleForklift] = spawn_forklifts(layout, n_forklifts, self.rng)
         self.collisions = 0
         self.human_contacts = 0
+        self.watchdog_steps = 0  # physics steps braked by the drive watchdog
+        self.cmd_timeout = CMD_TIMEOUT
         self.fork_impacts = 0
         self._last_contact: dict[tuple[str, str], float] = {}
 
@@ -199,9 +206,16 @@ class World:
         self.loads.pop(load_id, None)
 
     # ------------------------------------------------------------------ robots
-    def set_cmd(self, robot_id: str, v: float, w: float) -> None:
+    def set_cmd(self, robot_id: str, v: float, w: float, stamp: float | None = None) -> None:
+        """Velocity command. `stamp` is the simulator time of the data it was computed from.
+
+        Commands sent with a stamp arm the drive watchdog: once the command is older than
+        `cmd_timeout`, the drive brakes to a stop, as a real drive controller does when its
+        command stream stalls. Without a stamp (in-process control) the command holds.
+        """
         r = self.robots[robot_id]
         r.cmd_v, r.cmd_w = float(v), float(w)
+        r.cmd_stamp = None if stamp is None else float(stamp)
 
     # Any outline (robot with a carried pallet, forklift, load) lies within this distance of its
     # owner's pose; objects farther away are skipped before their outline is computed. The exact
@@ -442,6 +456,9 @@ class World:
         vmax = spec.max_speed_loaded if r.load_id else spec.max_speed
         tv = float(clamp(r.cmd_v, -0.3, vmax))
         tw = float(clamp(r.cmd_w, -spec.max_yaw_rate, spec.max_yaw_rate))
+        if r.cmd_stamp is not None and self.t - r.cmd_stamp > self.cmd_timeout and (tv or tw):
+            tv = tw = 0.0  # stale command: the drive watchdog brakes
+            self.watchdog_steps += 1
         dv = clamp(tv - r.v, -2.0 * spec.max_accel * dt, spec.max_accel * dt)  # braking is stronger
         accel = dv / dt
         r.v += float(dv)

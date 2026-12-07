@@ -81,16 +81,16 @@ class RobotFleet:
         return cls(agents, hardware)
 
     def spin(self) -> None:
-        """Tick each robot once per hardware sample waiting in its inbox."""
+        """Tick each robot once on the newest hardware sample in its inbox."""
         for rid, agent in self.agents.items():
             hw = self.hardware[rid]
             t = hw.poll()
-            while t is not None:
-                dt = t - hw.applied_t
-                hw.applied_t = t
-                if dt > 1e-6:
-                    agent.tick(t, min(dt, 0.25))
-                t = hw.poll()
+            if t is None:
+                continue
+            dt = t - hw.applied_t
+            hw.applied_t = t
+            if dt > 1e-6:
+                agent.tick(t, min(dt, 0.25))
 
     def run(self, stop: Callable[[], bool] | None = None) -> None:
         while not (stop and stop()):

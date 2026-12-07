@@ -5,7 +5,10 @@ Topics under `openfleet/hw/v1/<serial>/`:
 * `sample`  sim → robot, retained. One physics step: odometry, velocity, lidar,
   telemetry, failure flag, carried load. The robot ticks once per sample, on the
   simulator clock carried in the message.
-* `cmd`     robot → sim. The velocity command applied on the next physics step.
+* `cmd`     robot → sim. The velocity command applied on the next physics step, stamped
+  with the time of the sample it was computed from. The simulated drive stops a
+  command that has gone stale (`World.set_cmd`), so an onboard process that falls
+  behind brakes its robot instead of driving on old data.
 * `rpc`     robot → sim, answered on `rpc/reply/<id>` (MQTT) or by the return
   value of the handler (in-process). Lift, lower, charger contacts, docking
   target, load identification, camera JPEG.
@@ -62,6 +65,7 @@ class HardwareService:
         self._scan: dict[str, tuple[np.ndarray, np.ndarray]] = {}
         self._scan_at: dict[str, float] = {}
         self._cameras: dict[str, Any] = {}
+        self.cmd_age_max = 0.0  # oldest command applied since the last twin snapshot (sim s)
         self.bus.subscribe(f"{PREFIX}/+/cmd", self._on_cmd)
         host = getattr(bus, "bus", None)
         if host is not None and hasattr(host, "add_immediate"):
@@ -102,7 +106,10 @@ class HardwareService:
 
     def _on_cmd(self, topic: str, msg: dict) -> None:
         serial = topic.split("/")[3]
-        self.hw[serial].set_cmd(float(msg["v"]), float(msg["w"]))
+        stamp = msg.get("t")
+        if stamp is not None:
+            self.cmd_age_max = max(self.cmd_age_max, float(self.world.t) - float(stamp))
+        self.hw[serial].set_cmd(float(msg["v"]), float(msg["w"]), None if stamp is None else float(stamp))
 
     def _on_rpc(self, topic: str, msg: dict) -> Any:
         with self.lock:
@@ -190,6 +197,7 @@ class RemoteHardware:
         self._load: str | None = None
         self._t = 0.0
         self.applied_t = 0.0
+        self.skipped = 0  # samples dropped because a newer one was already waiting
         self._ready = False
         self._camera: RemoteCamera | None = None
         self._pending: dict[str, tuple[threading.Event, dict]] = {}
@@ -211,11 +219,17 @@ class RemoteHardware:
         raise TimeoutError(f"{self.serial} received no hardware sample")
 
     def poll(self) -> float | None:
-        """Apply the next sample, if one has arrived. Returns its simulator time."""
+        """Apply the newest sample, if one has arrived, and drop older ones. Returns its time.
+
+        A sample carries the whole hardware state, so when the onboard software falls behind it
+        skips to the present instead of working through a backlog of stale samples.
+        """
         self.bus.flush()
         if not self._queue:
             return None
-        self._apply(self._queue.pop(0))
+        self.skipped += len(self._queue) - 1
+        self._apply(self._queue[-1])
+        self._queue.clear()
         return self._t
 
     def _on_sample(self, topic: str, msg: dict) -> None:
@@ -268,7 +282,7 @@ class RemoteHardware:
         return self._camera
 
     def set_cmd(self, v: float, w: float) -> None:
-        self.bus.publish(f"{PREFIX}/{self.serial}/cmd", {"v": float(v), "w": float(w)})
+        self.bus.publish(f"{PREFIX}/{self.serial}/cmd", {"v": float(v), "w": float(w), "t": self._t})
 
     def lift(self) -> tuple[bool, str]:
         ok, detail = self._rpc("lift", {})

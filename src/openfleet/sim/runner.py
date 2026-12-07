@@ -17,7 +17,7 @@ from openfleet.common.specs import DEFAULT_FLEET, DEFAULT_START
 from openfleet.robot.agent import RobotAgent
 from openfleet.robot.hardware import SimHardware
 from openfleet.sim.plant import Plant, PlantConfig
-from openfleet.sim.world import World
+from openfleet.sim.world import CMD_TIMEOUT, World
 from openfleet.vda5050 import messages as vda
 from openfleet.world.layout import Layout, default_layout
 
@@ -166,14 +166,26 @@ class SimRunner:
                 ],
                 "simSpeed": self.speed,
                 "stepMs": round(self.wall_step_ms, 2),
+                "watchdogSteps": w.watchdog_steps,
+                "cmdAgeMax": round(self._take_cmd_age(), 3),
                 "consumed": self.plant.consumed,
             }
         )
         return snap
 
+    def _take_cmd_age(self) -> float:
+        """Oldest stamped command applied since the last call (0 without remote robots)."""
+        if self.hardware is None:
+            return 0.0
+        age, self.hardware.cmd_age_max = self.hardware.cmd_age_max, 0.0
+        return age
+
     def run_realtime(self, dt: float = 0.05, stop: Callable[[], bool] | None = None) -> None:
         next_wall = time.perf_counter()
         while not (stop and stop()):
+            # The onboard software answers in wall-clock time, so at a speed factor k its commands
+            # are k times older in simulator time; the drive watchdog allows for that (0.25 s wall).
+            self.world.cmd_timeout = max(CMD_TIMEOUT, 0.25 * self.speed)
             # at high speed factors several physics steps are executed per wall-clock tick
             self.step(dt)
             next_wall += dt / max(self.speed, 1e-3)

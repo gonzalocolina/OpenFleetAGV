@@ -135,7 +135,8 @@ def _wait_port(port: int, timeout: float = 30.0) -> bool:
 def cmd_demo(a: argparse.Namespace) -> None:
     log = logging.getLogger("openfleet")
     py = [sys.executable, "-m", "openfleet.cli"]
-    common = ["--mqtt-port", str(a.mqtt_port), "--log-level", a.log_level]
+    # Parent --host must be forwarded: the children parse it, and they are separate processes.
+    common = ["--host", a.host, "--mqtt-port", str(a.mqtt_port), "--log-level", a.log_level]
     procs: list[subprocess.Popen] = []
     env = dict(os.environ)
 
@@ -159,7 +160,18 @@ def cmd_demo(a: argparse.Namespace) -> None:
         stop()
     procs.append(
         subprocess.Popen(
-            [*py, *common, "fleet", "--http-port", str(a.http_port), "--dispatcher", a.dispatcher], env=env
+            [
+                *py,
+                *common,
+                "fleet",
+                "--http-host",
+                a.http_host,
+                "--http-port",
+                str(a.http_port),
+                "--dispatcher",
+                a.dispatcher,
+            ],
+            env=env,
         )
     )
     core.append(procs[-1])
@@ -203,7 +215,11 @@ def main(argv: list[str] | None = None) -> None:
         prog="openfleet", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     ap.add_argument("--log-level", default=os.environ.get("OPENFLEET_LOG", "info"))
-    ap.add_argument("--host", default="127.0.0.1", help="MQTT broker host")
+    ap.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="MQTT broker bind/connect address (anonymous; do not use a public interface)",
+    )
     ap.add_argument("--mqtt-port", type=int, default=int(os.environ.get("OPENFLEET_MQTT_PORT", 1883)))
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("broker")
@@ -223,7 +239,11 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--seed", type=int, default=7)
     r.add_argument("--no-vision", action="store_true")
     f = sub.add_parser("fleet")
-    f.add_argument("--http-host", default="0.0.0.0")
+    f.add_argument(
+        "--http-host",
+        default="127.0.0.1",
+        help="dashboard and API bind address (no authentication; 0.0.0.0 only on a trusted network)",
+    )
     f.add_argument("--http-port", type=int, default=8000)
     f.add_argument("--dispatcher", default="ai", choices=["ai", "baseline"])
     h = sub.add_parser("headless")
@@ -233,6 +253,11 @@ def main(argv: list[str] | None = None) -> None:
     h.add_argument("--no-vision", action="store_true")
     h.add_argument("--load", type=float, default=0.7, help=LOAD_HELP)
     d = sub.add_parser("demo")
+    d.add_argument(
+        "--http-host",
+        default="127.0.0.1",
+        help="passed through to `fleet --http-host`",
+    )
     d.add_argument("--http-port", type=int, default=8000)
     d.add_argument("--speed", type=float, default=1.0)
     d.add_argument("--seed", type=int, default=7)

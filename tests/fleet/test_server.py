@@ -41,6 +41,21 @@ def test_dispatcher_can_be_switched(client):
     assert client.get("/api/dispatcher").json()["mode"] == "ai"
 
 
+def test_websocket_snapshot_is_local_only(client):
+    with client.websocket_connect("/ws", headers={"origin": "http://127.0.0.1:8000"}) as ws:
+        assert "snapshot" in ws.receive_text()
+    with client.websocket_connect("/ws", headers={"origin": "http://192.168.1.20:8000"}) as ws:
+        assert "snapshot" in ws.receive_text()
+    # a page on another site can open ws://127.0.0.1 without CORS; do not send it the snapshot
+    denied = client.websocket_connect("/ws", headers={"origin": "https://evil.example"})
+    try:
+        with denied as ws:
+            ws.receive_text()
+    except Exception:
+        return
+    raise AssertionError("a foreign Origin was allowed to read the snapshot")
+
+
 def test_dashboard_files_are_served_but_nothing_outside_the_build(client):
     assert client.get("/favicon.svg").text == "<svg/>"
     assert "dashboard" in client.get("/orders").text  # client-side route -> index.html

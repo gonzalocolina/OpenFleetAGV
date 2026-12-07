@@ -10,6 +10,7 @@ import pytest
 from openfleet.common import geometry, jit
 from openfleet.common.geometry import Pose2D, rect_corners
 from openfleet.common.specs import DEFAULT_FLEET
+from openfleet.robot import safety
 from openfleet.robot.slam import grid as grid_mod
 from openfleet.robot.slam.grid import LikelihoodField
 from openfleet.robot.slam.scan_matcher import refine
@@ -112,3 +113,13 @@ def test_render_matches_numpy(monkeypatch):
         ref, ref_gt = render_view(world, rid, rng=np.random.default_rng(7))
         assert np.array_equal(img, ref)
         assert [a.bbox for a in gt.annotations] == [a.bbox for a in ref_gt.annotations]
+
+
+def test_safety_fields_match_numpy():
+    rng = np.random.default_rng(4)
+    for i in range(3000):
+        pts = rng.uniform(-3, 3, (int(rng.integers(0, 40)), 2))
+        args = (pts, (1.0, -1.0)[i % 2], *rng.uniform(0.1, 1.0, 2), *rng.uniform(0.0, 2.5, 2), 0.6)
+        mask = rng.random(len(pts)) < 0.5 if i % 3 else None
+        got = safety._fields(*args, safety._NO_MASK if mask is None else mask, mask is not None)
+        assert got == safety._fields_numpy(*args, mask)

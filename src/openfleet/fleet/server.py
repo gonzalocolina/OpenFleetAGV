@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import io
+import ipaddress
 import json
 import logging
 import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -199,6 +201,11 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
 
     @app.websocket("/ws")
     async def ws(socket: WebSocket) -> None:
+        # The socket only pushes state, but a page on another site can open it.
+        # The HTTP API is not covered by this check; it has no authentication either.
+        if not _origin_allowed(socket.headers.get("origin")):
+            await socket.close(code=1008)
+            return
         await socket.accept()
         try:
             while True:
@@ -230,6 +237,31 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
 
 
 _PLACEHOLDER: bytes | None = None
+
+
+# `testserver` is the host Starlette's TestClient uses. A browser cannot choose its Origin.
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "testserver"})
+
+
+def _origin_allowed(origin: str | None) -> bool:
+    """True for non-browser clients, loopback, and IP origins (a LAN dashboard).
+
+    A website at any other name is rejected, so visiting it while the demo is
+    running does not hand it the live snapshot. DNS names are rejected on purpose:
+    a name that rebinds to 127.0.0.1 would otherwise match the Host header.
+    """
+    if not origin:
+        return True
+    host = urlparse(origin).hostname
+    if host is None:
+        return False
+    if host in _LOOPBACK_HOSTS:
+        return True
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return True
 
 
 def _placeholder_jpeg() -> bytes:

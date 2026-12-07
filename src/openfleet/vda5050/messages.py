@@ -170,8 +170,35 @@ def connection(header: dict, state: str) -> dict:
 def _validator(subtopic: str) -> Draft202012Validator:
     text = resources.files("openfleet.vda5050.schemas").joinpath(_SCHEMA_FILE[subtopic]).read_text()
     schema = json.loads(text)
-    # The schemas use `definitions` with JSON-pointer refs; also accept 2020-12 `$defs` resolution.
-    return Draft202012Validator(schema)
+    # The schemas use `definitions` with JSON-pointer refs. Resolving a `$ref` costs more than
+    # checking what it points to, so the (non-recursive) refs are inlined once here. Annotation
+    # keywords beside a `$ref` are dropped so the target is substituted directly: they do not
+    # change validation, and wrapping them in `allOf` would move every error path.
+    return Draft202012Validator(_inline_refs(schema, schema.get("definitions", {})))
+
+
+# Draft 2020-12 ignores these for validation. A sibling that does constrain the instance
+# (for example `type` or `properties`) is kept and applied with allOf.
+_REF_ANNOTATIONS = frozenset({"description", "title", "examples", "default", "$comment", "deprecated"})
+
+
+def _inline_refs(node: Any, defs: dict[str, Any], seen: tuple[str, ...] = ()) -> Any:
+    if isinstance(node, list):
+        return [_inline_refs(x, defs, seen) for x in node]
+    if not isinstance(node, dict):
+        return node
+    ref = node.get("$ref")
+    if isinstance(ref, str) and ref.startswith("#/definitions/") and ref.count("/") == 2:
+        name = ref.rsplit("/", 1)[1]
+        if name in defs and name not in seen:  # a recursive ref stays a ref
+            target = _inline_refs(defs[name], defs, (*seen, name))
+            rest = {
+                k: _inline_refs(v, defs, seen)
+                for k, v in node.items()
+                if k != "$ref" and k not in _REF_ANNOTATIONS
+            }
+            return {"allOf": [target], **rest} if rest else target
+    return {k: v if k == "definitions" else _inline_refs(v, defs, seen) for k, v in node.items()}
 
 
 def validate(subtopic: str, msg: dict) -> list[str]:

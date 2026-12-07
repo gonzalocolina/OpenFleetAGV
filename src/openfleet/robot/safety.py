@@ -19,6 +19,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from openfleet.common.geometry import clamp
+from openfleet.common.jit import kernel
 
 
 @dataclass
@@ -86,17 +87,17 @@ class SafetyScanner:
         hw = self.width / 2 + c.side_margin
         direction = 1.0 if (v_cmd >= 0 and v_now >= -0.01) else -1.0
         hl = self.length / 2 + (self.front_extra if direction > 0 else 0.0)
-        x = points[:, 0] * direction if len(points) else points[:, 0]
-        y = np.abs(points[:, 1]) if len(points) else points[:, 1]
         in_prot = in_warn = False
         if len(points):
-            ahead = x - hl
-            in_prot = bool(np.any((ahead > -0.05) & (ahead < prot) & (y < hw)))
-            # the warning field is wider than the robot: people beside the path slow it down early
-            side = (ahead > -0.3) & (ahead < warn) & (y >= hw + 0.2) & (y < hw + c.warning_side)
-            if unmapped is not None:
-                side &= unmapped
-            in_warn = bool(np.any((ahead > -0.05) & (ahead < warn) & (y < hw + 0.2)) or np.any(side))
+            if _fields is not None and points.dtype == np.float64:
+                in_prot, in_warn = _fields(
+                    points, direction, hl, hw, prot, warn, c.warning_side,
+                    _NO_MASK if unmapped is None else unmapped, unmapped is not None,
+                )  # fmt: skip
+            else:
+                in_prot, in_warn = _fields_numpy(
+                    points, direction, hl, hw, prot, warn, c.warning_side, unmapped
+                )
             # swept circle of the real footprint (carried pallet included) + measurement margin
             r = math.hypot(self.length / 2 + self.front_extra, self.width / 2) + 0.08
             if abs(w_cmd) > 0.05 and abs(v_cmd) < 0.1:
@@ -174,3 +175,46 @@ class SafetyScanner:
             if np.any((xf > -hr) & (xf < hf) & (np.abs(yf) < hw)):
                 return True
         return False
+
+
+def _fields_numpy(
+    points: np.ndarray,
+    direction: float,
+    hl: float,
+    hw: float,
+    prot: float,
+    warn: float,
+    warning_side: float,
+    unmapped: np.ndarray | None,
+) -> tuple[bool, bool]:
+    """(something in the protective field, something in the warning field)."""
+    ahead = points[:, 0] * direction - hl
+    y = np.abs(points[:, 1])
+    in_prot = bool(np.any((ahead > -0.05) & (ahead < prot) & (y < hw)))
+    # the warning field is wider than the robot: people beside the path slow it down early
+    side = (ahead > -0.3) & (ahead < warn) & (y >= hw + 0.2) & (y < hw + warning_side)
+    if unmapped is not None:
+        side &= unmapped
+    in_warn = bool(np.any((ahead > -0.05) & (ahead < warn) & (y < hw + 0.2)) or np.any(side))
+    return in_prot, in_warn
+
+
+_NO_MASK = np.zeros(0, bool)
+
+
+@kernel
+def _fields(points, direction, hl, hw, prot, warn, warning_side, unmapped, has_mask):  # pragma: no cover
+    """Compiled `_fields_numpy` (only comparisons: the same answer)."""
+    in_prot = in_warn = False
+    narrow, wide = hw + 0.2, hw + warning_side
+    for i in range(points.shape[0]):
+        ahead = points[i, 0] * direction - hl
+        y = abs(points[i, 1])
+        if ahead > -0.05 and ahead < prot and y < hw:
+            in_prot = True
+        if ahead < warn and (
+            (ahead > -0.05 and y < narrow)
+            or (ahead > -0.3 and narrow <= y < wide and (not has_mask or unmapped[i]))
+        ):
+            in_warn = True
+    return in_prot, in_warn

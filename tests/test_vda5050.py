@@ -31,7 +31,20 @@ def test_builders_are_schema_valid():
 
 
 def test_invalid_order_is_reported():
-    assert vda.validate("order", {"orderId": "x"})
+    errs = vda.validate("order", {"orderId": "x"})
+    assert errs
+    assert all("allOf" not in e for e in errs)
+
+
+def test_inlined_schemas_do_not_wrap_refs_in_allof():
+    import json
+
+    from importlib.resources import files
+
+    for sub, name in vda._SCHEMA_FILE.items():
+        schema = json.loads(files("openfleet.vda5050.schemas").joinpath(name).read_text())
+        inlined = json.dumps(vda._inline_refs(schema, schema.get("definitions", {})))
+        assert "allOf" not in inlined, sub
 
 
 def test_all_messages_in_a_shift_are_valid():

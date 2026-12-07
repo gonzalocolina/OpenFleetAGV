@@ -1,8 +1,8 @@
 # OpenFleetAGV
 
-**OpenFleetAGV** is a simulated automated warehouse and **VDA 5050 v3.0.0** fleet-management stack: six autonomous mobile robots — four pallet-forklift AMRs and two under-ride cart robots — moving loads across a 50 × 30 m floor shared with eight people on foot and two manual forklifts.
+**OpenFleetAGV** is a simulated automated warehouse and **VDA 5050 v3.0.0** fleet-management stack: six autonomous mobile robots (four pallet-forklift AMRs and two under-ride cart robots) moving loads across a 50 × 30 m floor shared with eight people on foot and two manual forklifts.
 
-The warehouse is simulated, but the software is split the way a real industrial installation is: the simulator, the robots' onboard software, the fleet manager, and the plant order stream run as separate processes that talk over MQTT using official VDA 5050 v3.0.0 schemas. Everything runs locally on a regular laptop CPU — no GPU, no cloud accounts, and all pre-trained models are already bundled in the repository.
+The warehouse is simulated, but the software is split the way a real industrial installation is: the simulator, the robots' onboard software, the fleet manager, and the plant order stream run as separate processes that talk over MQTT using official VDA 5050 v3.0.0 schemas. Everything runs locally on a regular laptop CPU, with no GPU and no cloud accounts, and all pre-trained models are already bundled in the repository.
 
 <p align="center">
   <a href="https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml/badge.svg"></a>
@@ -26,7 +26,7 @@ If you want to learn, prototype, or evaluate an industrial AGV/AMR fleet stack, 
 
 OpenFleetAGV bridges that gap and is built for three main things:
 
-- **Explore a realistic VDA 5050 fleet architecture end-to-end:** Run a multi-process warehouse installation locally with one command — separate simulator, onboard robot stack, fleet manager, MQTT broker, and React dashboard — with every VDA 5050 message checked against the official v3.0.0 JSON schemas.
+- **Explore a realistic VDA 5050 fleet architecture end-to-end:** Run a multi-process warehouse installation locally with one command (separate simulator, onboard robot stack, fleet manager, MQTT broker, and React dashboard), with every VDA 5050 message checked against the official v3.0.0 JSON schemas.
 - **Serve as a reproducible, CPU-only testbed for robotics and fleet algorithms:** Benchmark dispatching policies, one-way traffic reservation, deadlock recovery, lidar MCL localisation, vision-guided docking, and predictive maintenance across paired random seeds, higher plant loads, and emulated packet loss without needing a GPU.
 - **Inspect sensors, inject faults, and test ROS 2 interoperability:** Watch live onboard camera detections and lidar scans in the browser, inject gradual faults to see predictive maintenance pull a robot out of service before breakdown, or plug standard ROS 2 tools (`slam_toolbox`, Nav2) into the simulator via the experimental ROS 2 bridge.
 
@@ -38,13 +38,13 @@ OpenFleetAGV bridges that gap and is built for three main things:
 
 An industrial robot fleet separates the physical world, the onboard robot controller, and the central fleet manager. OpenFleetAGV keeps those boundaries intact (see [docs/architecture.md](docs/architecture.md) for the full diagram and [docs/decisions.md](docs/decisions.md) for the engineering trade-offs):
 
-1. **Four separate processes over MQTT (`openfleet demo`):** Launches the **MQTT broker** (`openfleet broker`, pure-Python `amqtt`), the **warehouse simulator** (`openfleet sim --remote-robots`), the **onboard software** for all six robots (`openfleet robots`), and the **fleet manager + web server** (`openfleet fleet`). In live mode, the onboard stack never reads simulator ground truth — it only receives wheel odometry, 2D lidar scans, and camera pixels over the hardware bus (`openfleet/hw/v1`).
+1. **Four separate processes over MQTT (`openfleet demo`):** Launches the **MQTT broker** (`openfleet broker`, pure-Python `amqtt`), the **warehouse simulator** (`openfleet sim --remote-robots`), the **onboard software** for all six robots (`openfleet robots`), and the **fleet manager + web server** (`openfleet fleet`). In live mode, the onboard stack never reads simulator ground truth; it only receives wheel odometry, 2D lidar scans, and camera pixels over the hardware bus (`openfleet/hw/v1`).
 2. **50 × 30 m warehouse floor & mixed traffic:** Models storage racks, loading docks, production lines, kitting stations, and chargers (`maps/hall_1.layout.json`), shared with eight pedestrians walking along marked walkways and crossings, plus two manual reach forklifts working the rack aisles.
 3. **Onboard robot stack (SLAM, vision docking, emulated safety):** Each robot localises via Monte-Carlo localisation (MCL) on a lidar map built with graph SLAM during commissioning, follows paths with regulated pure pursuit, slows or stops for unmapped obstacles using speed-dependent emulated safety fields, and locates pallets and carts with its forward camera before docking.
 4. **Fleet manager & VDA 5050 v3.0.0 traffic control:** Turns incoming plant (WMS) or dashboard requests into VDA 5050 orders, reserving nodes on a one-way lane graph via VDA 5050 *base* vs. *horizon* releases, atomic critical sections at corners and junctions, time-aware routing, wait-for-graph deadlock detection, and automatic order re-sending when MQTT messages drop.
 5. **Pre-trained CPU models included (and what they actually show):**
    - **Vision detector ([`models/vision/detector.onnx`](models/vision/detector.onnx)):** A permissive, anchor-free CenterNet-style detector on a MobileNetV3-Small backbone (chosen instead of AGPL YOLO) plus `solvePnP` keypoint pose estimation for pallets and carts.
-   - **Learned dispatcher ([`models/dispatch/dispatch_policy.onnx`](models/dispatch/dispatch_policy.onnx)):** Trained with an evolution strategy on an abstract plant simulator. While it cuts lead time sharply in that simplified plant, **on the full simulated floor** — where waiting for pedestrians and traffic dominates — it performs roughly on par with the simple *"FIFO + nearest free robot"* rule.
+   - **Learned dispatcher ([`models/dispatch/dispatch_policy.onnx`](models/dispatch/dispatch_policy.onnx)):** Trained with an evolution strategy on an abstract plant simulator. While it cuts lead time sharply in that simplified plant, **on the full simulated floor**, where waiting for pedestrians and traffic dominates, it performs roughly on par with the simple *"FIFO + nearest free robot"* rule.
    - **Predictive maintenance ([`models/predict/`](models/predict)):** LightGBM models trained on synthetic degradation telemetry to demonstrate the end-to-end wiring from robot sensor telemetry to pulling a degrading robot into maintenance.
 
 ---
@@ -97,7 +97,7 @@ Better to be upfront about where the system falls short than to overstate benchm
 - **Synthetic data and flat-shaded camera:** All vision and predictive-maintenance models are trained on synthetic data from this simulator. Closing the sim-to-real gap would require real labelled images, real battery/fault telemetry, and real order logs.
 - **Emulated safety scanner:** Safety fields emulate the concept of speed-dependent protective/warning zones, not certified safety hardware. Close passes to pedestrians (down to a few centimetres) can still happen in simulation.
 - **Learned dispatcher vs. floor congestion:** Waiting for people and junctions dominates travel time on the full floor, so the learned dispatcher does not meaningfully outperform the *"nearest free robot"* heuristic in full-system runs.
-- **VDA 5050 subset and rare stalls:** Implements the core free-navigation subset (orders with base/horizon and updates, node actions `pick`/`drop`/`startCharging`, instant actions, state, visualization, connection, factsheet) — not zones, corridors (`edgeRequests`), `responses`, or NURBS trajectories. Rare stalls can still occur around station spurs.
+- **VDA 5050 subset and rare stalls:** Implements the core free-navigation subset (orders with base/horizon and updates, node actions `pick`/`drop`/`startCharging`, instant actions, state, visualization, connection, factsheet), rather than zones, corridors (`edgeRequests`), `responses`, or NURBS trajectories. Rare stalls can still occur around station spurs.
 - **Experimental ROS 2 and Gazebo export:** The ROS 2 bridge exposes lidar, odometry, TF, and `cmd_vel` only (no camera, loads, or docking) and was tested with one robot; the exported Gazebo SDF world contains static geometry only and has not been tested in a running Gazebo instance.
 
 ---

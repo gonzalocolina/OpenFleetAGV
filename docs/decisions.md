@@ -380,3 +380,31 @@ The one contact with a person left in those 48 fleet-hours (2 before) exposed on
 *drop*, the scanner muted the outline of the place where the pallet goes, which is empty, so a
 person standing there was ignored and the pallet was pushed into them at 0.12 m/s. For a drop only
 mapped structure (the end of a line) is muted now (`pallet_target_mute`).
+
+## 20. The lidar has the last word when docking
+
+* **Problem:** robots could not pick up a load put down a little off its place unless the camera
+  saw it well. The lidar face fit for pallets only looked within 10 cm and 6° of the expected
+  face, but loads are placed by hand with σ = 6 cm / 3°, and without a camera the expectation is
+  the nominal place. A pallet 12 cm short of it left its own front face outside the muted outline:
+  the protective field stopped the robot, docking was aborted after 30 s, and the plant asked for
+  the same pallet again, for the rest of the hour. With the camera, the camera's pallet yaw is
+  blended towards the nominal heading, so a pallet turned 7° made the (correct) lidar line look
+  "inconsistent with the camera" and it was thrown away; those were the fork contacts left in the
+  full benchmark. Carts were never refined by the lidar at all, and the camera's depth to a cart
+  can be off by 40 cm, so the muted leg discs missed the real legs.
+* **Decision:** the 2D lidar is the precise sensor and gets the last word; the camera finds and
+  identifies the load. The pallet fit searches a ±30 cm band for the densest line across the path
+  and accepts up to 12° from the expected face. Carts are located by their legs: any two leg-like
+  returns at the spacing of a cart edge or diagonal propose a pose, and the pose that explains
+  three or four legs within 4 cm wins (hypotheses from pairs, so a depth error of half a cart,
+  where front and rear legs swap, still resolves). A straight wall is not taken for a pallet face
+  at a steep angle, and nothing without the leg pattern is taken for a cart (unit tests).
+* **Outcome:** docking ablation (`bench_docking.py`, 20 trials per row; 120–200 per row during
+  development): lidar-only pallet pick-ups 75 % → 100 %, lidar-only carts (blind before) 45 % →
+  100 %, camera + lidar 100 % for both. Full system, same seeds, before → after: with the camera,
+  pick-ups 95.6 % → 99.4 % (baseline) and 97.5 % → 99.3 % (AI) over 16 seeds, with no measurable
+  change in throughput (+0.3 deliveries/h [−1.2, +1.9]); docking failures were not what limited
+  the fleet there. Without the camera, where they were, 8 seeds: pick-ups 63 % → 98.5 %,
+  deliveries 36.1 → 48.5 /h (+12.4 [+7.2, +17.0]), robot time stuck halved. A fleet running on lidar
+  alone now matches the camera fleet.

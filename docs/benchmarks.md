@@ -46,33 +46,33 @@ At the usual load, the learned dispatcher does not pull away from "nearest free 
 <!-- fullsim:start -->
 | Dispatcher | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open orders | Pallets waiting at the gate (end) | Robot time stuck / h | Runs with a stall > 5 min | Contacts with people / other collisions | Closest pass to a person | Pick-ups succeeded |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| FIFO + nearest (baseline) | 0.7 | 44.7 (41.9–47.5) | 223 (217–229) s | 428 (239–618) s | 1.9 (0.0–3.7) | 21 min | 1/16 | 0 / 0 | 8 cm | 97% |
-| AI dispatcher | 0.7 | 45.2 (43.8–46.7) | 223 (218–229) s | 349 (328–371) s | 1.9 (0.8–3.0) | 12 min | 0/16 | 1 / 0 | 4 cm | 97% |
+| FIFO + nearest (baseline) | 0.7 | 47.1 (45.6–48.5) | 211 (206–216) s | 314 (304–324) s | 1.6 (0.6–2.5) | 10 min | 0/16 | 0 / 0 | 12 cm | 99% |
+| AI dispatcher | 0.7 | 46.1 (44.7–47.4) | 210 (206–214) s | 322 (306–338) s | 1.9 (0.7–3.0) | 8 min | 0/16 | 0 / 0 | 13 cm | 99% |
 
-Mean (95 % t-interval) over 16 seeds × 1 h per dispatcher, 6 robots, 8 people, 2 manual forklifts, camera + lidar docking, trucks arriving on their own clock (open-loop demand; load 1.0 = 30 inbound pallets / h, line and kitting cycles scaled alike). "Incl. open orders" counts orders still open at the end as censored observations (Kaplan–Meier). [`scripts/bench_fullsim.py`](../scripts/bench_fullsim.py) → [`results/fullsim_benchmark.json`](../results/fullsim_benchmark.json)
+Mean (95 % t-interval) over 16 seeds × 1 h per dispatcher, 6 robots, 8 people, 2 manual forklifts, camera + lidar docking, trucks arriving on their own clock (open-loop demand; load 1.0 = 30 inbound pallets / h, line and kitting cycles scaled alike). "Incl. open orders" counts orders still open at the end as censored observations (Kaplan–Meier). [`scripts/bench_fullsim.py`](../scripts/bench_fullsim.py) to [`results/fullsim_benchmark.json`](../results/fullsim_benchmark.json)
 
 Paired difference AI − baseline on the same seeds (mean [95 % bootstrap interval]; * = excludes 0):
 
 | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open | Pallets waiting (end) | Robot time stuck |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.7 | +0.6 [-2.2, +4.1] | +1 [-6, +6] s | -79 [-266, +24] s | +0.0 [-2.1, +1.6] | -517 [-1709, +190] s |
+| 0.7 | -1.0 [-2.6, +0.6] | -1 [-5, +3] s | +8 [-4, +21] s | +0.3 [-0.7, +1.4] | -123 [-260, +5] s |
 <!-- fullsim:end -->
 <!-- traffic:start -->
 | Traffic control | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open orders | Pallets waiting at the gate (end) | Robot time stuck / h | Runs with a stall > 5 min | Contacts with people / other collisions | Closest pass to a person | Pick-ups succeeded |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| shortest path, no atomic sections | 0.7 | 42.8 (39.0–46.7) | 215 (204–225) s | 469 (210–728) s | 3.4 (1.4–5.4) | 19 min | 2/16 | 0 / 0 | 14 cm | 96% |
-| time-aware routing + atomic sections | 0.7 | 44.7 (41.9–47.5) | 223 (217–229) s | 428 (239–618) s | 1.9 (0.0–3.7) | 21 min | 1/16 | 0 / 0 | 8 cm | 97% |
+| shortest path, no atomic sections | 0.7 | 44.8 (41.4–48.2) | 206 (199–212) s | 392 (212–572) s | 2.9 (1.1–4.7) | 13 min | 2/16 | 0 / 0 | 12 cm | 99% |
+| time-aware routing + atomic sections | 0.7 | 47.1 (45.6–48.5) | 211 (206–216) s | 314 (304–324) s | 1.6 (0.6–2.5) | 10 min | 0/16 | 0 / 0 | 12 cm | 99% |
 
 Baseline dispatcher, the same 16 seeds × 1 h as above; only the traffic control differs (both include every fix in [decisions §14-19](decisions.md)).
 
-Paired difference timed − legacy: deliveries/h +1.9 [-2.8, +6.4], lead time +8 [-2, +19] s, p95 incl. open -41 [-357, +243] s, robot time stuck +103 [-1568, +1756] s, longest stall -44 [-391, +253] s.
+Paired difference timed − legacy: deliveries/h +2.2 [-0.2, +5.2], lead time +5 [-1, +11] s, p95 incl. open -78 [-257, +21] s, robot time stuck -196 [-1246, +437] s, longest stall -89 [-315, +49] s.
 <!-- traffic:end -->
 <!-- stress:start -->
 | Condition | Load | Deliveries / h | Lead time, completed | p95 lead time incl. open orders | Pallets waiting at the gate (end) | Robot time stuck / h | Runs with a stall > 5 min | Contacts with people / other collisions | Closest pass to a person | Pick-ups succeeded |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Higher load: FIFO + nearest (baseline) | 1 | 46.9 (44.8–48.9) | 215 (210–220) s | 337 (319–355) s | 5.2 (2.0–8.5) | 12 min | 0/8 | 0 / 0 | 12 cm | 98% |
-| Higher load: AI dispatcher | 1 | 48.6 (45.8–51.5) | 221 (214–229) s | 356 (333–378) s | 7.0 (4.0–10.0) | 13 min | 0/8 | 0 / 0 | 12 cm | 97% |
-| Lossy network (150 ms + up to 250 ms, 5% lost): FIFO + nearest (baseline) | 0.7 | 42.8 (41.4–44.1) | 232 (223–242) s | 357 (334–381) s | 1.0 (-0.1–2.1) | 13 min | 0/8 | 0 / 0 | 13 cm | 96% |
+| Higher load: FIFO + nearest (baseline) | 1 | 48.1 (46.5–49.8) | 214 (207–221) s | 337 (309–365) s | 7.1 (2.9–11.3) | 13 min | 0/8 | 0 / 0 | 12 cm | 99% |
+| Higher load: AI dispatcher | 1 | 48.1 (45.5–50.8) | 219 (208–229) s | 337 (300–374) s | 4.6 (1.8–7.5) | 14 min | 0/8 | 0 / 0 | 13 cm | 97% |
+| Lossy network (150 ms + up to 250 ms, 5% lost): FIFO + nearest (baseline) | 0.7 | 46.0 (43.8–48.2) | 229 (221–236) s | 346 (328–364) s | 1.2 (-0.1–2.6) | 13 min | 0/8 | 0 / 0 | 11 cm | 99% |
 
-Over the lossy network 48449 VDA 5050 messages were dropped in 8 runs and the fleet manager re-sent 512 orders / order updates that robots had not acknowledged. [`results/fullsim_load.json`](../results/fullsim_load.json), [`results/fullsim_network.json`](../results/fullsim_network.json)
+Over the lossy network 48732 VDA 5050 messages were dropped in 8 runs and the fleet manager re-sent 606 orders / order updates that robots had not acknowledged. [`results/fullsim_load.json`](../results/fullsim_load.json), [`results/fullsim_network.json`](../results/fullsim_network.json)
 <!-- stress:end -->

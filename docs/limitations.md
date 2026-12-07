@@ -50,16 +50,17 @@ should know about, in rough order of importance.
 * Traffic control is node reservation on a one-way lane graph with conflict zones, atomic critical
   sections at corners and junctions, time-aware route choice, deadlock detection and re-planning.
   It is not a space-time planner that robots follow in time (no SIPP/CBS execution). **A long stall is now rare but
-  possible:** in the last benchmark one of 48 one-hour runs at the nominal load with the deployed
-  traffic control (and none of 24 under higher load or a lossy network) had a stall longer than
-  5 minutes. Its cause: a robot standing at a STORE pre-dock node sticks out 0.8 m towards the north
-  lane, and a robot coming round the NE corner at a slight angle sees it in its straight-ahead
-  corridor and waits, while the robot in the spur waits for the lane node the other holds. Moving
-  the pre-dock nodes off the lane, or checking the corridor along the path rather than the heading,
-  would remove it. Reserving the spur's access node for as long as a robot is in the spur cost
-  ~10 % of deliveries and was reverted.
-* **The learned dispatcher barely matters in the full simulation**: +0.6 deliveries/h [−2.2, +4.1]
-  at the nominal load and +1.75/h [+0.1, +3.4] at the higher load on paired seeds, although it
+  possible:** in the last benchmark none of the 32 one-hour runs at the nominal load with the
+  deployed traffic control (nor any of the 24 under higher load or a lossy network) had a stall
+  longer than 5 minutes; the shortest-path variant without atomic sections still had 2 of 16. A
+  known cause of earlier ones: a robot standing at a STORE pre-dock node sticks out 0.8 m towards
+  the north lane, and a robot coming round the NE corner at a slight angle sees it in its
+  straight-ahead corridor and waits, while the robot in the spur waits for the lane node the other
+  holds. Moving the pre-dock nodes off the lane, or checking the corridor along the path rather
+  than the heading, would remove it. Reserving the spur's access node for as long as a robot is in
+  the spur cost ~10 % of deliveries and was reverted.
+* **The learned dispatcher does not matter in the full simulation**: −1.0 deliveries/h [−2.6, +0.6]
+  at the nominal load and 0.0/h [−2.1, +2.4] at the higher load on paired seeds, although it
   halves the lead time in the plant model it was trained on. On the floor, waiting for people and
   for other robots dominates the cost the dispatcher can influence.
 * The dispatch plant has two fidelities of the **same** order lifecycle. `abstract` is travel on the

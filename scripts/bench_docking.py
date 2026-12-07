@@ -1,4 +1,4 @@
-"""Docking benchmark (ablation): blind (nominal station pose), lidar face fitting only, camera only and
+"""Docking benchmark (ablation): blind (nominal station pose), lidar only (pallet face or cart legs), camera only and
 camera + lidar, for pallet and cart pick-up.
 
 Each trial: a load is placed at a station with realistic manual-placement error
@@ -108,7 +108,10 @@ def trial(layout, perception, kind: str, station: str, seed: int, mode: str) -> 
     }
 
 
-MODES = {"pallet": ["blind", "lidar", "camera", "camera+lidar"], "cart": ["blind", "camera"]}
+MODES = {
+    "pallet": ["blind", "lidar", "camera", "camera+lidar"],
+    "cart": ["blind", "lidar", "camera", "camera+lidar"],
+}
 
 
 def summarise(rows: list[dict]) -> dict:

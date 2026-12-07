@@ -19,8 +19,28 @@ import numpy as np
 
 from openfleet.common.geometry import Pose2D, clamp, wrap_angle
 
-# half-width (m) of the band around the expected pallet face searched for the real one
+# How far the lidar looks for the load around where it is expected: half-width (m) of the band
+# searched for the pallet face, largest turn (deg) of the face, and distance (m) of a cart.
 FACE_SEARCH = 0.30
+FACE_MAX_TURN = 12.0
+LEG_SEARCH = 0.6
+# cart legs in the cart frame (what a low lidar sees of a cart) and their radius (m)
+CART_LEGS = np.array([[0.45, 0.35], [-0.45, 0.35], [-0.45, -0.35], [0.45, -0.35]])
+CART_LEG_RADIUS = 0.03
+_LEG_PAIRS = [(a, b) for a in range(4) for b in range(a + 1, 4)]
+
+
+def _rigid_fit(model: np.ndarray, seen: np.ndarray) -> tuple[Pose2D, float] | None:
+    """Least-squares rotation + translation taking `model` points onto `seen` (pose, max error)."""
+    ca, cb = model.mean(axis=0), seen.mean(axis=0)
+    h = (model - ca).T @ (seen - cb)
+    yaw = math.atan2(h[0, 1] - h[1, 0], h[0, 0] + h[1, 1])
+    rot = np.array([[math.cos(yaw), -math.sin(yaw)], [math.sin(yaw), math.cos(yaw)]])
+    t = cb - rot @ ca
+    resid = float(np.hypot(*(model @ rot.T + t - seen).T).max())
+    if resid > 0.04:
+        return None  # not the leg pattern of a cart
+    return Pose2D(float(t[0]), float(t[1]), yaw), resid
 
 
 @dataclass
@@ -129,12 +149,20 @@ class DockingController:
         task.vision_used = True
 
     def refine_with_lidar(self, task: DockingTask, scan_pts: np.ndarray, odom: Pose2D) -> bool:
-        """Fit the pallet entry face in the lidar scan (fine yaw + lateral), as pallet AMRs do.
+        """Fit the load in the lidar scan: the pallet entry face, or the four legs of a cart.
 
-        The camera finds and identifies the pallet and gives a coarse pose; the 2D lidar sees the
-        face as a ~0.8 m straight segment whose line fit is accurate to a fraction of a degree.
+        The camera finds and identifies the load and gives a coarse pose; the 2D lidar sees a
+        pallet face as a ~0.8 m straight segment whose line fit is accurate to a fraction of a
+        degree, and a cart as four legs at known spacing. The lidar fit therefore has the last
+        word. It searches well around the expected pose: a load put down by hand misses its
+        nominal place by up to ~15 cm and several degrees, the camera's yaw for pallets is blended
+        towards the nominal heading, and its depth to a cart can be off by tens of centimetres.
         """
-        if task.load_kind != "pallet" or task.target_odom is None or len(scan_pts) < 10:
+        if task.target_odom is None or len(scan_pts) < 10:
+            return False
+        if task.load_kind == "cart":
+            return self._fit_cart_legs(task, scan_pts, odom)
+        if task.load_kind != "pallet":
             return False
         tgt = task.target_odom
         d = 1.2 / 2 - self.spec.load_offset
@@ -144,17 +172,14 @@ class DockingController:
         u = np.array([-n[1], n[0]])  # along the face
         rel = pts - np.array([face.x, face.y])
         along, across = rel @ u, rel @ n
-        # The face can be well off the expected line: a pallet put down by hand is often 10-15 cm
-        # deeper or shallower than its nominal place, and without a camera the expectation is that
-        # nominal place. Search a wide band for the densest line across the robot's path (the face
-        # is the only straight surface there), then fit it on a narrow band around that line.
+        # search a wide band for the densest line across the robot's path (the face is the only
+        # straight surface there), then fit it on a narrow band around that line
         cand = (np.abs(across) < FACE_SEARCH) & (np.abs(along) < 0.55)
         if cand.sum() < 12:
             return False
-        hist = np.bincount(
-            ((across[cand] + FACE_SEARCH) / 0.02).astype(np.int64), minlength=int(2 * FACE_SEARCH / 0.02) + 1
-        )
-        dense = np.convolve(hist, np.ones(5), mode="same")  # points within +-5 cm of each 2 cm bin
+        bins = ((across[cand] + FACE_SEARCH) / 0.02).astype(np.int64)
+        hist = np.bincount(bins, minlength=int(2 * FACE_SEARCH / 0.02) + 1)
+        dense = np.convolve(hist, np.ones(5), mode="same")  # points within +-5 cm of each bin
         peak = (int(np.argmax(dense)) + 0.5) * 0.02 - FACE_SEARCH
         sel = cand & (np.abs(across - peak) < 0.07)
         if sel.sum() < 12:
@@ -167,15 +192,75 @@ class DockingController:
         if normal @ n < 0:
             normal = -normal
         yaw = math.atan2(normal[1], normal[0])
-        # A camera estimate is good to a degree or two: a line far off it is something else. Without
-        # one the expectation is the nominal heading, which a hand-placed pallet can miss by more.
-        if abs(wrap_angle(yaw - face.theta)) > math.radians(6 if task.measurements else 12):
-            return False  # inconsistent with the expected face: keep the estimate
+        if abs(wrap_angle(yaw - face.theta)) > math.radians(FACE_MAX_TURN):
+            return False  # not the face of a pallet standing roughly where it is expected
         a = (p - c) @ direction
         mid = c + direction * (a.min() + a.max()) / 2
         if a.max() - a.min() < 0.6:  # face partly occluded: trust only the line, not its ends
             mid = np.array([face.x, face.y]) + normal * float((c - np.array([face.x, face.y])) @ normal)
         task.target_odom = self.final_pose_from_face(Pose2D(float(mid[0]), float(mid[1]), yaw), 1.2)
+        task.lidar_refined = True
+        return True
+
+    def _fit_cart_legs(self, task: DockingTask, scan_pts: np.ndarray, odom: Pose2D) -> bool:
+        """Locate a cart from its legs: small, isolated returns at known spacing.
+
+        The scan is split into clusters where consecutive returns jump apart; a leg is a cluster
+        a few centimetres wide. Any two legs at the spacing of a cart edge or diagonal propose a
+        cart pose; the pose that explains the most legs (three or four, each within 4 cm) wins,
+        and the leg template is fitted to them (least-squares rigid transform). Hypothesising from
+        pairs instead of matching each leg to where it is expected keeps working when the
+        expectation is off by half a cart (a wrong camera depth), where front and rear legs swap.
+        """
+        assert task.target_odom is not None
+        centre = task.target_odom.compose(Pose2D(self.spec.load_offset, 0.0, 0.0))
+        pts = odom.transform_points(scan_pts)
+        breaks = np.flatnonzero(np.hypot(*np.diff(pts, axis=0).T) > 0.06) + 1
+        legs = []
+        for q in np.split(pts, breaks):
+            if len(q) and np.ptp(q, axis=0).max() < 2.5 * CART_LEG_RADIUS:
+                c = q.mean(axis=0)
+                if math.hypot(c[0] - centre.x, c[1] - centre.y) > LEG_SEARCH + 0.6:
+                    continue
+                ray = c - np.array([odom.x, odom.y])
+                # the returns lie on the near side of the leg: its centre is a bit farther away
+                legs.append(c + ray / max(float(np.hypot(*ray)), 1e-6) * 0.8 * CART_LEG_RADIUS)
+        if len(legs) < 3:
+            return False
+        found = np.array(legs)
+        best: tuple[int, float, Pose2D] | None = None
+        for i in range(len(found)):
+            for j in range(len(found)):
+                if i == j:
+                    continue
+                f = found[j] - found[i]
+                for ka, kb in _LEG_PAIRS:
+                    m = CART_LEGS[kb] - CART_LEGS[ka]
+                    if abs(math.hypot(*f) - math.hypot(*m)) > 0.03:
+                        continue
+                    yaw = wrap_angle(math.atan2(f[1], f[0]) - math.atan2(m[1], m[0]))
+                    if abs(wrap_angle(yaw - centre.theta)) > math.pi / 2:
+                        continue  # the same cart turned round: proposed by the reversed pair
+                    rot = np.array([[math.cos(yaw), -math.sin(yaw)], [math.sin(yaw), math.cos(yaw)]])
+                    pred = CART_LEGS @ rot.T + (found[i] - rot @ CART_LEGS[ka])
+                    gap = np.hypot(*(pred[:, None, :] - found[None]).transpose(2, 0, 1))
+                    near = gap.argmin(axis=1)
+                    ok = gap[np.arange(4), near] < 0.04
+                    if ok.sum() < 3 or len(set(near[ok].tolist())) < ok.sum():
+                        continue
+                    fit = _rigid_fit(CART_LEGS[ok], found[near[ok]])
+                    if fit is None:
+                        continue
+                    pose, resid = fit
+                    if math.hypot(pose.x - centre.x, pose.y - centre.y) > LEG_SEARCH or abs(
+                        wrap_angle(pose.theta - centre.theta)
+                    ) > math.radians(25):
+                        continue
+                    if best is None or (int(ok.sum()), -resid) > (best[0], -best[1]):
+                        best = (int(ok.sum()), resid, pose)
+        if best is None:
+            return False
+        task.target_odom = best[2].compose(Pose2D(-self.spec.load_offset, 0.0, 0.0))
         task.lidar_refined = True
         return True
 

@@ -45,18 +45,11 @@ src/
   map/draw.ts          canvas drawing (high-DPI aware)
   map/MapView.tsx      pan/zoom, selection, layers, legend
   components/          header, KPI bar, fleet overview, robot panel, tables, logs
-  index.css            design tokens (dark/light), Inter font, shared component classes
+  index.css            design tokens (dark/light), IBM Plex, shared component classes
 mock/
-  server.mjs           mock of the whole contract
-  layout.json          export of the reference layout
+  server.mjs           mock of the whole contract (reads maps/hall_1.layout.json)
   camera.jpg           placeholder camera frame
 test/                  unit tests
-```
-
-Regenerate `mock/layout.json` after changing the warehouse (from the repo root):
-
-```bash
-.venv/bin/python -c "from openfleet.world.layout import default_layout; print(default_layout().to_json())" > web/mock/layout.json
 ```
 
 ## Map controls
@@ -79,7 +72,7 @@ overview.
 - KPI sparklines are built in the browser from the snapshots received since the
   page was loaded (one sample every 2 s of simulation time, last 120). The trend
   under each value compares with the sample one simulated minute earlier.
-- The font (Inter) is bundled with the build, so the dashboard works offline.
+- The fonts (IBM Plex Sans and Mono) are bundled with the build, so the dashboard works offline.
 - In development, React's strict mode logs one "WebSocket is closed before the
   connection is established" warning at startup; it does not happen in builds.
 - The mock is only a stand-in: its motion and KPIs are not realistic.

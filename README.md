@@ -1,8 +1,8 @@
 # OpenFleetAGV
 
-OpenFleetAGV is a simulation of an automated warehouse: six autonomous mobile robots moving pallets and carts across a 50 × 30 m floor shared with people on foot and two manual forklifts.
+**OpenFleetAGV** is a simulated automated warehouse and **VDA 5050 v3.0.0** fleet-management stack: six autonomous mobile robots — four pallet-forklift AMRs and two under-ride cart robots — moving loads across a 50 × 30 m floor shared with eight people on foot and two manual forklifts.
 
-The building is made up, but the software is split the way a real installation is. The robots' onboard software, the fleet manager, and the warehouse order system run as separate processes and only talk over MQTT using **VDA 5050**, the open standard real warehouse fleets use. Everything runs locally on a regular laptop CPU, with no GPU and no accounts. The small models it uses are already in the repository, so there is nothing extra to download.
+The warehouse is simulated, but the software is split the way a real industrial installation is: the simulator, the robots' onboard software, the fleet manager, and the plant order stream run as separate processes that talk over MQTT using official VDA 5050 v3.0.0 schemas. Everything runs locally on a regular laptop CPU — no GPU, no cloud accounts, and all pre-trained models are already bundled in the repository.
 
 <p align="center">
   <a href="https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml/badge.svg"></a>
@@ -12,28 +12,48 @@ The building is made up, but the software is split the way a real installation i
   <a href="src/openfleet/vda5050/messages.py"><img alt="VDA 5050 v3.0.0" src="https://img.shields.io/badge/VDA_5050-v3.0.0-blue.svg"></a>
 </p>
 
-![The OpenFleetAGV dashboard showing the warehouse map and live robot fleet](docs/img/demo.gif)
+<p align="center">
+  <img src="docs/img/demo.gif" alt="The OpenFleetAGV dashboard showing the warehouse map, fleet KPIs, and live onboard camera detections" width="100%">
+</p>
 
-## How it works
+> A higher-quality clip is in [docs/img/demo.mp4](docs/img/demo.mp4). It shows the live web dashboard at 2× simulation speed: the 50 × 30 m hall with speed zones, pedestrians, and forklifts; live fleet KPIs; `AMR-02` docking at storage `A1` while its onboard camera detects the pallet and keypoints; and real-time fleet, order, event, and VDA 5050 message logs.
 
-An industrial robot fleet has three main pieces, and OpenFleetAGV keeps them separate (see [docs/architecture.md](docs/architecture.md) for the full diagram and [docs/decisions.md](docs/decisions.md) for why each piece was built this way):
+---
 
-- **The warehouse (simulator):** Models the 50 × 30 m hall, including storage racks, loading docks, production lines, kitting stations, eight people walking between areas, and two manual forklifts working the rack aisles. It handles physics, lidar scans, camera frames, and incoming plant orders, and nothing else.
-- **The robots (onboard software):** Four robots carry pallets on forks and two drive underneath rolling carts. In the live demo, their software runs in its own process and never sees the simulator's ground truth; it only gets wheel odometry, 2D lidar, and camera pixels. Each robot locates itself on a lidar map built with SLAM, follows routes, finds pallets and carts with its camera to dock with them, and runs an emulated safety laser scanner that slows down or stops when something gets close. *(That scanner copies the idea of a real safety field, but it is an emulation, not a certified safety function.)*
-- **The fleet manager:** Receives transport requests, decides which robot takes each job, and coordinates traffic over a one-way lane graph using VDA 5050 node reservation so robots do not lock each other up in corners or junctions. It also monitors robot telemetry for signs of degradation and serves the web dashboard.
+## What problem does it solve and what is it for?
 
-### A note on the ML models
+If you want to learn, prototype, or evaluate an industrial AGV/AMR fleet stack, you usually hit one of three walls: real fleet managers are locked to proprietary hardware, 3D simulators like Gazebo or Isaac Sim demand a dedicated GPU and heavy ROS stacks just to move a handful of robots, and simplified gridworld sims strip out localisation, camera docking, safety fields, traffic deadlocks, and imperfect MQTT networks.
 
-Three small CPU models ship inside the repository: a vision detector for locating loads, a learned job dispatcher, and a predictive-maintenance pipeline. It is worth being upfront about what they actually show:
+OpenFleetAGV bridges that gap and is built for three main things:
 
-- In a simplified model where travel time is the only cost, the learned dispatcher looks clearly better. On the full simulated floor, where waiting for people and other robots dominates, it does not beat the simple "give the job to the nearest free robot" rule by a margin worth claiming.
-- The predictive-maintenance models are trained on synthetic degradation telemetry from the simulator. They show the end-to-end wiring from telemetry to fleet decision, not real-world failure prediction.
+- **Explore a realistic VDA 5050 fleet architecture end-to-end:** Run a multi-process warehouse installation locally with one command — separate simulator, onboard robot stack, fleet manager, MQTT broker, and React dashboard — with every VDA 5050 message checked against the official v3.0.0 JSON schemas.
+- **Serve as a reproducible, CPU-only testbed for robotics and fleet algorithms:** Benchmark dispatching policies, one-way traffic reservation, deadlock recovery, lidar MCL localisation, vision-guided docking, and predictive maintenance across paired random seeds, higher plant loads, and emulated packet loss without needing a GPU.
+- **Inspect sensors, inject faults, and test ROS 2 interoperability:** Watch live onboard camera detections and lidar scans in the browser, inject gradual faults to see predictive maintenance pull a robot out of service before breakdown, or plug standard ROS 2 tools (`slam_toolbox`, Nav2) into the simulator via the experimental ROS 2 bridge.
 
-Full benchmark tables with confidence intervals are in [docs/benchmarks.md](docs/benchmarks.md), and a plain list of what this project is *not* is in [docs/limitations.md](docs/limitations.md).
+> **Important:** OpenFleetAGV is a **simulation, experimentation, and benchmarking testbed**. Its safety laser scanner is an emulation of protective/warning-field logic (not a certified PL d safety function), and its ML models are trained on synthetic data from this simulator rather than real factory footage or real failure logs.
 
-## Quick start
+---
 
-You need Linux or macOS, `git`, `make`, `curl`, and Node.js 22.12 or newer. [uv](https://docs.astral.sh/uv/) installs Python and the dependencies for you.
+## How it works under the hood
+
+An industrial robot fleet separates the physical world, the onboard robot controller, and the central fleet manager. OpenFleetAGV keeps those boundaries intact (see [docs/architecture.md](docs/architecture.md) for the full diagram and [docs/decisions.md](docs/decisions.md) for the engineering trade-offs):
+
+1. **Four separate processes over MQTT (`openfleet demo`):** Launches the **MQTT broker** (`openfleet broker`, pure-Python `amqtt`), the **warehouse simulator** (`openfleet sim --remote-robots`), the **onboard software** for all six robots (`openfleet robots`), and the **fleet manager + web server** (`openfleet fleet`). In live mode, the onboard stack never reads simulator ground truth — it only receives wheel odometry, 2D lidar scans, and camera pixels over the hardware bus (`openfleet/hw/v1`).
+2. **50 × 30 m warehouse floor & mixed traffic:** Models storage racks, loading docks, production lines, kitting stations, and chargers (`maps/hall_1.layout.json`), shared with eight pedestrians walking along marked walkways and crossings, plus two manual reach forklifts working the rack aisles.
+3. **Onboard robot stack (SLAM, vision docking, emulated safety):** Each robot localises via Monte-Carlo localisation (MCL) on a lidar map built with graph SLAM during commissioning, follows paths with regulated pure pursuit, slows or stops for unmapped obstacles using speed-dependent emulated safety fields, and locates pallets and carts with its forward camera before docking.
+4. **Fleet manager & VDA 5050 v3.0.0 traffic control:** Turns incoming plant (WMS) or dashboard requests into VDA 5050 orders, reserving nodes on a one-way lane graph via VDA 5050 *base* vs. *horizon* releases, atomic critical sections at corners and junctions, time-aware routing, wait-for-graph deadlock detection, and automatic order re-sending when MQTT messages drop.
+5. **Pre-trained CPU models included (and what they actually show):**
+   - **Vision detector ([`models/vision/detector.onnx`](models/vision/detector.onnx)):** A permissive, anchor-free CenterNet-style detector on a MobileNetV3-Small backbone (chosen instead of AGPL YOLO) plus `solvePnP` keypoint pose estimation for pallets and carts.
+   - **Learned dispatcher ([`models/dispatch/dispatch_policy.onnx`](models/dispatch/dispatch_policy.onnx)):** Trained with an evolution strategy on an abstract plant simulator. While it cuts lead time sharply in that simplified plant, **on the full simulated floor** — where waiting for pedestrians and traffic dominates — it performs roughly on par with the simple *"FIFO + nearest free robot"* rule.
+   - **Predictive maintenance ([`models/predict/`](models/predict)):** LightGBM models trained on synthetic degradation telemetry to demonstrate the end-to-end wiring from robot sensor telemetry to pulling a degrading robot into maintenance.
+
+---
+
+## Try it on your machine
+
+You need Linux or macOS, `git`, `make`, `curl`, and **Node.js 22.12 or newer**. [uv](https://docs.astral.sh/uv/) installs Python (3.12+) and all dependencies automatically.
+
+### 1. Start the live demo
 
 ```bash
 git clone https://github.com/gonzalocolina/OpenFleetAGV.git
@@ -43,31 +63,59 @@ make demo
 
 Then open **http://localhost:8000** in your browser.
 
-You can also run it with Docker via `docker compose up --build`. Either way, the demo binds to `localhost` and has no login. If you want to expose it beyond your own machine, read [SECURITY.md](SECURITY.md) first.
+You can also run the full demo in Docker with `docker compose up --build` (or `make docker`). Either way, the demo binds to `127.0.0.1` and has **no authentication**; read [SECURITY.md](SECURITY.md) before exposing it beyond your own machine.
 
-### Things to try in the dashboard
+### 2. Things to try in the dashboard
 
 Once the warehouse is running, you can:
 
-- Click any robot on the map to watch its **onboard camera** (with live detections), lidar points, and current mission.
+- Click any robot on the map to watch its **onboard camera** (with live bounding-box and keypoint detections), lidar scan, battery, and current mission.
 - Create a **transport order** to send a pallet or cart from one station to another.
-- Switch between the **baseline** and **AI** dispatchers, or speed up the simulation clock.
-- Inspect the live **VDA 5050 message log** and fleet KPIs.
-- Press **"Fault (demo)"** on a robot to inject a gradual fault and watch the fleet manager send it to maintenance before it breaks down.
+- Switch between the **Classic** (`baseline`) and **AI** dispatchers, or speed up the simulation clock (`0.5×` to `10×`).
+- Inspect the live **VDA 5050 message log**, fleet events, and KPI sparklines.
+- Press **"Fault (demo)"** (`Avería (demo)`) on a robot to inject a gradual fault and watch the fleet manager pull it into maintenance before it breaks down.
 
-The dashboard supports English and Spanish, as well as dark and light themes.
+The dashboard supports **English and Spanish**, as well as **dark and light** themes.
 
-## Other commands
+### 3. Headless runs, tests, and benchmarks
 
 ```bash
 uv run openfleet headless --duration 600   # run the full system faster than real time, no UI, prints KPIs
-make test                                  # run Python and dashboard tests
+make test                                  # run Python (pytest) and dashboard (vitest) tests
+make lint                                  # run ruff lint and format checks
 make bench                                 # re-run all benchmarks and regenerate docs/benchmarks.md (slow)
 ```
 
-There is also an optional, experimental **ROS 2** bridge (tested with `slam_toolbox` and Nav2 on a single robot). See [docs/ros2.md](docs/ros2.md) for setup and results.
+There is also an optional, experimental **ROS 2** bridge (`ros2/`, verified with `slam_toolbox` and Nav2 on a single robot). See [docs/ros2.md](docs/ros2.md) for setup and measured results.
 
-## Where to look
+---
+
+## Known limitations
+
+Better to be upfront about where the system falls short than to overstate benchmark numbers (full details are in [docs/limitations.md](docs/limitations.md) and [docs/benchmarks.md](docs/benchmarks.md)):
+
+- **Synthetic data and flat-shaded camera:** All vision and predictive-maintenance models are trained on synthetic data from this simulator. Closing the sim-to-real gap would require real labelled images, real battery/fault telemetry, and real order logs.
+- **Emulated safety scanner:** Safety fields emulate the concept of speed-dependent protective/warning zones, not certified safety hardware. Close passes to pedestrians (down to a few centimetres) can still happen in simulation.
+- **Learned dispatcher vs. floor congestion:** Waiting for people and junctions dominates travel time on the full floor, so the learned dispatcher does not meaningfully outperform the *"nearest free robot"* heuristic in full-system runs.
+- **VDA 5050 subset and rare stalls:** Implements the core free-navigation subset (orders with base/horizon and updates, node actions `pick`/`drop`/`startCharging`, instant actions, state, visualization, connection, factsheet) — not zones, corridors (`edgeRequests`), `responses`, or NURBS trajectories. Rare stalls can still occur around station spurs.
+- **Experimental ROS 2 and Gazebo export:** The ROS 2 bridge exposes lidar, odometry, TF, and `cmd_vel` only (no camera, loads, or docking) and was tested with one robot; the exported Gazebo SDF world contains static geometry only and has not been tested in a running Gazebo instance.
+
+---
+
+## Project documentation and where to look
+
+### Documentation
+
+| Document | What you will find |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | Process split, MQTT/VDA 5050 topics, hardware bus, and fleet/onboard internals |
+| [docs/decisions.md](docs/decisions.md) | Engineering trade-offs, alternatives evaluated, and failure modes traced in benchmarks |
+| [docs/benchmarks.md](docs/benchmarks.md) | Reproducible full-system, traffic A/B, lossy-network, vision, SLAM, and maintenance tables |
+| [docs/limitations.md](docs/limitations.md) | Candid list of gaps across sim-to-real, physics, safety, fleet control, and interfaces |
+| [docs/api.md](docs/api.md) | Fleet manager REST endpoints and `/ws` snapshot contract |
+| [docs/ros2.md](docs/ros2.md) | Experimental ROS 2 Lyrical bridge (`slam_toolbox`, Nav2) and Gazebo SDF export |
+
+### Repository layout
 
 | Path | What lives there |
 | --- | --- |
@@ -78,12 +126,14 @@ There is also an optional, experimental **ROS 2** bridge (tested with `slam_tool
 | [`src/openfleet/dispatch`](src/openfleet/dispatch) | Baseline and learned dispatchers, plus the fast plant simulator used for training |
 | [`src/openfleet/predict`](src/openfleet/predict) | Synthetic telemetry/degradation simulator and LightGBM maintenance models |
 | [`src/openfleet/vda5050`](src/openfleet/vda5050) | VDA 5050 v3.0.0 message types, official JSON schemas, and MQTT bus |
-| [`web/`](web) | React + canvas web dashboard |
+| [`models/`](models) | Bundled CPU models for vision (`detector.onnx`), dispatching, and predictive maintenance |
+| [`web/`](web) | React + TypeScript + canvas web dashboard |
 | [`ros2/`](ros2) | Experimental ROS 2 bridge and Gazebo SDF exporter |
-| [`docs/`](docs) | [Architecture](docs/architecture.md), [decisions](docs/decisions.md), [limitations](docs/limitations.md), [benchmarks](docs/benchmarks.md), [ROS 2](docs/ros2.md), [API](docs/api.md) |
 
-## Contributing and licence
+---
 
-OpenFleetAGV is released under the [MIT licence](LICENSE). Third-party work bundled in this repository is listed in [NOTICE](NOTICE).
+## License and credits
 
-If you would like to contribute, see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see [SECURITY.md](SECURITY.md).
+- **Source code:** Released under the [MIT license](LICENSE).
+- **Bundled third-party material:** Official VDA 5050 v3.0.0 JSON schemas (MIT), dashboard fonts, and MobileNetV3-Small ImageNet initialisation weights (BSD 3-Clause) are documented in [NOTICE](NOTICE).
+- **Contributing and security:** See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute, and [SECURITY.md](SECURITY.md) to report a security issue.

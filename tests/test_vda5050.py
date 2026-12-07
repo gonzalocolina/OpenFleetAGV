@@ -17,6 +17,8 @@ def test_topic_helpers():
 
 
 def test_builders_are_schema_valid():
+    for sub in vda._SCHEMA_FILE:
+        vda._validator(sub)  # every inlined official schema still loads
     h = vda.HeaderFactory("AMR-01")
     n0 = vda.node("A", 0, True, 1.0, 2.0, "hall_1", theta=3.14159265)
     n1 = vda.node(
@@ -36,15 +38,20 @@ def test_invalid_order_is_reported():
     assert all("allOf" not in e for e in errs)
 
 
-def test_inlined_schemas_do_not_wrap_refs_in_allof():
-    import json
-
-    from importlib.resources import files
-
-    for sub, name in vda._SCHEMA_FILE.items():
-        schema = json.loads(files("openfleet.vda5050.schemas").joinpath(name).read_text())
-        inlined = json.dumps(vda._inline_refs(schema, schema.get("definitions", {})))
-        assert "allOf" not in inlined, sub
+def test_annotation_beside_a_ref_does_not_wrap_allof():
+    # VDA schemas put "description" next to some $refs. That must not become allOf,
+    # or every error path under the ref gains an allOf/0 segment.
+    defs = {"box": {"type": "object", "required": ["n"], "properties": {"n": {"type": "integer"}}}}
+    schema = {
+        "type": "object",
+        "properties": {"item": {"$ref": "#/definitions/box", "description": "a box"}},
+        "definitions": defs,
+    }
+    out = vda._inline_refs(schema, defs)
+    assert out["properties"]["item"] == defs["box"]
+    errs = vda.Draft202012Validator(out).iter_errors({"item": {}})
+    paths = ["/".join(map(str, e.absolute_path)) for e in errs]
+    assert paths and all("allOf" not in p for p in paths)
 
 
 def test_all_messages_in_a_shift_are_valid():

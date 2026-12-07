@@ -200,25 +200,32 @@ def refine(
     info0 = np.zeros((3, 3)) if prior_information is None else prior_information
     inv_var = 1.0 / sensor_sigma**2
 
+    fused = getattr(target, "match_terms", None)
+
     def evaluate(state: np.ndarray):
         c, s = math.cos(state[2]), math.sin(state[2])
-        q = _transform(points, state[0], state[1], state[2])
-        r, grad = target.residuals(q)
-        rk2 = (r / kernel) ** 2
+        terms = fused(points, state[0], state[1], c, s, kernel, inv_var) if fused is not None else None
+        if terms is not None:  # compiled per-point terms, identical to the NumPy lines below
+            r, rk2, jac, jw, wr = terms
+        else:
+            q = _transform(points, state[0], state[1], state[2])
+            r, grad = target.residuals(q)
+            rk2 = (r / kernel) ** 2
+            px, py = points[:, 0], points[:, 1]
+            jac = np.empty((len(points), 3))
+            jac[:, :2] = grad
+            # d(residual)/d(theta) = grad . dq/dtheta
+            jac[:, 2] = grad[:, 0] * (-s * px - c * py) + grad[:, 1] * (c * px - s * py)
+            w = inv_var / (1.0 + rk2)
+            jw, wr = jac * w[:, None], w * r
         cost = 0.5 * inv_var * kernel**2 * np.log1p(rk2).sum()
         e = None
         if mu is not None:
             e = state - mu
             e[2] = wrap_angle(float(e[2]))
             cost += 0.5 * float(e @ info0 @ e)
-        px, py = points[:, 0], points[:, 1]
-        jac = np.empty((len(points), 3))
-        jac[:, :2] = grad
-        # d(residual)/d(theta) = grad . dq/dtheta
-        jac[:, 2] = grad[:, 0] * (-s * px - c * py) + grad[:, 1] * (c * px - s * py)
-        w = inv_var / (1.0 + rk2)
-        data_h = (jac * w[:, None]).T @ jac
-        g = jac.T @ (w * r)
+        data_h = jw.T @ jac
+        g = jac.T @ wr
         h = data_h.copy()
         if e is not None:
             h += info0

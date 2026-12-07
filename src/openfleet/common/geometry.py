@@ -13,6 +13,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from openfleet.common.jit import fma, kernel, verified
+
 
 def wrap_angle(a: float | np.ndarray) -> float | np.ndarray:
     """Wrap an angle (or array of angles) to (-pi, pi]."""
@@ -110,9 +112,64 @@ def point_segment_distance(p: np.ndarray, seg: np.ndarray) -> np.ndarray:
 
 def polygons_overlap(a: np.ndarray, b: np.ndarray) -> bool:
     """Separating-axis test for two convex polygons given as (N,2) corner arrays."""
+    if _overlap is not None and a.dtype == np.float64 and b.dtype == np.float64:
+        return bool(_overlap(a, b))
+    return _polygons_overlap_numpy(a, b)
+
+
+def _polygons_overlap_numpy(a: np.ndarray, b: np.ndarray) -> bool:
     edges = np.concatenate((a[1:] - a[:-1], a[:1] - a[-1:], b[1:] - b[:-1], b[:1] - b[-1:]))
     normals = np.stack([-edges[:, 1], edges[:, 0]], axis=1)[:, :, None]  # (axes, 2, 1)
     # stacked matrix-vector products: the same arithmetic (and rounding) as `poly @ normal`
     pa = np.matmul(a, normals)[..., 0]  # (axes, len(a))
     pb = np.matmul(b, normals)[..., 0]
     return not bool(np.any((pa.max(1) < pb.min(1)) | (pb.max(1) < pa.min(1))))
+
+
+@kernel
+def _project(poly, n0, n1, out):  # pragma: no cover - compiled
+    """out[i] = poly[i] @ (n0, n1), rounded as OpenBLAS's FMA matrix-vector kernel does."""
+    for i in range(poly.shape[0]):
+        out[i] = fma(poly[i, 0], n0, poly[i, 1] * n1)
+
+
+@kernel
+def _overlap_kernel(a, b):  # pragma: no cover - compiled
+    """Compiled `_polygons_overlap_numpy`."""
+    pa = np.empty(a.shape[0])
+    pb = np.empty(b.shape[0])
+    for which in range(2):
+        poly = a if which == 0 else b
+        m = poly.shape[0]
+        for e in range(m):
+            nxt = e + 1 if e + 1 < m else 0
+            n0 = -(poly[nxt, 1] - poly[e, 1])
+            n1 = poly[nxt, 0] - poly[e, 0]
+            _project(a, n0, n1, pa)
+            _project(b, n0, n1, pb)
+            if pa.max() < pb.min() or pb.max() < pa.min():
+                return False
+    return True
+
+
+def _probe_overlap(fn) -> bool:
+    """The compiled projections equal NumPy's (BLAS) ones on this machine."""
+    rng = np.random.default_rng(0)
+    out = np.empty(4)
+    for _ in range(300):
+        poly = rng.uniform(-60.0, 60.0, (4, 2))
+        normals = rng.uniform(-3.0, 3.0, (8, 2))
+        ref = np.matmul(poly, normals[:, :, None])[..., 0]
+        for k in range(len(normals)):
+            _project(poly, float(normals[k, 0]), float(normals[k, 1]), out)
+            if not np.array_equal(out, ref[k]):
+                return False
+    for _ in range(300):  # and the whole test agrees
+        a = rect_corners(*rng.uniform(0, 3, 2), 1.2, 0.8, rng.uniform(-4, 4))
+        b = rect_corners(*rng.uniform(0, 3, 2), 1.0, 0.7, rng.uniform(-4, 4))
+        if bool(fn(a, b)) != _polygons_overlap_numpy(a, b):
+            return False
+    return True
+
+
+_overlap = verified(_overlap_kernel, _probe_overlap, "polygons_overlap")

@@ -32,6 +32,7 @@ from openfleet.vision.camera_model import (
     camera_rotation,
     load_points,
 )
+from openfleet.vision.raster import compose, raster_faces, to_camera
 
 NEAR = 0.05
 FAR = 40.0
@@ -380,7 +381,8 @@ class Renderer:
             borderMode=border,
             borderValue=background,
         )
-        img[~below] = background
+        bg = np.array(background).astype(img.dtype)  # what `img[~below] = background` casts to
+        np.copyto(img, bg, where=~below[..., None])
         return img
 
     def render(self, scene: Scene, cam: CameraPose, lighting: Lighting | None = None) -> _Raster:
@@ -407,7 +409,10 @@ class Renderer:
 
         normals = np.cross(verts[:, 2] - verts[:, 0], verts[:, 3] - verts[:, 1])
         facing = np.einsum("ij,ij->i", normals, centre - verts[:, 0]) > 0
-        cam_v = (verts - centre) @ rot.T
+        if to_camera is not None and verts.dtype == np.float64:
+            cam_v = to_camera(verts, centre, np.ascontiguousarray(rot))
+        else:
+            cam_v = (verts - centre) @ rot.T
         z = cam_v[..., 2]
         tx = (w / 2 + 2) / intr.fx
         ty = (h / 2 + 2) / intr.fy
@@ -458,6 +463,13 @@ class Renderer:
         fixed = np.rint((proj - box_lo[:, None, :]) * (1 << _SHIFT)).astype(np.int32)
         polys: dict[int, list[np.ndarray]] = {}
         mask_buf = self._mask
+        if raster_faces is not None:
+            self._raster_compiled(
+                np.flatnonzero(visible_face), needs_clip, cam_v, proj, fixed, box_lo, box_hi,
+                owner, annotated, pa, pb, pc, zinv, face_buf, polys,
+            )  # fmt: skip
+            compose(img, ids, face_buf, face_colors, owner.astype(np.int64))
+            return _Raster(img, zinv, ids, polys)
         # plain Python scalars: indexing numpy arrays one element at a time dominates this loop
         owners, clips, ann = owner.tolist(), needs_clip.tolist(), annotated.tolist()
         lo_l, hi_l = box_lo.tolist(), box_hi.tolist()
@@ -498,6 +510,47 @@ class Renderer:
         img[drawn] = face_colors[idx]
         ids[drawn] = owner[idx]
         return _Raster(img, zinv, ids, polys)
+
+    def _raster_compiled(
+        self, vis, needs_clip, cam_v, proj, fixed, box_lo, box_hi, owner, annotated, pa, pb, pc,
+        zinv, face_buf, polys,
+    ) -> None:  # fmt: skip
+        """The loop of `render` in one compiled call (`raster.raster_faces`), same pixels.
+
+        Faces crossing the near plane are clipped here first (a handful per frame)."""
+        intr = self.intr
+        h, w = zinv.shape
+        verts = np.zeros((len(vis), 8, 2), np.int32)
+        verts[:, :4] = fixed[vis]
+        nverts = np.full(len(vis), 4, np.int64)
+        boxes = np.concatenate([box_lo[vis], box_hi[vis]], axis=1).astype(np.int64)
+        keep = np.ones(len(vis), bool)
+        clipped: dict[int, np.ndarray] = {}
+        for j in np.flatnonzero(needs_clip[vis]).tolist():
+            k = int(vis[j])
+            c3 = _clip_near(cam_v[k])
+            if len(c3) < 3:
+                keep[j] = False
+                continue
+            pts = np.stack(
+                [intr.fx * c3[:, 0] / c3[:, 2] + intr.cx, intr.fy * c3[:, 1] / c3[:, 2] + intr.cy], axis=1
+            )
+            u0, v0 = np.clip(np.floor(pts.min(0)), 0, (w, h)).astype(int).tolist()
+            u1, v1 = np.clip(np.floor(pts.max(0)) + 2, 0, (w, h)).astype(int).tolist()
+            ip = np.rint((pts - (u0, v0)) * (1 << _SHIFT)).astype(np.int32)
+            verts[j, : len(ip)] = ip
+            nverts[j] = len(ip)
+            boxes[j] = (u0, v0, u1, v1)
+            clipped[k] = pts
+        for j in np.flatnonzero(keep & annotated[owner[vis]]).tolist():
+            k = int(vis[j])
+            polys.setdefault(int(owner[k]), []).append(clipped.get(k, proj[k]))
+        sel = np.flatnonzero(keep)
+        raster_faces(
+            verts[sel], nverts[sel], boxes[sel], vis[sel].astype(np.int64),
+            np.ascontiguousarray(pa), np.ascontiguousarray(pb), np.ascontiguousarray(pc),
+            _SHIFT, zinv, face_buf, self._mask,
+        )  # fmt: skip
 
 
 # ---------------------------------------------------------------------- sensor effects

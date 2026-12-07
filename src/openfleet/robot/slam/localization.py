@@ -274,9 +274,7 @@ class Localizer:
     def _distances(self, poses: np.ndarray, points: np.ndarray) -> np.ndarray:
         """(len(poses), len(points)) distance from each beam end to the nearest obstacle."""
         c, s = np.cos(poses[:, 2:3]), np.sin(poses[:, 2:3])
-        x = c * points[:, 0] - s * points[:, 1] + poses[:, 0:1]
-        y = s * points[:, 0] + c * points[:, 1] + poses[:, 1:2]
-        return self.field.distance_nearest(x, y)
+        return self.field.distance_nearest_posed(c, s, poses[:, 0:1], poses[:, 1:2], points)
 
     def _subsample(self, points: np.ndarray, count: int) -> np.ndarray:
         if len(points) <= count:

@@ -22,6 +22,7 @@ from openfleet.common.geometry import (
     rect_corners,
     wrap_angle,
 )
+from openfleet.common.jit import kernel
 from openfleet.common.specs import SPECS, RobotSpec
 from openfleet.sim.agents import AisleForklift, Human, spawn_forklifts, spawn_humans
 from openfleet.sim.lidar import raycast
@@ -554,6 +555,8 @@ def _integrate(p: Pose2D, v: float, w: float, dt: float) -> Pose2D:
 
 def _point_in_poly_dist(poly: np.ndarray, x: float, y: float) -> float:
     """0 if (x,y) is inside the convex polygon, else distance to it."""
+    if _poly_dist is not None and poly.dtype == np.float64:
+        return float(_poly_dist(poly, float(x), float(y)))
     p = np.array([x, y])
     edges = np.concatenate((poly[1:] - poly[:-1], poly[:1] - poly[-1:]))
     rel = p - poly
@@ -563,3 +566,31 @@ def _point_in_poly_dist(poly: np.ndarray, x: float, y: float) -> float:
     from openfleet.common.geometry import point_segment_distance
 
     return float(point_segment_distance(p, polygon_segments(poly)).min())
+
+
+@kernel
+def _poly_dist(poly, x, y):  # pragma: no cover - compiled
+    """Compiled `_point_in_poly_dist` (same operations: edge cross products, then the
+    clamped projection onto every edge)."""
+    m = poly.shape[0]
+    pos = neg = True
+    for i in range(m):
+        j = i + 1 if i + 1 < m else 0
+        ex, ey = poly[j, 0] - poly[i, 0], poly[j, 1] - poly[i, 1]
+        cross = ex * (y - poly[i, 1]) - ey * (x - poly[i, 0])
+        pos = pos and cross >= 0
+        neg = neg and cross <= 0
+    if pos or neg:
+        return 0.0
+    best = np.inf
+    for i in range(m):
+        j = i + 1 if i + 1 < m else 0
+        ax, ay = poly[i, 0], poly[i, 1]
+        abx, aby = poly[j, 0] - ax, poly[j, 1] - ay
+        denom = max(abx * abx + aby * aby, 1e-12)
+        t = min(max(((x - ax) * abx + (y - ay) * aby) / denom, 0.0), 1.0)
+        dx, dy = ax + abx * t - x, ay + aby * t - y
+        d = math.sqrt(dx * dx + dy * dy)
+        if d < best:
+            best = d
+    return best

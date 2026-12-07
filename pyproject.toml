@@ -26,6 +26,7 @@ dependencies = [
     "aiomqtt>=2.4",
     "jsonschema>=4.25",
     "httpx>=0.28",
+    "numba>=0.61",
 ]
 
 [project.scripts]

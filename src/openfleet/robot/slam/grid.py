@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 from openfleet.common.geometry import Pose2D
+from openfleet.common.jit import kernel
 from openfleet.robot.slam.map_io import FREE, OCCUPIED, UNKNOWN, GridMap
 
 L_HIT = 0.9
@@ -168,13 +169,56 @@ class LikelihoodField:
         """Nearest-cell distance lookup for arrays of any shape."""
         return self.dist.ravel().take(self.cells(x, y))
 
-    def residuals(self, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Bilinearly interpolated distance (N,) and its spatial gradient (N, 2)."""
+    def distance_nearest_posed(
+        self, c: np.ndarray, s: np.ndarray, px: np.ndarray, py: np.ndarray, points: np.ndarray
+    ) -> np.ndarray:
+        """`distance_nearest` of `points` (N,2) seen from P poses, given as the columns
+        c = cos(theta), s = sin(theta), px, py (each (P,1)): returns (P, N).
+
+        Same as transforming the points with NumPy broadcasting and calling `distance_nearest`.
+        """
+        if _nearest_posed is not None:
+            h, w = self.dist.shape
+            return _nearest_posed(
+                np.ascontiguousarray(c[:, 0]), np.ascontiguousarray(s[:, 0]),
+                np.ascontiguousarray(px[:, 0]), np.ascontiguousarray(py[:, 0]),
+                np.ascontiguousarray(points, dtype=np.float64),
+                float(self.origin[0]), float(self.origin[1]), float(self.resolution), w, h, self.dist,
+            )  # fmt: skip
+        x = c * points[:, 0] - s * points[:, 1] + px
+        y = s * points[:, 0] + c * points[:, 1] + py
+        return self.distance_nearest(x, y)
+
+    def _lookup_table(self) -> np.ndarray:
         if self._table is None:
             gy, gx = np.gradient(self.dist, self.resolution)
             self._table = np.stack(
                 [self.dist.ravel(), gx.astype(np.float32).ravel(), gy.astype(np.float32).ravel()], axis=1
             )
+        return self._table
+
+    def match_terms(
+        self, points: np.ndarray, x: float, y: float, c: float, s: float, kernel: float, inv_var: float
+    ):
+        """Per-point terms of one robust Gauss-Newton step of `scan_matcher.refine` with the
+        points moved to pose (x, y, theta), c = cos(theta), s = sin(theta).
+
+        Returns (r, rk2, jac, jw, wr): residual, (r / kernel)^2, Jacobian (N,3), Jacobian
+        times the robust weight w = inv_var / (1 + rk2), and w * r. None without numba (the
+        caller then computes the same terms with NumPy).
+        """
+        if _match_terms is None:
+            return None
+        h, w = self.dist.shape
+        return _match_terms(
+            np.ascontiguousarray(points, dtype=np.float64), float(x), float(y), float(c), float(s),
+            float(self.origin[0]), float(self.origin[1]), float(self.resolution), w, h,
+            self._lookup_table(), float(self.max_dist), float(kernel), float(inv_var),
+        )  # fmt: skip
+
+    def residuals(self, points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Bilinearly interpolated distance (N,) and its spatial gradient (N, 2)."""
+        self._lookup_table()
         h, w = self.dist.shape
         # Cell values live at cell centres.
         u = (points[:, 0] - self.origin[0]) / self.resolution - 0.5
@@ -199,3 +243,65 @@ class LikelihoodField:
         grad = out[:, 1:]
         grad[~inside] = 0.0
         return d, grad
+
+
+@kernel
+def _nearest_posed(c, s, px, py, points, ox, oy, res, w, h, dist):  # pragma: no cover
+    """Compiled `distance_nearest_posed`: the same arithmetic, element by element."""
+    out = np.empty((c.shape[0], points.shape[0]), np.float32)
+    for i in range(c.shape[0]):
+        for j in range(points.shape[0]):
+            x = c[i] * points[j, 0] - s[i] * points[j, 1] + px[i]
+            y = s[i] * points[j, 0] + c[i] * points[j, 1] + py[i]
+            col = min(max(np.int32((x - ox) / res), 0), w - 1)
+            row = min(max(np.int32((y - oy) / res), 0), h - 1)
+            out[i, j] = dist[row, col]
+    return out
+
+
+@kernel
+def _match_terms(points, x, y, c, s, ox, oy, res, w, h, table, max_dist, kern, inv_var):  # pragma: no cover
+    """Compiled `refine` terms: transform, bilinear residual and gradient, robust weights.
+
+    Mirrors scan_matcher._transform, LikelihoodField.residuals and refine's evaluate()
+    operation by operation (same order, same float32 table values)."""
+    n = points.shape[0]
+    r = np.empty(n)
+    rk2 = np.empty(n)
+    jac = np.empty((n, 3))
+    jw = np.empty((n, 3))
+    wr = np.empty(n)
+    for k in range(n):
+        p0, p1 = points[k, 0], points[k, 1]
+        qx = c * p0 - s * p1 + x
+        qy = s * p0 + c * p1 + y
+        u = (qx - ox) / res - 0.5
+        v = (qy - oy) / res - 0.5
+        if u >= 0 and u < w - 1 and v >= 0 and v < h - 1:
+            ci, ri = np.int64(u), np.int64(v)
+            a, b = u - ci, v - ri
+            na, nb = 1 - a, 1 - b
+            i00 = ri * w + ci
+            w00, w01, w10, w11 = na * nb, a * nb, na * b, a * b
+            d = w00 * np.float64(table[i00, 0])
+            gx = w00 * np.float64(table[i00, 1])
+            gy = w00 * np.float64(table[i00, 2])
+            d += w01 * np.float64(table[i00 + 1, 0])
+            gx += w01 * np.float64(table[i00 + 1, 1])
+            gy += w01 * np.float64(table[i00 + 1, 2])
+            d += w10 * np.float64(table[i00 + w, 0])
+            gx += w10 * np.float64(table[i00 + w, 1])
+            gy += w10 * np.float64(table[i00 + w, 2])
+            d += w11 * np.float64(table[i00 + w + 1, 0])
+            gx += w11 * np.float64(table[i00 + w + 1, 1])
+            gy += w11 * np.float64(table[i00 + w + 1, 2])
+        else:
+            d, gx, gy = max_dist, 0.0, 0.0
+        q = d / kern
+        q2 = q * q
+        jt = gx * (-s * p0 - c * p1) + gy * (c * p0 - s * p1)
+        wt = inv_var / (1.0 + q2)
+        r[k], rk2[k], wr[k] = d, q2, wt * d
+        jac[k, 0], jac[k, 1], jac[k, 2] = gx, gy, jt
+        jw[k, 0], jw[k, 1], jw[k, 2] = gx * wt, gy * wt, jt * wt
+    return r, rk2, jac, jw, wr

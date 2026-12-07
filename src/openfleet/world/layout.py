@@ -565,44 +565,40 @@ def build_hall_1() -> Layout:
     ped_nodes = {
         # docks -> office -> line area, south of the south lane
         "P_dock1": (11.0, 3.0),
-        "P_dock_x": (16.0, 3.0),  # south end of the south-lane crossing
-        "P_dock2": (17.0, 3.0),
+        "P_dock2": (16.0, 3.0),  # also the south end of the south-lane crossing
         "P_dock3": (23.0, 3.0),
         "P_office": (32.0, 3.0),
         "P_walk_s": (40.0, 3.0),
         # in front of the racks, between the south lane and rack row 1, and along the rack ends
-        "P_cross_s": (16.0, 7.3),  # north end of the crossing
+        "P_rack_x": (16.0, 7.3),  # north end of the crossing
         "P_rack_w": (4.2, 7.3),
         "P_rack_a1": (4.2, 12.7),
         "P_rack_a2": (4.2, 16.9),
         "P_rack_a3": (4.2, 21.1),
-        "P_aisle1": (9.0, 12.7),
+        "P_aisle1": (10.0, 12.7),
         "P_aisle2": (10.0, 16.9),
         "P_aisle3": (10.0, 21.1),
         # line area: a walkway east of the line lane, one branch per line
         "P_walk_m": (40.0, 9.5),
         "P_walk_m2": (40.0, 15.3),
         "P_walk_n": (40.0, 22.3),
-        "P_line1": (44.0, 9.5),
-        "P_line2": (44.0, 15.3),
-        "P_line3": (44.0, 22.3),
-        "P_line1b": (48.0, 9.5),
-        "P_line2b": (48.0, 15.3),
-        "P_line3b": (48.0, 22.3),
-        # kitting: across the north lane between the kitting spurs, and round its east end
-        "P_xing_kit": (45.0, 22.3),
-        "P_east_n": (49.0, 22.3),
+        "P_line1": (45.0, 9.5),
+        "P_line2": (45.0, 15.3),
+        "P_line3": (45.0, 22.3),
+        "P_line1b": (49.0, 9.5),
+        "P_line2b": (49.0, 15.3),
+        "P_line3b": (49.0, 22.3),
+        # kitting: from line 3 across the north lane between the kitting spurs, and round its east end
         "P_kit1": (45.0, 28.0),
         "P_kit2": (49.0, 28.0),
     }
     ped_edges = [
-        ("P_dock1", "P_dock_x"),
-        ("P_dock_x", "P_dock2"),
+        ("P_dock1", "P_dock2"),
         ("P_dock2", "P_dock3"),
         ("P_dock3", "P_office"),
         ("P_office", "P_walk_s"),
-        ("P_dock_x", "P_cross_s"),
-        ("P_cross_s", "P_rack_w"),
+        ("P_dock2", "P_rack_x"),
+        ("P_rack_x", "P_rack_w"),
         ("P_rack_w", "P_rack_a1"),
         ("P_rack_a1", "P_rack_a2"),
         ("P_rack_a2", "P_rack_a3"),
@@ -617,11 +613,9 @@ def build_hall_1() -> Layout:
         ("P_walk_n", "P_line3"),
         ("P_line1", "P_line1b"),
         ("P_line2", "P_line2b"),
-        ("P_line3", "P_xing_kit"),
-        ("P_xing_kit", "P_line3b"),
-        ("P_line3b", "P_east_n"),
-        ("P_xing_kit", "P_kit1"),
-        ("P_east_n", "P_kit2"),
+        ("P_line3", "P_line3b"),
+        ("P_line3", "P_kit1"),
+        ("P_line3b", "P_kit2"),
     ]
     return Layout(
         W,

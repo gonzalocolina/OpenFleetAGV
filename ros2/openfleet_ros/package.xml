@@ -3,9 +3,12 @@
 <package format="3">
   <name>openfleet_ros</name>
   <version>0.1.0</version>
-  <description>ROS 2 bridge for the OpenFleetAGV warehouse simulator</description>
+  <description>Experimental ROS 2 bridge from the OpenFleetAGV warehouse simulator: LaserScan, odometry, TF and cmd_vel for slam_toolbox and Nav2.</description>
   <maintainer email="noreply@example.com">Gonzalo Colina</maintainer>
   <license>MIT</license>
+  <url type="website">https://github.com/gonzalocolina/OpenFleetAGV</url>
+  <url type="repository">https://github.com/gonzalocolina/OpenFleetAGV</url>
+  <url type="bugtracker">https://github.com/gonzalocolina/OpenFleetAGV/issues</url>
 
   <exec_depend>rclpy</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>

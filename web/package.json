@@ -2,6 +2,17 @@
   "name": "openfleet-dashboard",
   "private": true,
   "version": "0.1.0",
+  "description": "Live dashboard for the OpenFleetAGV fleet manager: warehouse map, robot cameras, safety fields, transport orders, KPIs and the VDA 5050 log.",
+  "keywords": [
+    "agv",
+    "amr",
+    "vda5050",
+    "fleet-management",
+    "digital-twin",
+    "warehouse",
+    "robotics",
+    "dashboard"
+  ],
   "type": "module",
   "license": "MIT",
   "engines": {

@@ -1,13 +1,54 @@
 [project]
 name = "openfleet"
 version = "0.1.0"
-description = "Open-source digital twin of an AGV/AMR fleet: VDA 5050 fleet manager, deterministic warehouse simulator, learned models where they change a physical outcome."
+description = "Open-source digital twin of an AGV/AMR warehouse fleet. VDA 5050 v3 links the fleet manager to the robots; a deterministic simulator stands in for the building, with people, forklifts, lidar, camera, graph SLAM, docking and lane traffic control. Learned models ship only where they change a physical outcome."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.14"
 authors = [{ name = "Gonzalo Colina" }]
-keywords = ["agv", "amr", "fleet-management", "vda5050", "slam", "robotics", "simulation"]
+keywords = [
+    "agv",
+    "amr",
+    "autonomous-mobile-robots",
+    "fleet-management",
+    "vda5050",
+    "digital-twin",
+    "warehouse",
+    "warehouse-automation",
+    "intralogistics",
+    "robotics",
+    "simulation",
+    "slam",
+    "lidar",
+    "computer-vision",
+    "localization",
+    "multi-robot",
+    "path-planning",
+    "ros2",
+    "mqtt",
+    "onnx",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Manufacturing",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: English",
+    "Natural Language :: Spanish",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
 # Runtime dependencies: enough to run the full demo on a CPU-only machine.
 # Training-only dependencies (PyTorch, Stable-Baselines3...) live in the `train` group.
 dependencies = [

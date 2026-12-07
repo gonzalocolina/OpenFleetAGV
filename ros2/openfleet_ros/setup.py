@@ -18,7 +18,7 @@ setup(
     zip_safe=True,
     maintainer="Gonzalo Colina",
     maintainer_email="noreply@example.com",
-    description="ROS 2 bridge for the OpenFleetAGV warehouse simulator",
+    description="Experimental ROS 2 bridge from the OpenFleetAGV warehouse simulator: LaserScan, odometry, TF and cmd_vel for slam_toolbox and Nav2.",
     license="MIT",
     entry_points={
         "console_scripts": [

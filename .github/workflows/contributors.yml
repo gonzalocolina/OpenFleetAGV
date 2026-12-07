@@ -1,0 +1,20 @@
+name: Contributors
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  no-agent-coauthors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reject Claude and Cursor co-author trailers
+        run: |
+          if git log --format=%B | grep -iE '^[[:space:]]*co-authored-by:[[:space:]]*(claude|cursor)([[:space:]]|<)|co-authored-by:.*(cursoragent@cursor\.com|noreply@anthropic\.com)'; then
+            echo "A commit credits Claude or Cursor. Remove that Co-authored-by trailer."
+            exit 1
+          fi
+

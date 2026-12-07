@@ -1,0 +1,40 @@
+#!/bin/sh
+# Refuse to publish commits or tags that would add Claude or Cursor as contributors.
+zero=0000000000000000000000000000000000000000
+pattern='^[[:space:]]*co-authored-by:[[:space:]]*(claude|cursor)([[:space:]]|<)|co-authored-by:.*(cursoragent@cursor\.com|noreply@anthropic\.com)'
+
+peel() {
+  git rev-parse --verify "$1^{commit}" 2>/dev/null
+}
+
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$local_sha" = "$zero" ]; then
+    continue
+  fi
+
+  if [ "$(git cat-file -t "$local_sha" 2>/dev/null)" = "tag" ]; then
+    tagger=$(git cat-file -p "$local_sha" | awk '/^$/{exit} /^tagger /{print}')
+    if printf '%s\n' "$tagger" | grep -iE 'cursoragent@cursor\.com|noreply@anthropic\.com' >/dev/null; then
+      echo "Refusing push of $local_ref: tagger is Claude or Cursor." >&2
+      echo "$tagger" >&2
+      exit 1
+    fi
+  fi
+
+  local_commit=$(peel "$local_sha") || continue
+  if [ "$remote_sha" = "$zero" ]; then
+    range=$local_commit
+  else
+    remote_commit=$(peel "$remote_sha") || remote_commit=$remote_sha
+    range=$remote_commit..$local_commit
+  fi
+
+  hits=$(git log "$range" --format=%B | grep -iE "$pattern" || true)
+  if [ -n "$hits" ]; then
+    echo "Refusing push of $local_ref: Claude or Cursor co-author trailer." >&2
+    printf '%s\n' "$hits" >&2
+    exit 1
+  fi
+done
+
+exit 0

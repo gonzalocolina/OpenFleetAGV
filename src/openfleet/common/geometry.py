@@ -6,7 +6,9 @@ theta counter-clockwise from +x, angles wrapped to (-pi, pi].
 
 from __future__ import annotations
 
+import functools
 import math
+import struct
 from dataclasses import dataclass
 
 import numpy as np
@@ -71,12 +73,24 @@ class Pose2D:
 
 
 def rect_corners(cx: float, cy: float, length: float, width: float, theta: float) -> np.ndarray:
-    """Corners (4,2) of an oriented rectangle; `length` is along the local x axis. CCW order."""
+    """Corners (4,2) of an oriented rectangle; `length` is along the local x axis. CCW order.
+
+    Read-only: results are memoised, as most outlines (parked loads, waiting robots and
+    forklifts) are asked for again and again at the same pose."""
+    # keyed on the exact bits (0.0 and -0.0 are equal as floats but not as inputs)
+    return _rect_corners(struct.pack("5d", cx, cy, length, width, theta))
+
+
+@functools.lru_cache(maxsize=4096)
+def _rect_corners(key: bytes) -> np.ndarray:
+    cx, cy, length, width, theta = struct.unpack("5d", key)
     hl, hw = length / 2, width / 2
     c, s = math.cos(theta), math.sin(theta)
     local = np.array([[hl, hw], [-hl, hw], [-hl, -hw], [hl, -hw]])
     # same arithmetic as Pose2D.transform_points (kept bit-identical), without building a Pose2D
-    return local @ np.array([[c, s], [-s, c]]) + np.array([cx, cy])
+    out = local @ np.array([[c, -s], [s, c]]).T + np.array([cx, cy])
+    out.flags.writeable = False
+    return out
 
 
 def polygon_segments(corners: np.ndarray) -> np.ndarray:
@@ -97,7 +111,8 @@ def point_segment_distance(p: np.ndarray, seg: np.ndarray) -> np.ndarray:
 def polygons_overlap(a: np.ndarray, b: np.ndarray) -> bool:
     """Separating-axis test for two convex polygons given as (N,2) corner arrays."""
     edges = np.concatenate((a[1:] - a[:-1], a[:1] - a[-1:], b[1:] - b[:-1], b[:1] - b[-1:]))
-    nx, ny = -edges[:, 1], edges[:, 0]
-    pa = a[:, :1] * nx + a[:, 1:] * ny  # (len(a), axes): every corner on every axis
-    pb = b[:, :1] * nx + b[:, 1:] * ny
-    return not bool(np.any((pa.max(0) < pb.min(0)) | (pb.max(0) < pa.min(0))))
+    normals = np.stack([-edges[:, 1], edges[:, 0]], axis=1)[:, :, None]  # (axes, 2, 1)
+    # stacked matrix-vector products: the same arithmetic (and rounding) as `poly @ normal`
+    pa = np.matmul(a, normals)[..., 0]  # (axes, len(a))
+    pb = np.matmul(b, normals)[..., 0]
+    return not bool(np.any((pa.max(1) < pb.min(1)) | (pb.max(1) < pa.min(1))))

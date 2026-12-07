@@ -18,6 +18,7 @@ so robot/fleet logic never runs concurrently with itself.
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 import queue
@@ -32,7 +33,9 @@ from typing import Any
 Handler = Callable[[str, Any], None]
 
 
+@functools.lru_cache(maxsize=65536)
 def topic_matches(pattern: str, topic: str) -> bool:
+    """MQTT topic filter match (memoised: every publish is checked against every subscription)."""
     p, t = pattern.split("/"), topic.split("/")
     for i, part in enumerate(p):
         if part == "#":

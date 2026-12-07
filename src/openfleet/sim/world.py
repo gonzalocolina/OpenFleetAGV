@@ -7,7 +7,9 @@ manager never touches this module directly — it only talks VDA 5050 to robots.
 
 from __future__ import annotations
 
+import functools
 import math
+import struct
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -58,10 +60,16 @@ class Load:
         return rect_corners(self.pose.x, self.pose.y, *self.dims, self.pose.theta)
 
     def leg_circles(self) -> np.ndarray:
-        """Cart legs (4,3) — the only part of a cart a low lidar sees."""
-        l, w = CART_LENGTH / 2 - 0.05, CART_WIDTH / 2 - 0.05
-        pts = self.pose.transform_points(np.array([[l, w], [-l, w], [-l, -w], [l, -w]]))
-        return np.hstack([pts, np.full((4, 1), CART_LEG_RADIUS)])
+        """Cart legs (4,3) — the only part of a cart a low lidar sees. Read-only (kept per pose)."""
+        key = struct.pack("3d", self.pose.x, self.pose.y, self.pose.theta)
+        memo = self.__dict__.get("_legs")
+        if memo is None or memo[0] != key:
+            l, w = CART_LENGTH / 2 - 0.05, CART_WIDTH / 2 - 0.05
+            pts = self.pose.transform_points(np.array([[l, w], [-l, w], [-l, -w], [l, -w]]))
+            legs = np.hstack([pts, np.full((4, 1), CART_LEG_RADIUS)])
+            legs.flags.writeable = False
+            memo = self.__dict__["_legs"] = (key, legs)
+        return memo[1]
 
 
 @dataclass
@@ -338,7 +346,7 @@ class World:
         """Return (angles in robot frame, ranges). Noise and dropouts included."""
         r = self.robots[robot_id]
         n = beams or self.LIDAR_BEAMS
-        rel = np.linspace(-math.pi, math.pi, n, endpoint=False)
+        rel = _beam_angles(n)
         segs = [self.static_segments]
         circles = [np.array([[h.x, h.y, HUMAN_RADIUS] for h in self.humans]).reshape(-1, 3)]
         # objects out of lidar range cannot shorten a beam: skip building their outlines
@@ -350,18 +358,21 @@ class World:
             if math.hypot(f.pose.x - x0, f.pose.y - y0) <= reach:
                 segs.append(polygon_segments(f.corners()))
         for ld in self.loads.values():
-            if ld.carried_by == robot_id or math.hypot(ld.pose.x - x0, ld.pose.y - y0) > reach:
+            if ld.carried_by == robot_id:
                 continue
-            if ld.kind == "pallet":
-                segs.append(polygon_segments(ld.corners()))
-            else:
+            if ld.kind != "pallet":
+                # every cart, near or not: the circle test is a matrix product whose rounding
+                # depends on its shape, and the scans must stay bit-identical
                 circles.append(ld.leg_circles())
+            elif math.hypot(ld.pose.x - x0, ld.pose.y - y0) <= reach:
+                segs.append(polygon_segments(ld.corners()))
         ranges = raycast(
             np.array([r.pose.x, r.pose.y]),
             rel + r.pose.theta,
             np.vstack(segs),
             np.vstack(circles),
             self.LIDAR_RANGE,
+            full_scan=True,
         )
         ranges = ranges + self.rng.normal(0, self.LIDAR_NOISE, n)
         drop = self.rng.random(n) < 0.005 + float(r.telemetry.get("lidar_invalid_ratio", 0.0))
@@ -520,6 +531,13 @@ class World:
                 for ld in self.loads.values()
             ],
         }
+
+
+@functools.lru_cache(maxsize=8)
+def _beam_angles(n: int) -> np.ndarray:
+    rel = np.linspace(-math.pi, math.pi, n, endpoint=False)
+    rel.flags.writeable = False
+    return rel
 
 
 def _integrate(p: Pose2D, v: float, w: float, dt: float) -> Pose2D:

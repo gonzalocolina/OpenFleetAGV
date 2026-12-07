@@ -11,10 +11,12 @@ def raycast(
     segments: np.ndarray,
     circles: np.ndarray | None = None,
     max_range: float = 20.0,
+    full_scan: bool | None = None,
 ) -> np.ndarray:
     """Return the range along each ray (angles in the world frame).
 
     segments: (M,4) [x1,y1,x2,y2]; circles: (K,3) [cx,cy,r]. Rays without a hit return max_range.
+    `full_scan` tells that the angles are evenly spaced over 360 deg (None: check them).
     """
     n = len(angles)
     dx, dy = np.cos(angles), np.sin(angles)
@@ -28,7 +30,7 @@ def raycast(
         f = np.clip(-(ax * sx + ay * sy) / np.maximum(ll, 1e-12), 0.0, 1.0)
         keep = np.hypot(ax + f * sx, ay + f * sy) < max_range + 1e-3
         ax, ay, sx, sy = ax[keep], ay[keep], sx[keep], sy[keep]
-        beam, seg = _candidate_pairs(angles, ax, ay, sx, sy)
+        beam, seg = _candidate_pairs(angles, ax, ay, sx, sy, full_scan)
         bx, by = dx[beam], dy[beam]
         ax, ay, sx, sy = ax[seg], ay[seg], sx[seg], sy[seg]
         denom = bx * sy - by * sx  # cross(d, s)
@@ -38,8 +40,9 @@ def raycast(
         valid = (np.abs(denom) > 1e-12) & (t > 1e-6) & (u >= 0.0) & (u <= 1.0)
         np.minimum.at(ranges, beam[valid], t[valid])
     if circles is not None and len(circles):
-        d = np.stack([dx, dy], axis=1)
+        # (keep this a matrix product of the same shape: BLAS rounding depends on it)
         oc = circles[:, :2] - origin  # (K,2)
+        d = np.stack([dx, dy], axis=1)
         proj = d @ oc.T  # (N,K)
         perp2 = (oc**2).sum(1)[None, :] - proj**2
         r2 = circles[None, :, 2] ** 2
@@ -51,7 +54,12 @@ def raycast(
 
 
 def _candidate_pairs(
-    angles: np.ndarray, ax: np.ndarray, ay: np.ndarray, sx: np.ndarray, sy: np.ndarray
+    angles: np.ndarray,
+    ax: np.ndarray,
+    ay: np.ndarray,
+    sx: np.ndarray,
+    sy: np.ndarray,
+    full_scan: bool | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """(beam, segment) index pairs worth intersecting.
 
@@ -63,7 +71,9 @@ def _candidate_pairs(
     n, m = len(angles), len(ax)
     if n >= 8 and m:
         step = (angles[-1] - angles[0]) / (n - 1)
-        if abs(step * n - 2 * np.pi) < 1e-9 and np.ptp(np.diff(angles)) < 1e-9:
+        if full_scan is None:
+            full_scan = abs(step * n - 2 * np.pi) < 1e-9 and np.ptp(np.diff(angles)) < 1e-9
+        if full_scan:
             a0 = np.arctan2(ay, ax)  # direction of the segment's first end
             span = np.arctan2(ax * (ay + sy) - ay * (ax + sx), ax * (ax + sx) + ay * (ay + sy))
             start = np.where(span >= 0, a0, a0 + span)

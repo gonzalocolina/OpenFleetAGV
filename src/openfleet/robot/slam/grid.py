@@ -184,13 +184,17 @@ class LikelihoodField:
         v = np.where(inside, v, 0.0)
         c, r = u.astype(np.int64), v.astype(np.int64)
         a, b = (u - c)[:, None], (v - r)[:, None]
+        na, nb = 1 - a, 1 - b
         i00 = r * w + c
         table = self._table
         # bilinear blend of distance and gradient together, one gather per corner
-        out = (1 - a) * (1 - b) * table.take(i00, axis=0)
-        out += a * (1 - b) * table.take(i00 + 1, axis=0)
-        out += (1 - a) * b * table.take(i00 + w, axis=0)
-        out += a * b * table.take(i00 + w + 1, axis=0)
+        out = na * nb * table.take(i00, axis=0)
+        i00 += 1
+        out += a * nb * table.take(i00, axis=0)
+        i00 += w - 1
+        out += na * b * table.take(i00, axis=0)
+        i00 += 1
+        out += a * b * table.take(i00, axis=0)
         d = np.where(inside, out[:, 0], self.max_dist)
         grad = out[:, 1:]
         grad[~inside] = 0.0

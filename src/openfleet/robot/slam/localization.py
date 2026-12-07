@@ -317,8 +317,22 @@ class Localizer:
         self.weights = np.full(n, 1.0 / n)
 
     def _cluster(self) -> tuple[np.ndarray, np.ndarray, float]:
-        """Mean, covariance and weight share of the heaviest particle cluster."""
+        """Mean, covariance and weight share of the heaviest particle cluster.
+
+        A robot standing still leaves the filter untouched between scans (more than half of all
+        calls): the last result is reused while particles and weights are unchanged."""
         p, w = self.particles, self.weights
+        key = (p.shape, p.tobytes(), w.tobytes())  # bit-exact: the result depends on nothing else
+        last = getattr(self, "_cluster_memo", None)
+        if last is not None and last[0] == key:
+            mean, cov, share = last[1]
+            return mean.copy(), cov.copy(), share
+        result = self._cluster_of(p, w)
+        self._cluster_memo = (key, (result[0].copy(), result[1].copy(), result[2]))
+        return result
+
+    @staticmethod
+    def _cluster_of(p: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
         # density vote on a coarse (x, y, theta) histogram
         keys = np.floor(p / np.array([0.5, 0.5, math.radians(20)])).astype(np.int64)
         flat = (keys[:, 0] * 100003 + keys[:, 1]) * 101 + keys[:, 2]

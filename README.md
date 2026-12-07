@@ -2,7 +2,7 @@
 
 OpenFleetAGV is a simulation of an automated warehouse: six autonomous mobile robots moving pallets and carts across a 50 × 30 m floor shared with people on foot and two manual forklifts.
 
-The building is made up, but the software is split the way a real installation is. The robots' onboard software, the fleet manager, and the warehouse order system run as separate processes and only talk over MQTT using **VDA 5050**, the open standard real warehouse fleets use. Everything runs locally on a regular laptop CPU, with no GPU, no accounts, and no models to download.
+The building is made up, but the software is split the way a real installation is. The robots' onboard software, the fleet manager, and the warehouse order system run as separate processes and only talk over MQTT using **VDA 5050**, the open standard real warehouse fleets use. Everything runs locally on a regular laptop CPU, with no GPU and no accounts. The small models it uses are already in the repository, so there is nothing extra to download.
 
 <p align="center">
   <a href="https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml/badge.svg"></a>
@@ -19,7 +19,7 @@ The building is made up, but the software is split the way a real installation i
 An industrial robot fleet has three main pieces, and OpenFleetAGV keeps them separate (see [docs/architecture.md](docs/architecture.md) for the full diagram and [docs/decisions.md](docs/decisions.md) for why each piece was built this way):
 
 - **The warehouse (simulator):** Models the 50 × 30 m hall, including storage racks, loading docks, production lines, kitting stations, eight people walking between areas, and two manual forklifts working the rack aisles. It handles physics, lidar scans, camera frames, and incoming plant orders, and nothing else.
-- **The robots (onboard software):** Two robots carry pallets on forks and four drive underneath rolling carts. In the live demo, their software runs in its own process and never sees the simulator's ground truth; it only gets wheel odometry, 2D lidar, and camera pixels. Each robot locates itself on a lidar map built with SLAM, follows routes, finds pallets and carts with its camera to dock with them, and runs an emulated safety laser scanner that slows down or stops when something gets close. *(That scanner copies the idea of a real safety field, but it is an emulation, not a certified safety function.)*
+- **The robots (onboard software):** Four robots carry pallets on forks and two drive underneath rolling carts. In the live demo, their software runs in its own process and never sees the simulator's ground truth; it only gets wheel odometry, 2D lidar, and camera pixels. Each robot locates itself on a lidar map built with SLAM, follows routes, finds pallets and carts with its camera to dock with them, and runs an emulated safety laser scanner that slows down or stops when something gets close. *(That scanner copies the idea of a real safety field, but it is an emulation, not a certified safety function.)*
 - **The fleet manager:** Receives transport requests, decides which robot takes each job, and coordinates traffic over a one-way lane graph using VDA 5050 node reservation so robots do not lock each other up in corners or junctions. It also monitors robot telemetry for signs of degradation and serves the web dashboard.
 
 ### A note on the ML models

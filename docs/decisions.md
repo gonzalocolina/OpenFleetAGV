@@ -71,7 +71,9 @@ they are the kind of decisions a commissioning engineer makes:
 * **Separate forklift zone.** Manual forklifts sharing AMR lanes caused mutual waits (a robot waiting
   for a forklift that cannot swing round because of the robot). As in most plants that mix AGVs and
   forklifts, the forklifts now work as reach trucks in the west halves of the rack aisles, a zone
-  without AMR lanes; people still walk everywhere and cross the robots' lanes.
+  without AMR lanes. People walk on walkways beside the AMR lanes, never along one, and cross a lane
+  only at right angles at two marked crossings (south lane, north lane by the kitting spurs); they
+  also cross the docking runs at the docks and the production lines.
 * **Blocked path → re-plan.** A robot stopped by an obstacle for 20 s reports the VDA 5050 error
   `pathBlocked` with the next node as reference; the fleet manager cancels the order and sends a new
   one around that node.

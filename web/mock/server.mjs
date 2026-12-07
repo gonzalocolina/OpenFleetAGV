@@ -156,7 +156,7 @@ const fleet = [
 }))
 const robotById = (id) => fleet.find((r) => r.id === id)
 
-const humans = ['P_line1', 'P_walk_m', 'P_cross_a1', 'P_dock2'].map((node, i) => ({
+const humans = ['P_line1', 'P_walk_m', 'P_aisle1', 'P_dock2'].map((node, i) => ({
   id: `H${i + 1}`,
   x: layout.pedNodes[node][0],
   y: layout.pedNodes[node][1],

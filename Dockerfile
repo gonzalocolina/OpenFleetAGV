@@ -21,4 +21,4 @@ RUN uv sync --frozen --no-dev
 COPY --from=web /web/dist ./web/dist
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=40s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
-CMD ["uv", "run", "--no-sync", "openfleet", "demo", "--no-browser"]
+CMD ["uv", "run", "--no-sync", "openfleet", "demo", "--no-browser", "--http-host", "0.0.0.0"]

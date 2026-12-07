@@ -31,7 +31,7 @@ export interface RobotView {
   manufacturer: string
   serialNumber: string
   pose: Pose
-  truePose: Pose
+  truePose: Pose | null
   velocity: { v: number; w: number }
   footprint: { length: number; width: number }
   state: RobotState
@@ -40,13 +40,20 @@ export interface RobotView {
   battery: {
     soc: number
     charging: boolean
-    voltage: number
+    voltage: number | null
     minutesToEmpty: number | null
     chargeRecommended: boolean
   }
   health: { failureRisk: number; component: string | null; anomaly: number }
-  safety: { field: SafetyField; speedLimit: number; nearestHuman: number | null }
-  localization: { error: number; confidence: number }
+  safety: {
+    field: SafetyField
+    speedLimit: number | null
+    nearestHuman: number | null
+    protectiveLength?: number | null
+    warningLength?: number | null
+    protectiveStops?: number
+  }
+  localization: { error: number | null; confidence: number | null }
   load: string | null
   detections: { cls: DetectionClass; conf: number; x: number; y: number }[]
   scan: Point[]

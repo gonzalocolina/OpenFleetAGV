@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import math
 import threading
 from typing import Any
 
@@ -110,7 +111,7 @@ class FleetService:
             orders = sorted(self.m.orders.values(), key=lambda o: o.created_at, reverse=True)
             if status:
                 orders = [o for o in orders if o.status == status]
-            return {"ok": True, "orders": [o.to_dict() for o in orders[:50]]}
+            return {"ok": True, "orders": [o.to_dict() for o in orders[:200]]}
 
     def send_robot_to(self, robot_id: str, station: str) -> dict[str, Any]:
         with self.lock:
@@ -160,20 +161,24 @@ class FleetService:
     def inject_fault(
         self, robot_id: str, component: str = "drive_motor", time_to_failure: float = 300.0
     ) -> dict:
-        rid = self._robot_id(robot_id)
-        if rid is None:
-            return {"ok": False, "error": "unknown robot"}
-        self.m.bus.publish(
-            "openfleet/sim/control",
-            {"injectFault": {"robot": rid, "component": component, "timeToFailure": time_to_failure}},
-        )
+        if not math.isfinite(time_to_failure) or time_to_failure <= 0:
+            return {"ok": False, "error": "timeToFailure must be a positive finite number"}
         with self.lock:
+            rid = self._robot_id(robot_id)
+            if rid is None:
+                return {"ok": False, "error": "unknown robot"}
+            self.m.bus.publish(
+                "openfleet/sim/control",
+                {"injectFault": {"robot": rid, "component": component, "timeToFailure": time_to_failure}},
+            )
             self.m._event(
                 "warn", rid, f"fault injected for demo: {component} (fails in ~{time_to_failure:.0f} s)"
             )
         return {"ok": True}
 
     def set_sim_speed(self, factor: float) -> dict:
+        if not math.isfinite(factor) or factor <= 0:
+            return {"ok": False, "error": "factor must be a positive finite number"}
         factor = float(min(max(factor, 0.25), 20.0))
         self.m.bus.publish("openfleet/sim/control", {"speed": factor})
         return {"ok": True, "factor": factor}

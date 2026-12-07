@@ -39,7 +39,11 @@ function interpolate(from: Scene, to: Scene, k: number): Scene {
     robots: to.robots.map((r) => {
       const prev = robots.get(r.id)
       if (!prev) return r
-      return { ...r, pose: lerpPose(prev.pose, r.pose, k), truePose: lerpPose(prev.truePose, r.truePose, k) }
+      return {
+        ...r,
+        pose: lerpPose(prev.pose, r.pose, k),
+        truePose: prev.truePose && r.truePose ? lerpPose(prev.truePose, r.truePose, k) : r.truePose,
+      }
     }),
   }
 }

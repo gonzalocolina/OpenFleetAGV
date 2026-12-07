@@ -21,7 +21,7 @@ theta counter-clockwise radians). Times are seconds of simulation clock unless s
 | POST | `/api/robots/{id}/goto` | `{station}` | `{ok, order}` |
 | POST | `/api/robots/{id}/fault` | `{component?: "drive_motor"\|"battery"\|"lidar"\|"wheel", timeToFailure?: s}` | `{ok}` — demo: a degradation that ends in a failure, for the predictive-maintenance pipeline to catch |
 | GET | `/api/robots/{id}/camera.jpg` | – | JPEG, latest onboard camera frame with detections drawn |
-| GET | `/api/orders` | – | `TransportOrder[]` (most recent first, max 200) |
+| GET | `/api/orders` | `?status=...` (optional) | `TransportOrder[]` (most recent first, max 200) |
 | POST | `/api/orders` | `{source, destination, priority?: "normal"\|"high"\|"urgent"}` | `{ok, order}` |
 | DELETE | `/api/orders/{id}` | – | `{ok}` |
 | GET | `/api/events` | – | fleet event log, most recent first (stalls, faults, maintenance, re-plans) |
@@ -67,7 +67,8 @@ The server pushes one JSON message ~5 times per second:
   "battery": {"soc": 0.83, "charging": false, "voltage": 48.7, "minutesToEmpty": 142.0,
               "chargeRecommended": false},
   "health": {"failureRisk": 0.04, "component": "drive_motor"|null, "anomaly": 0.1},
-  "safety": {"field": "clear"|"warning"|"protective", "speedLimit": 1.5, "nearestHuman": 4.2},
+  "safety": {"field": "clear"|"warning"|"protective", "speedLimit": 1.2, "nearestHuman": 4.2,
+             "protectiveLength": 0.45, "warningLength": 1.85, "protectiveStops": 0},
   "localization": {"error": 0.03, "confidence": 0.97},   // error vs ground truth (m), twin only
   "load": "PAL-0007" | null,
   "detections": [{"cls": "person"|"pallet"|"cart"|"forklift", "conf": 0.9, "x": 1, "y": 2}],

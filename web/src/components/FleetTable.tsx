@@ -73,7 +73,7 @@ export function FleetTable({
                   <span className="mr-1.5 inline-block size-2 rounded-full" style={{ background: severityColor(r.health.failureRisk, 0.25, 0.6) }} />
                   {formatPercent(r.health.failureRisk)}
                 </td>
-                <td>{formatNumber(r.localization.error * 100, 1, ' cm')}</td>
+                <td>{formatNumber(r.localization.error == null ? null : r.localization.error * 100, 1, ' cm')}</td>
               </tr>
             )
           })}

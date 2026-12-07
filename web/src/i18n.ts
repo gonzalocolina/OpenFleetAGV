@@ -154,6 +154,7 @@ export const es = {
   'orders.created.ok': 'Orden {id} creada',
   'orders.cancelled.ok': 'Orden {id} cancelada',
   'orders.sameStation': 'Origen y destino deben ser distintos',
+  'orders.incompatible': 'Origen y destino usan tipos de carga distintos',
 
   'priority.normal': 'Normal',
   'priority.high': 'Alta',
@@ -399,6 +400,7 @@ export const en: Dictionary = {
   'orders.created.ok': 'Order {id} created',
   'orders.cancelled.ok': 'Order {id} cancelled',
   'orders.sameStation': 'Source and destination must differ',
+  'orders.incompatible': 'Source and destination use different load types',
 
   'priority.normal': 'Normal',
   'priority.high': 'High',

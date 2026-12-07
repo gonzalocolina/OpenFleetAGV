@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from openfleet.fleet.manager import FleetManager
 from openfleet.fleet.service import FleetService
@@ -38,12 +38,12 @@ class ModeIn(BaseModel):
 
 
 class SpeedIn(BaseModel):
-    factor: float
+    factor: float = Field(gt=0)
 
 
 class FaultIn(BaseModel):
     component: str = "battery"
-    timeToFailure: float = 240.0
+    timeToFailure: float = Field(default=240.0, gt=0, le=3600.0)
 
 
 class FleetLoop(threading.Thread):
@@ -78,6 +78,7 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
             yield
         finally:
             loop.running = False
+            loop.join(timeout=2.0)
 
     app = FastAPI(title="OpenFleetAGV fleet manager", version="0.1.0", lifespan=lifespan)
     app.state.service, app.state.manager, app.state.loop = service, manager, loop
@@ -89,7 +90,8 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
 
     @app.get("/api/health")
     def health() -> dict:
-        return {"ok": True, "t": manager.t, "robots": len(manager.robots)}
+        with lock:
+            return {"ok": True, "t": manager.t, "robots": len(manager.robots)}
 
     @app.get("/api/layout")
     def layout() -> Response:
@@ -138,8 +140,8 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
         return Response(img, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
     @app.get("/api/orders")
-    def orders() -> list[dict]:
-        return service.list_orders()["orders"]
+    def orders(status: str | None = None) -> list[dict]:
+        return service.list_orders(status=status)["orders"]
 
     @app.post("/api/orders")
     def create_order(body: OrderIn) -> dict:
@@ -160,7 +162,8 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
 
     @app.get("/api/dispatcher")
     def dispatcher() -> dict:
-        return {"mode": manager.dispatcher_mode, "available": ["baseline", "ai"]}
+        with lock:
+            return {"mode": manager.dispatcher_mode, "available": ["baseline", "ai"]}
 
     @app.put("/api/dispatcher")
     def set_dispatcher(body: ModeIn) -> dict:
@@ -168,23 +171,31 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
 
     @app.post("/api/sim/speed")
     def speed(body: SpeedIn) -> dict:
-        return service.set_sim_speed(body.factor)
+        return _ok(service.set_sim_speed(body.factor))
 
     @app.get("/api/vda5050/log")
     def vda_log() -> list[dict]:
         with lock:
             return list(manager.vda_log)[::-1]
 
+    map_cache: dict[str, tuple[int, bytes]] = {}
+
     @app.get("/api/map.png")
     def map_png() -> Response:
         p = ROOT / "maps" / "hall_1.pgm"
         if not p.exists():
             raise HTTPException(404, "map not built yet")
+        mtime = p.stat().st_mtime_ns
+        cached = map_cache.get(str(p))
+        if cached is not None and cached[0] == mtime:
+            return Response(cached[1], media_type="image/png")
         from PIL import Image
 
         buf = io.BytesIO()
         Image.open(p).save(buf, format="PNG")
-        return Response(buf.getvalue(), media_type="image/png")
+        data = buf.getvalue()
+        map_cache[str(p)] = (mtime, data)
+        return Response(data, media_type="image/png")
 
     @app.websocket("/ws")
     async def ws(socket: WebSocket) -> None:

@@ -273,7 +273,7 @@ export function RobotPanel({
             </div>
           </Ring>
           <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
-            <Tile label={t('robot.velocity')} sub={!Number.isFinite(safety.speedLimit) ? undefined : `${t('robot.speedLimit')} ${formatNumber(safety.speedLimit, 1, ' m/s')}`}>
+            <Tile label={t('robot.velocity')} sub={safety.speedLimit == null || !Number.isFinite(safety.speedLimit) ? undefined : `${t('robot.speedLimit')} ${formatNumber(safety.speedLimit, 1, ' m/s')}`}>
               {formatNumber(robot.velocity.v, 2)}
               <span className="ml-0.5 text-[11px] font-medium text-muted">m/s</span>
             </Tile>
@@ -335,11 +335,11 @@ export function RobotPanel({
 
         <Section title={t('robot.section.localization')} icon={<Crosshair size={12} />}>
           <div className="mb-1.5">
-            <Meter value={localization.confidence} color="var(--accent)" label={t('robot.locConfidence')} />
+            <Meter value={localization.confidence ?? 0} color="var(--accent)" label={t('robot.locConfidence')} />
           </div>
           <dl>
             <Row label={t('robot.locConfidence')}>{formatPercent(localization.confidence)}</Row>
-            <Row label={t('robot.locError')}>{formatNumber(localization.error * 100, 1, ' cm')}</Row>
+            <Row label={t('robot.locError')}>{formatNumber(localization.error == null ? null : localization.error * 100, 1, ' cm')}</Row>
           </dl>
         </Section>
 

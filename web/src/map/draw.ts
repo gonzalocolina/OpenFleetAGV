@@ -59,9 +59,11 @@ export interface DrawInput {
 // Drawing sizes mirroring openfleet.world.layout / openfleet.common.specs.
 const LOAD_SIZE = { pallet: [1.2, 0.8], cart: [1.0, 0.8] } as const
 const CARRY_OFFSET = { pallet: 0.6, cart: 0 } as const
-// Schematic safety field margins around the footprint (the API only reports which field is active).
+// Schematic safety field fallback margins when the backend does not report field lengths.
 const PROTECTIVE_MARGIN = 0.4
 const WARNING_MARGIN = 1.2
+const PROTECTIVE_SIDE = 0.12
+const WARNING_SIDE = 0.32
 const HUMAN_RADIUS = 0.3
 const FONT = "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
 
@@ -286,14 +288,26 @@ function drawLoad(ctx: Ctx, load: Load, pose: Pose, palette: MapPalette, px: num
 function drawSafety(ctx: Ctx, robot: RobotView, px: number) {
   const { length, width } = robot.footprint
   const active = robot.safety.field
+  const protLen = robot.safety.protectiveLength
+  const warnLen = robot.safety.warningLength
+  const hasDynamic = typeof protLen === 'number' && Number.isFinite(protLen) && typeof warnLen === 'number' && Number.isFinite(warnLen)
+  const dir = robot.velocity.v < -0.02 ? -1 : 1
   withPose(ctx, robot.pose, () => {
-    for (const [field, margin] of [
-      ['warning', WARNING_MARGIN],
-      ['protective', PROTECTIVE_MARGIN],
-    ] as const) {
+    const specs = hasDynamic
+      ? ([
+          ['warning', warnLen, WARNING_SIDE, 0.25],
+          ['protective', protLen, PROTECTIVE_SIDE, 0.12],
+        ] as const)
+      : ([
+          ['warning', WARNING_MARGIN, WARNING_MARGIN, WARNING_MARGIN],
+          ['protective', PROTECTIVE_MARGIN, PROTECTIVE_MARGIN, PROTECTIVE_MARGIN],
+        ] as const)
+    for (const [field, front, side, rear] of specs) {
       const on = active === field
       const color = on ? FIELD_COLORS[field] : '#8b98a9'
-      rect(ctx, length + 2 * margin, width + 2 * margin, margin)
+      const totalLen = length + front + rear
+      const cx = (dir * (front - rear)) / 2
+      rect(ctx, totalLen, width + 2 * side, Math.min(side + 0.12, 0.45), cx)
       if (on) {
         ctx.globalAlpha = 0.18
         ctx.fillStyle = color
@@ -398,6 +412,7 @@ function drawHuman(ctx: Ctx, h: Human, palette: MapPalette, px: number) {
 }
 
 function drawGhost(ctx: Ctx, robot: RobotView, palette: MapPalette, px: number) {
+  if (!robot.truePose) return
   const { length, width } = robot.footprint
   ctx.strokeStyle = palette.ghost
   ctx.lineWidth = 1.2 * px

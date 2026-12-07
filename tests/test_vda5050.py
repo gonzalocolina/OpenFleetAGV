@@ -55,3 +55,38 @@ def test_all_messages_in_a_shift_are_valid():
     assert not errors, errors[:5]
     for sub in ("order", "state", "visualization", "connection", "factsheet"):
         assert seen[sub] > 0, f"no {sub} message exchanged"
+
+
+def test_mqtt_bus_call_unsubscribes_reply_topic():
+    import threading
+
+    import pytest
+
+    from openfleet.vda5050.bus import MqttBus
+
+    subscribed: list[str] = []
+    unsubscribed: list[str] = []
+
+    class FakeClient:
+        def subscribe(self, topic, qos=0):
+            subscribed.append(topic)
+
+        def unsubscribe(self, topic):
+            unsubscribed.append(topic)
+
+        def publish(self, topic, payload, qos=0, retain=False):
+            pass
+
+    bus = MqttBus.__new__(MqttBus)
+    bus._c = FakeClient()
+    bus._immediate = []
+    bus._immediate_lock = threading.Lock()
+    bus._connected = threading.Event()
+    bus._connected.set()
+
+    with pytest.raises(TimeoutError):
+        bus.call("openfleet/hw/v1/AMR-01/rpc", {"method": "lift"}, timeout=0.01)
+
+    assert len(subscribed) == 1
+    assert unsubscribed == subscribed
+    assert bus._immediate == []

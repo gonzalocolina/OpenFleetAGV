@@ -24,7 +24,7 @@ import queue
 import random
 import threading
 import uuid
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -159,7 +159,7 @@ class InProcessBus:
 class InProcessClient:
     def __init__(self, bus: InProcessBus, name: str, will: tuple[str, Any] | None = None) -> None:
         self.bus, self.name, self.will = bus, name, will
-        self._inbox: list[tuple[float, str, bytes, Handler]] = []
+        self._inbox: deque[tuple[float, str, bytes, Handler]] = deque()
         self._last_at = -math.inf
         self._on_connect: list[Callable[[], None]] = []
         self.online = True
@@ -181,7 +181,7 @@ class InProcessClient:
         n = 0
         now = self.bus.clock()
         while self._inbox and n < max_messages and self._inbox[0][0] <= now:
-            _, t, raw, h = self._inbox.pop(0)
+            _, t, raw, h = self._inbox.popleft()
             h(t, _decode(raw))
             n += 1
         return n
@@ -212,6 +212,7 @@ class MqttBus:
         self._inbox: queue.SimpleQueue[tuple[str, bytes]] = queue.SimpleQueue()
         self._handlers: dict[str, list[Handler]] = defaultdict(list)
         self._immediate: list[tuple[str, Handler]] = []
+        self._immediate_lock = threading.Lock()
         self._on_connect_cbs: list[Callable[[], None]] = []
         self._ever_connected = False
         self._reconnected = threading.Event()
@@ -228,7 +229,9 @@ class MqttBus:
             raise ConnectionError(f"MQTT broker not reachable at {host}:{port}")
 
     def _on_connect(self, client, userdata, flags, reason_code, properties=None) -> None:
-        patterns = list(self._handlers) + [p for p, _ in self._immediate]
+        with self._immediate_lock:
+            imm = [p for p, _ in self._immediate]
+        patterns = list(self._handlers) + imm
         for pattern in patterns:
             client.subscribe(pattern, qos=0)
         if self._ever_connected:
@@ -242,7 +245,9 @@ class MqttBus:
         self._on_connect_cbs.append(callback)
 
     def _on_message(self, client, userdata, message) -> None:
-        for pattern, handler in self._immediate:
+        with self._immediate_lock:
+            immediate = list(self._immediate)
+        for pattern, handler in immediate:
             if topic_matches(pattern, message.topic):
                 handler(message.topic, _decode(message.payload))
                 return
@@ -250,7 +255,8 @@ class MqttBus:
 
     def add_immediate(self, pattern: str, handler: Handler) -> None:
         """Handler runs on the MQTT thread. Used for hardware request/response."""
-        self._immediate.append((pattern, handler))
+        with self._immediate_lock:
+            self._immediate.append((pattern, handler))
         if self._connected.is_set():
             self._c.subscribe(pattern, qos=0)
 
@@ -278,7 +284,10 @@ class MqttBus:
                 raise TimeoutError(topic)
             return box["msg"]
         finally:
-            self._immediate = [(p, h) for p, h in self._immediate if h is not on_reply]
+            with self._immediate_lock:
+                self._immediate = [(p, h) for p, h in self._immediate if h is not on_reply]
+            if self._connected.is_set():
+                self._c.unsubscribe(reply)
 
     def publish(self, topic: str, payload: Any, retain: bool = False, qos: int = 0) -> None:
         self._c.publish(topic, _encode(payload), qos=qos, retain=retain)

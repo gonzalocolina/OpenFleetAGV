@@ -6,7 +6,9 @@ import math
 import time
 from typing import TYPE_CHECKING, Any
 
+from openfleet.common.specs import SPECS
 from openfleet.fleet.model import OPEN
+from openfleet.fleet.vda_orders import in_poly
 from openfleet.vda5050 import messages as vda
 
 if TYPE_CHECKING:
@@ -23,8 +25,22 @@ def robot_view(fm: FleetManager, r: RobotRecord) -> dict[str, Any]:
     mode = r.mode
     if r.maintenance == "in_service" and r.job is None:
         mode = "MAINTENANCE"
-    spec_len, spec_w = (1.8, 0.8) if r.kind == "pallet" else (1.1, 0.5)
+    spec = SPECS.get(r.kind)
+    spec_len, spec_w = (spec.length, spec.width) if spec else (1.8, 0.8)
     safety = tel.get("safety", {})
+    field = safety.get("field", "clear")
+    speed_limit = (spec.max_speed_loaded if r.loaded else spec.max_speed) if spec else 1.2
+    for z in fm.layout.zones:
+        if z.max_speed is not None and in_poly(r.pose[0], r.pose[1], z.polygon):
+            speed_limit = min(speed_limit, z.max_speed)
+    if field == "protective":
+        speed_limit = 0.0
+    elif field == "warning":
+        speed_limit = min(speed_limit, 0.3)
+    humans = fm.twin.get("humans", [])
+    nearest_human = (
+        round(min(math.hypot(h["x"] - r.pose[0], h["y"] - r.pose[1]) for h in humans), 2) if humans else None
+    )
     return {
         "id": r.serial,
         "kind": r.kind,
@@ -53,7 +69,9 @@ def robot_view(fm: FleetManager, r: RobotRecord) -> dict[str, Any]:
             "maintenance": r.maintenance,
         },
         "safety": {
-            "field": safety.get("field", "clear"),
+            "field": field,
+            "speedLimit": round(speed_limit, 2),
+            "nearestHuman": nearest_human,
             "protectiveLength": safety.get("protectiveLength"),
             "warningLength": safety.get("warningLength"),
             "protectiveStops": safety.get("protectiveStops", 0),

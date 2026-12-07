@@ -29,6 +29,9 @@ function NewOrderForm({ layout, run, busy }: { layout: Layout | null } & Pick<Re
   const [destination, setDestination] = useState('')
   const [priority, setPriority] = useState<Priority>('normal')
   const same = source !== '' && source === destination
+  const srcKind = source ? layout?.stations[source]?.load_kind : undefined
+  const dstKind = destination ? layout?.stations[destination]?.load_kind : undefined
+  const incompatible = Boolean(srcKind && dstKind && srcKind !== dstKind)
 
   const stationSelect = (label: string, value: string, onChange: (v: string) => void) => (
     <label className="flex flex-col gap-1 text-[11px] font-medium text-muted">
@@ -79,7 +82,8 @@ function NewOrderForm({ layout, run, busy }: { layout: Layout | null } & Pick<Re
         />
       </div>
       {same && <p className="text-xs text-critical">{t('orders.sameStation')}</p>}
-      <button type="submit" className="btn btn-primary mt-auto" disabled={!online || busy || !source || !destination || same}>
+      {!same && incompatible && <p className="text-xs text-critical">{t('orders.incompatible')}</p>}
+      <button type="submit" className="btn btn-primary mt-auto" disabled={!online || busy || !source || !destination || same || incompatible}>
         <Plus size={14} />
         {t('orders.create')}
       </button>
@@ -174,7 +178,7 @@ export function OrdersPanel({
                     <td className="font-mono text-[11.5px] text-ink-2">{formatSimTime(o.createdAt)}</td>
                     <td>{formatDuration((o.finishedAt ?? now) - o.createdAt)}</td>
                     <td className="w-8">
-                      {OPEN.has(o.status) && (
+                      {(o.status === 'pending' || o.status === 'assigned') && (
                         <button
                           type="button"
                           className="grid size-6 cursor-pointer place-items-center rounded-md text-muted hover:bg-critical/15 hover:text-critical disabled:opacity-40"

@@ -1,4 +1,4 @@
-import { Bot, ChevronDown, ChevronUp, ClipboardList, LayoutDashboard, MessagesSquare, RefreshCw, ScrollText, WifiOff } from 'lucide-react'
+import { ChevronDown, ChevronUp, RefreshCw, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import { FleetOverview } from './components/FleetOverview'
@@ -87,24 +87,23 @@ export function App() {
       {status === 'offline' && (
         <div
           role="alert"
-          className="flex items-center justify-center gap-3 border-b px-4 py-2 text-xs font-medium"
-          style={{ background: 'color-mix(in srgb, var(--critical) 16%, var(--panel))', borderColor: 'color-mix(in srgb, var(--critical) 45%, transparent)' }}
+          className="flex h-9 items-center gap-3 border-b border-critical bg-critical px-4 text-xs font-medium text-white"
         >
-          <WifiOff size={15} className="text-critical" />
-          {t('conn.banner')}
-          <button type="button" className="btn h-7" onClick={reconnect}>
+          <WifiOff size={15} />
+          <span className="flex-1">{t('conn.banner')}</span>
+          <button type="button" className="btn h-6 border-white/60 bg-transparent text-white hover:bg-white/15" onClick={reconnect}>
             <RefreshCw size={13} />
             {t('conn.retry')}
           </button>
         </div>
       )}
       <KpiBar />
-      <main className="flex min-h-0 flex-1 gap-2.5 p-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+      <main className="flex min-h-0 flex-1 gap-px bg-line">
+        <div className="flex min-w-0 flex-1 flex-col gap-px">
           <div className="panel flex min-h-0 flex-1 overflow-hidden">
             <MapView layout={layout} selectedId={selectedId} onSelect={select} />
           </div>
-          <div className={`panel flex shrink-0 flex-col overflow-hidden ${dockOpen ? 'h-[clamp(200px,29vh,340px)]' : ''}`}>
+          <div className={`panel flex shrink-0 flex-col overflow-hidden ${dockOpen ? 'h-[clamp(210px,30vh,360px)]' : ''}`}>
             <Tabs<DockTab>
               value={dockTab}
               onChange={(tab) => {
@@ -112,20 +111,25 @@ export function App() {
                 setDockOpen(true)
               }}
               tabs={[
-                { id: 'fleet', label: t('dock.fleet'), icon: <Bot size={14} />, badge: <span className="badge">{robotCount}</span> },
-                { id: 'orders', label: t('dock.orders'), icon: <ClipboardList size={14} />, badge: <span className="badge">{openOrders}</span> },
+                { id: 'fleet', label: t('dock.fleet'), badge: <span className="count">{robotCount}</span> },
+                { id: 'orders', label: t('dock.orders'), badge: <span className="count">{openOrders}</span> },
                 {
                   id: 'events',
                   label: t('dock.events'),
-                  icon: <ScrollText size={14} />,
-                  badge: alerts > 0 ? <span className="badge !bg-warning/20 !text-warning" title={t('dock.events.alerts')}>{alerts}</span> : null,
+                 
+                  badge:
+                    alerts > 0 ? (
+                      <span className="count !text-warning" title={t('dock.events.alerts')}>
+                        {alerts}
+                      </span>
+                    ) : null,
                 },
-                { id: 'vda', label: t('dock.vda'), icon: <MessagesSquare size={14} /> },
+                { id: 'vda', label: t('dock.vda') },
               ]}
               end={
                 <button
                   type="button"
-                  className="icon-btn size-7"
+                  className="icon-btn"
                   aria-label={dockOpen ? t('dock.collapse') : t('dock.expand')}
                   title={dockOpen ? t('dock.collapse') : t('dock.expand')}
                   onClick={() => setDockOpen(!dockOpen)}
@@ -144,16 +148,13 @@ export function App() {
             )}
           </div>
         </div>
-        <aside className="panel flex w-[360px] shrink-0 flex-col overflow-hidden 2xl:w-[410px]">
+        <aside className="panel flex w-[360px] shrink-0 flex-col overflow-hidden 2xl:w-[400px]">
           {selectedId ? (
             <RobotPanel key={selectedId} robotId={selectedId} layout={layout} onSelect={select} />
           ) : (
             <>
               <div className="panel-head">
-                <span className="panel-title">
-                  <LayoutDashboard size={14} className="text-accent" />
-                  {t('side.overview')}
-                </span>
+                <span className="panel-title">{t('side.overview')}</span>
               </div>
               <div className="min-h-0 flex-1">
                 <FleetOverview layout={layout} onSelect={select} />

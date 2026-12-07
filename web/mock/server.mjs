@@ -617,6 +617,8 @@ function snapshot() {
     orders: [...open, ...finished].map(publicOrder),
     kpis: kpis(),
     events: events.slice(-30),
+    wallTime: Date.now() / 1000,
+    cpu: round(clamp(0.18 + 0.05 * Math.sin(sim.t / 20) + rand(-0.03, 0.03), 0, 1)),
   }
 }
 

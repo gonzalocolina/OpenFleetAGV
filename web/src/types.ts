@@ -117,6 +117,8 @@ export interface Snapshot {
   type: 'snapshot'
   t: number
   simSpeed: number
+  /** Host CPU in use (0..1); null when the server cannot measure it. */
+  cpu?: number | null
   robots: RobotView[]
   humans: Human[]
   forklifts: Forklift[]

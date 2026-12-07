@@ -1,7 +1,10 @@
-# docker compose up  ->  http://localhost:8000
+# docker compose up  ->  http://127.0.0.1:8000
+# The API has no authentication. The port is published on the host loopback only.
+# The process inside the container listens on all of its interfaces so this mapping works.
+# To reach the demo from another machine, change the mapping on purpose and read SECURITY.md.
 services:
   openfleet:
     build: .
     image: openfleetagv:latest
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"

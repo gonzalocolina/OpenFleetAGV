@@ -1,12 +1,12 @@
-"""Render the full-system result tables of the README from the benchmark JSON files.
+"""Render the full-system result tables from the benchmark JSON files.
 
     uv run python scripts/render_readme.py
 
-Tables sit between `<!-- NAME:start -->` and `<!-- NAME:end -->` markers in README.md:
+Tables sit between `<!-- NAME:start -->` and `<!-- NAME:end -->` markers in docs/benchmarks.md:
 
-* `fullsim`  — dispatchers on paired seeds (results/fullsim_benchmark.json, traffic "timed")
-* `traffic`  — traffic-control variants, baseline dispatcher (same file)
-* `stress`   — higher load (results/fullsim_load.json) and a lossy network (results/fullsim_network.json)
+* `fullsim`: dispatchers on paired seeds (results/fullsim_benchmark.json, traffic "timed")
+* `traffic`: traffic-control variants, baseline dispatcher (same file)
+* `stress`: higher load (results/fullsim_load.json) and a lossy network (results/fullsim_network.json)
 """
 
 from __future__ import annotations
@@ -70,8 +70,8 @@ def fullsim_table(d: dict) -> str:
         f"6 robots, 8 people, 2 manual forklifts, {vision}, trucks arriving on their own clock "
         "(open-loop demand; load 1.0 = 30 inbound pallets / h, line and kitting cycles scaled alike). "
         '"Incl. open orders" counts orders still open at the end as censored observations (Kaplan–Meier). '
-        "[`scripts/bench_fullsim.py`](scripts/bench_fullsim.py) → "
-        "[`results/fullsim_benchmark.json`](results/fullsim_benchmark.json)"
+        "[`scripts/bench_fullsim.py`](../scripts/bench_fullsim.py) to "
+        "[`results/fullsim_benchmark.json`](../results/fullsim_benchmark.json)"
     )
     if paired:
         out.append(
@@ -102,7 +102,7 @@ def traffic_table(d: dict) -> str:
     out.append(
         f"\nBaseline dispatcher, the same {len(d['seeds'])} seeds × {d['duration_s'] / 3600:.0f} h as above; "
         "only the traffic control differs (both include every fix in "
-        "[decisions §14–19](docs/decisions.md))."
+        "[decisions §14-19](decisions.md))."
     )
     for p in paired:
         a, b = p["a"]["traffic"], p["b"]["traffic"]
@@ -128,8 +128,8 @@ def stress_table(load: dict | None, net: dict | None) -> str:
         out.append(
             f"\nOver the lossy network {lost} VDA 5050 messages were dropped in {len(net['runs'])} runs and the fleet "
             f"manager re-sent {resent} orders / order updates that robots had not acknowledged. "
-            "[`results/fullsim_load.json`](results/fullsim_load.json), "
-            "[`results/fullsim_network.json`](results/fullsim_network.json)"
+            "[`results/fullsim_load.json`](../results/fullsim_load.json), "
+            "[`results/fullsim_network.json`](../results/fullsim_network.json)"
         )
     return "\n".join(out)
 
@@ -143,7 +143,7 @@ def put(text: str, name: str, body: str) -> str:
 
 
 def main() -> None:
-    readme = ROOT / "README.md"
+    readme = ROOT / "docs" / "benchmarks.md"
     text = readme.read_text()
     full = json.loads((ROOT / "results" / "fullsim_benchmark.json").read_text())
     body = fullsim_table(full)

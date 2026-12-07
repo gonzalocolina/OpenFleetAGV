@@ -5,28 +5,12 @@ import { formatSimTime } from '../lib/format'
 import { usePrefs } from '../prefs'
 import type { FleetEvent, VdaMessage } from '../types'
 import { useDashboard } from '../useStore'
-import { EmptyState } from './ui'
+import { EmptyState, FilterButton, FilterGroup } from './ui'
 
 const LEVELS = {
-  info: { Icon: Info, color: 'var(--accent)' },
+  info: { Icon: Info, color: 'var(--muted)' },
   warn: { Icon: CircleAlert, color: 'var(--warning)' },
   error: { Icon: OctagonAlert, color: 'var(--critical)' },
-}
-
-function FilterChip({ active, onClick, children, color }: { active: boolean; onClick: () => void; children: ReactNode; color?: string }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold transition-colors ${
-        active ? 'border-accent bg-accent-soft text-ink' : 'border-line text-muted hover:text-ink'
-      }`}
-      onClick={onClick}
-    >
-      {color && <span className="size-1.5 rounded-full" style={{ background: color }} />}
-      {children}
-    </button>
-  )
 }
 
 export function EventLog({ onSelectRobot }: { onSelectRobot: (id: string) => void }) {
@@ -37,16 +21,23 @@ export function EventLog({ onSelectRobot }: { onSelectRobot: (id: string) => voi
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 gap-1.5 px-3 py-2">
-        {(['all', 'info', 'warn', 'error'] as const).map((l) => (
-          <FilterChip key={l} active={level === l} onClick={() => setLevel(l)} color={l === 'all' ? undefined : LEVELS[l].color}>
-            {l === 'all' ? t('events.all') : t(`events.level.${l}`)}
-            <span className="badge">{l === 'all' ? events.length : events.filter((e) => e.level === l).length}</span>
-          </FilterChip>
-        ))}
+      <div className="flex shrink-0 items-center border-b border-line px-3 py-1.5">
+        <FilterGroup label={t('dock.events')}>
+          {(['all', 'info', 'warn', 'error'] as const).map((l) => (
+            <FilterButton
+              key={l}
+              active={level === l}
+              onClick={() => setLevel(l)}
+              color={l === 'all' ? undefined : LEVELS[l].color}
+              count={l === 'all' ? events.length : events.filter((e) => e.level === l).length}
+            >
+              {l === 'all' ? t('events.all') : t(`events.level.${l}`)}
+            </FilterButton>
+          ))}
+        </FilterGroup>
       </div>
       {shown.length === 0 ? (
-        <EmptyState icon={<ScrollText size={18} />}>{t('events.empty')}</EmptyState>
+        <EmptyState icon={<ScrollText size={15} />}>{t('events.empty')}</EmptyState>
       ) : (
         <ul className="min-h-0 flex-1 overflow-auto">
           {shown.map((e) => {
@@ -54,23 +45,23 @@ export function EventLog({ onSelectRobot }: { onSelectRobot: (id: string) => voi
             return (
               <li
                 key={`${e.t}|${e.level}|${e.robot}|${e.msg}`}
-                className="flex items-center gap-3 border-b border-line/70 px-3 py-1.5 text-xs hover:bg-panel-2"
-                style={e.level === 'info' ? undefined : { background: `color-mix(in srgb, ${color} 6%, transparent)` }}
+                className="flex items-center gap-3 border-b border-line px-3 py-1.5 text-xs hover:bg-panel-2"
+                style={e.level === 'info' ? undefined : { boxShadow: `inset 2px 0 0 ${color}` }}
               >
                 <time className="font-mono text-[11px] text-muted tabular-nums">{formatSimTime(e.t)}</time>
-                <Icon size={14} className="shrink-0" style={{ color }} aria-label={t(`events.level.${e.level}`)} />
+                <Icon size={13} className="shrink-0" style={{ color: e.level === 'info' ? 'var(--muted)' : color }} aria-label={t(`events.level.${e.level}`)} />
                 {e.robot ? (
                   <button
                     type="button"
-                    className="h-5 shrink-0 cursor-pointer rounded-md bg-panel-3 px-1.5 text-[11px] font-semibold hover:bg-accent-soft hover:text-accent"
+                    className="w-16 shrink-0 cursor-pointer text-left font-mono text-[11.5px] font-semibold text-accent hover:underline"
                     onClick={() => onSelectRobot(e.robot!)}
                   >
                     {e.robot}
                   </button>
                 ) : (
-                  <span className="h-5 shrink-0 rounded-md px-1.5 text-[11px] font-semibold text-muted">{t('events.system')}</span>
+                  <span className="w-16 shrink-0 text-[11px] text-muted">{t('events.system')}</span>
                 )}
-                <span className="min-w-0 break-words text-ink-2">{e.msg}</span>
+                <span className="min-w-0 break-words text-ink">{e.msg}</span>
               </li>
             )
           })}
@@ -124,7 +115,7 @@ function VdaRow({ message }: { message: VdaMessage }) {
   const inbound = message.direction.startsWith('robot')
   const color = TOPIC_COLORS[type] ?? '#8b98a9'
   return (
-    <li className="border-b border-line/70">
+    <li className="border-b border-line">
       <button
         type="button"
         className="flex w-full cursor-pointer items-center gap-3 px-3 py-1.5 text-left text-xs hover:bg-panel-2"
@@ -133,16 +124,13 @@ function VdaRow({ message }: { message: VdaMessage }) {
       >
         <ChevronRight size={13} className={`shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`} />
         <time className="font-mono text-[11px] text-muted tabular-nums">{formatSimTime(message.t)}</time>
-        <span
-          className="inline-flex h-5 w-[104px] shrink-0 items-center gap-1 rounded-md px-1.5 text-[10.5px] font-semibold"
-          style={{ color: inbound ? 'var(--good)' : 'var(--accent)', background: `color-mix(in srgb, ${inbound ? 'var(--good)' : 'var(--accent)'} 12%, transparent)` }}
-          title={message.direction}
-        >
-          {inbound ? <ArrowDownLeft size={12} /> : <ArrowUpRight size={12} />}
+        <span className="inline-flex w-[110px] shrink-0 items-center gap-1 font-mono text-[11px] text-ink-2" title={message.direction}>
+          {inbound ? <ArrowDownLeft size={12} className="text-muted" /> : <ArrowUpRight size={12} className="text-muted" />}
           {message.direction}
         </span>
         {type && (
-          <span className="inline-flex h-5 w-[92px] shrink-0 items-center justify-center rounded-md text-[10.5px] font-semibold" style={{ color, background: `color-mix(in srgb, ${color} 14%, transparent)` }}>
+          <span className="inline-flex w-[104px] shrink-0 items-center gap-1.5 font-mono text-[11px]">
+            <span className="size-2 shrink-0" style={{ background: color }} />
             {type}
           </span>
         )}
@@ -153,7 +141,7 @@ function VdaRow({ message }: { message: VdaMessage }) {
         </code>
       </button>
       {open && (
-        <pre className="max-h-64 overflow-auto border-t border-line/70 bg-panel-2 px-10 py-2 font-mono text-[11px] leading-relaxed">
+        <pre className="max-h-64 overflow-auto border-t border-line bg-bg px-10 py-2 font-mono text-[11px] leading-relaxed">
           <JsonView value={message.payload} />
         </pre>
       )}
@@ -203,29 +191,29 @@ export function VdaLog() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center gap-1.5 px-3 py-2">
+      <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5">
         <label className="relative">
-          <Search size={13} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted" />
-          <input className="field h-7 w-56 pl-7" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('vda.filter')} aria-label={t('vda.filter')} />
+          <Search size={13} className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted" />
+          <input className="field h-[26px] w-56 pl-7 font-mono text-[11px]" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('vda.filter')} aria-label={t('vda.filter')} />
         </label>
-        <FilterChip active={type === null} onClick={() => setType(null)}>
-          {t('events.all')}
-          <span className="badge">{messages.length}</span>
-        </FilterChip>
-        {[...types].sort().map(([k, n]) => (
-          <FilterChip key={k} active={type === k} onClick={() => setType(type === k ? null : k)} color={TOPIC_COLORS[k] ?? '#8b98a9'}>
-            {k}
-            <span className="badge">{n}</span>
-          </FilterChip>
-        ))}
+        <FilterGroup label={t('dock.vda')}>
+          <FilterButton active={type === null} onClick={() => setType(null)} count={messages.length}>
+            {t('events.all')}
+          </FilterButton>
+          {[...types].sort().map(([k, n]) => (
+            <FilterButton key={k} active={type === k} onClick={() => setType(type === k ? null : k)} color={TOPIC_COLORS[k] ?? '#8b98a9'} count={n}>
+              <span className="font-mono">{k}</span>
+            </FilterButton>
+          ))}
+        </FilterGroup>
         <span className="flex-1" />
-        <button type="button" className={`btn h-7 ${paused ? 'btn-primary' : ''}`} aria-pressed={paused} onClick={() => setPaused(!paused)}>
+        <button type="button" className={`btn h-[26px] ${paused ? 'btn-primary' : ''}`} aria-pressed={paused} onClick={() => setPaused(!paused)}>
           {paused ? <Play size={13} /> : <Pause size={13} />}
           {paused ? t('vda.resume') : t('vda.pause')}
         </button>
       </div>
       {shown.length === 0 ? (
-        <EmptyState icon={<MessagesSquare size={18} />}>{t('vda.empty')}</EmptyState>
+        <EmptyState icon={<MessagesSquare size={15} />}>{t('vda.empty')}</EmptyState>
       ) : (
         <ul className="min-h-0 flex-1 overflow-auto">
           {shown.map((m) => {

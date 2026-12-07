@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: OpenFleetAGV
+message: If you use this software, please cite it.
+type: software
+authors:
+  - family-names: Colina
+    given-names: Gonzalo
+repository-code: https://github.com/gonzalocolina/OpenFleetAGV
+url: https://github.com/gonzalocolina/OpenFleetAGV
+license: MIT
+version: 0.1.0
+keywords:
+  - AGV
+  - AMR
+  - VDA 5050
+  - digital twin
+  - warehouse simulation
+abstract: >-
+  A simulated warehouse fleet. The robots and the fleet manager speak VDA 5050.

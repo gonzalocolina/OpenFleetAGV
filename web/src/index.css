@@ -1,57 +1,63 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/ibm-plex-sans/wght.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-mono/600.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/*
+ * Control-room palette: neutral greys, one interaction colour, and status colours
+ * kept for things that need attention. No gradients, glows or translucent glass.
+ */
 :root {
   color-scheme: dark;
-  --bg: #080c12;
-  --bg-glow: rgba(51, 140, 237, 0.07);
-  --panel: #0f151d;
-  --panel-2: #161e29;
-  --panel-3: #1d2734;
-  --line: #222d3b;
-  --line-strong: #2f3d4f;
-  --ink: #e8eef6;
-  --ink-2: #b7c3d2;
-  --muted: #8291a5;
-  --accent: #3b8ff0;
+  --frame: #07090b;
+  --bg: #0b0d10;
+  --panel: #111417;
+  --panel-2: #161a1e;
+  --panel-3: #1e2328;
+  --line: #242a30;
+  --line-strong: #343c44;
+  --ink: #e1e5ea;
+  --ink-2: #a9b1ba;
+  --muted: #747d88;
+  --accent: #4b8fd9;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(59, 143, 240, 0.14);
-  --spark: #3b8ff0;
-  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
-  --good: #19b83a;
-  --warning: #f5b428;
-  --serious: #f18a59;
+  --accent-soft: rgba(75, 143, 217, 0.13);
+  --spark: #8a96a3;
+  --good: #3fb24f;
+  --warning: #e8a822;
+  --serious: #e5814f;
   --critical: #e5484d;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #eef1f5;
-  --bg-glow: rgba(31, 111, 208, 0.06);
-  --panel: #ffffff;
-  --panel-2: #f4f6f9;
-  --panel-3: #e9edf2;
-  --line: #dde3eb;
-  --line-strong: #c9d2dd;
-  --ink: #131b26;
-  --ink-2: #33404f;
-  --muted: #5a6779;
-  --accent: #1f6fd0;
+  --frame: #c9ced4;
+  --bg: #e6e9ec;
+  --panel: #f9fafb;
+  --panel-2: #f0f2f4;
+  --panel-3: #e4e7eb;
+  --line: #d5dadf;
+  --line-strong: #b6bec7;
+  --ink: #14181d;
+  --ink-2: #3a424b;
+  --muted: #626b76;
+  --accent: #1d62b3;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(31, 111, 208, 0.1);
-  --spark: #2577da;
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 20px -10px rgba(16, 24, 40, 0.12);
-  --good: #0f9a2c;
-  --warning: #c98a00;
-  --serious: #d4683a;
-  --critical: #d23438;
+  --accent-soft: rgba(29, 98, 179, 0.1);
+  --spark: #6b7784;
+  --good: #1c8f30;
+  --warning: #b77f00;
+  --serious: #c8622f;
+  --critical: #cc2f34;
 }
 
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --color-frame: var(--frame);
   --color-bg: var(--bg);
   --color-panel: var(--panel);
   --color-panel-2: var(--panel-2);
@@ -77,70 +83,66 @@ body,
 }
 
 body {
-  background:
-    radial-gradient(1200px 500px at 15% -10%, var(--bg-glow), transparent 70%),
-    radial-gradient(900px 400px at 100% 0%, var(--bg-glow), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--frame);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 13px;
-  font-feature-settings: 'cv11', 'ss01';
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   min-width: 1024px;
 }
 
 @layer components {
+  /* Panes are tiled edge to edge; the 1px gaps between them draw the rules. */
   .panel {
-    @apply rounded-xl border border-line bg-panel;
-    box-shadow: var(--shadow);
+    @apply bg-panel;
   }
   .panel-head {
-    @apply flex h-10 shrink-0 items-center gap-2 border-b border-line px-3;
+    @apply flex h-9 shrink-0 items-center gap-3 border-b border-line px-3;
   }
   .panel-title {
-    @apply flex items-center gap-2 text-[12px] font-semibold tracking-wide text-ink-2 uppercase;
+    @apply flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-ink-2 uppercase;
   }
   .btn {
-    @apply inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-panel-2 px-3 text-xs font-medium text-ink transition-colors hover:border-line-strong hover:bg-panel-3 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line disabled:hover:bg-panel-2;
+    @apply inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] border border-line-strong bg-panel-2 px-2.5 text-xs font-medium text-ink transition-colors hover:bg-panel-3 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-panel-2;
   }
   .btn-primary {
-    @apply border-accent bg-accent text-white hover:border-accent hover:bg-accent hover:brightness-110 disabled:hover:border-accent disabled:hover:bg-accent;
+    @apply border-accent bg-accent text-white hover:bg-accent hover:brightness-110 disabled:hover:bg-accent;
   }
   .btn-danger {
-    @apply hover:border-critical/60 hover:text-critical;
+    @apply hover:border-critical hover:text-critical;
   }
   .icon-btn {
-    @apply inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-panel-2 text-ink-2 transition-colors hover:border-line-strong hover:text-ink;
+    @apply inline-flex size-7 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-panel-3 hover:text-ink;
   }
   .field {
-    @apply h-8 min-w-0 rounded-lg border border-line bg-panel-2 px-2.5 text-xs text-ink transition-colors outline-none hover:border-line-strong focus:border-accent;
+    @apply h-7 min-w-0 rounded-[2px] border border-line-strong bg-panel-2 px-2 text-xs text-ink transition-colors outline-none hover:border-muted focus:border-accent;
   }
   .map-btn {
-    @apply inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-panel/85 text-ink-2 shadow-lg backdrop-blur transition-colors hover:border-line-strong hover:text-ink;
+    @apply grid size-8 cursor-pointer place-items-center text-ink-2 transition-colors hover:bg-panel-3 hover:text-ink;
   }
   .label {
-    @apply text-[11px] font-medium tracking-wide text-muted uppercase;
+    @apply text-[10.5px] font-semibold tracking-[0.08em] text-muted uppercase;
   }
-  .badge {
-    @apply inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-panel-3 px-1.5 text-[10px] font-semibold text-ink-2 tabular-nums;
+  .count {
+    @apply font-mono text-[11px] font-medium text-muted tabular-nums;
   }
   .data-table {
     @apply w-full border-separate border-spacing-0 text-left text-xs;
   }
   .data-table th {
-    @apply sticky top-0 z-10 h-8 border-b border-line bg-panel px-3 text-[10.5px] font-semibold tracking-wide whitespace-nowrap text-muted uppercase;
+    @apply sticky top-0 z-10 h-7 border-b border-line bg-panel px-3 text-[10.5px] font-semibold tracking-[0.06em] whitespace-nowrap text-muted uppercase;
   }
   .data-table td {
-    @apply h-9 border-b border-line/70 px-3 whitespace-nowrap tabular-nums;
+    @apply h-8 border-b border-line px-3 whitespace-nowrap tabular-nums;
   }
-  .data-table tbody tr {
-    @apply transition-colors;
+  .data-table .num {
+    @apply text-right font-mono text-[11.5px];
   }
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 1px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -150,22 +152,19 @@ body {
   scrollbar-color: var(--line-strong) transparent;
 }
 
-@keyframes pulse-ring {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 7px transparent;
+@keyframes blink {
+  50% {
+    opacity: 0.35;
   }
 }
 .live-dot {
-  animation: pulse-ring 1.8s ease-out infinite;
+  animation: blink 2s steps(1, end) infinite;
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -173,7 +172,7 @@ body {
   }
 }
 .toast-in {
-  animation: toast-in 160ms ease-out;
+  animation: toast-in 120ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

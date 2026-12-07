@@ -20,6 +20,7 @@ import subprocess
 import sys
 import time
 import webbrowser
+from typing import Any
 
 
 def _setup_logging(level: str) -> None:
@@ -210,10 +211,12 @@ def cmd_demo(a: argparse.Namespace) -> None:
         time.sleep(1.0)
 
 
+class _HelpFormatter(argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter):
+    """Show defaults, and keep the module docstring's line breaks."""
+
+
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(
-        prog="openfleet", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    ap = argparse.ArgumentParser(prog="openfleet", description=__doc__, formatter_class=_HelpFormatter)
     ap.add_argument("--log-level", default=os.environ.get("OPENFLEET_LOG", "info"))
     ap.add_argument(
         "--host",
@@ -222,8 +225,14 @@ def main(argv: list[str] | None = None) -> None:
     )
     ap.add_argument("--mqtt-port", type=int, default=int(os.environ.get("OPENFLEET_MQTT_PORT", 1883)))
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("broker")
-    s = sub.add_parser("sim")
+
+    def command(name: str, **kwargs: Any) -> argparse.ArgumentParser:
+        # Subparsers do not inherit the parent's formatter.
+        kwargs.setdefault("formatter_class", _HelpFormatter)
+        return sub.add_parser(name, **kwargs)
+
+    command("broker")
+    s = command("sim")
     s.add_argument("--seed", type=int, default=7)
     s.add_argument("--speed", type=float, default=1.0)
     s.add_argument("--humans", type=int, default=8)
@@ -235,10 +244,10 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="do not run onboard software here; wait for `openfleet robots`",
     )
-    r = sub.add_parser("robots")
+    r = command("robots")
     r.add_argument("--seed", type=int, default=7)
     r.add_argument("--no-vision", action="store_true")
-    f = sub.add_parser("fleet")
+    f = command("fleet")
     f.add_argument(
         "--http-host",
         default="127.0.0.1",
@@ -246,13 +255,13 @@ def main(argv: list[str] | None = None) -> None:
     )
     f.add_argument("--http-port", type=int, default=8000)
     f.add_argument("--dispatcher", default="ai", choices=["ai", "baseline"])
-    h = sub.add_parser("headless")
+    h = command("headless")
     h.add_argument("--duration", type=float, default=600.0)
     h.add_argument("--dispatcher", default="ai", choices=["ai", "baseline"])
     h.add_argument("--seed", type=int, default=0)
     h.add_argument("--no-vision", action="store_true")
     h.add_argument("--load", type=float, default=0.7, help=LOAD_HELP)
-    d = sub.add_parser("demo")
+    d = command("demo")
     d.add_argument(
         "--http-host",
         default="127.0.0.1",

@@ -370,7 +370,7 @@ The order of the work matters as much as the fixes. A first 16-seed run with onl
 and a front-of-bend field *added* to the rear circle froze more often than before (5 of the first
 12 runs); a 12-seed × 30 min A/B of four variants on the same seeds separated the causes before
 the full benchmark was run again. Each later fix changed trajectories everywhere, so the whole
-suite was re-run after it rather than patched. Outcome on 16 seeds × 1 h (README): 1 of 16 runs with
+suite was re-run after it rather than patched. Outcome on 16 seeds × 1 h (docs/benchmarks.md): 1 of 16 runs with
 a stall over 5 minutes with the baseline and 0 with the AI dispatcher (2 and 5 before), none of 24
 under higher load or a lossy network (7 before), deliveries up from 38–43 to 45 pallets/h at the
 nominal load and from ~32 to 47–49 at the higher load. Protective stops fell by more than half,

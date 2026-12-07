@@ -1,0 +1,32 @@
+name: Bug
+description: Something in the simulator, the fleet manager, the dashboard or the docs is wrong
+title: ""
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you saw. Include the command and the seed if a simulation was involved.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit
+      description: Output of `git rev-parse --short HEAD`, or the image tag.
+      placeholder: abc1234
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where
+      options:
+        - Python / simulator
+        - Fleet manager or VDA 5050
+        - Dashboard
+        - ROS 2 bridge
+        - Docker
+        - Docs or benchmarks
+    validations:
+      required: true

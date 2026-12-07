@@ -5,11 +5,14 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   no-agent-coauthors:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - name: Reject Claude and Cursor co-author trailers
@@ -18,4 +21,3 @@ jobs:
             echo "A commit credits Claude or Cursor. Remove that Co-authored-by trailer."
             exit 1
           fi
-

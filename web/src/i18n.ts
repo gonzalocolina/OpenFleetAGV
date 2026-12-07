@@ -3,7 +3,6 @@
 
 export const es = {
   'app.title': 'OpenFleetAGV',
-  'app.subtitle': 'Gestor de flota',
 
   'conn.online': 'Conectado',
   'conn.connecting': 'Conectando…',
@@ -12,9 +11,10 @@ export const es = {
   'conn.retry': 'Reintentar ahora',
 
   'header.simTime': 'Tiempo sim.',
+  'header.system.hint': 'Conectado. CPU: uso del equipo que ejecuta el gestor de flota. Hz: actualizaciones por segundo recibidas del servidor.',
   'header.speed': 'Velocidad',
   'header.dispatcher': 'Despachador',
-  'header.baseline': 'Baseline',
+  'header.baseline': 'Clásico',
   'header.ai': 'IA',
   'header.language': 'Cambiar idioma',
   'header.theme.light': 'Cambiar a tema claro',
@@ -30,7 +30,7 @@ export const es = {
   'kpi.collisions': 'Colisiones',
   'kpi.locError': 'Error de localización',
 
-  'map.title': 'Mapa en vivo',
+  'map.title': 'Mapa de planta',
   'map.loading': 'Cargando plano de la nave…',
   'map.layers': 'Capas',
   'map.legend': 'Leyenda',
@@ -195,7 +195,6 @@ export const es = {
   'toast.charge': '{id}: enviado a cargar',
   'toast.fault': '{id}: avería inyectada',
   'toast.goto': '{id}: enviado a {station}',
-  'conn.live': 'En vivo',
   'header.baseline.hint': 'Heurística clásica: FIFO + robot libre más cercano',
   'header.ai.hint': 'Despachador aprendido (política entrenada)',
   'toast.speed': 'Velocidad de simulación: {factor}×',
@@ -226,7 +225,7 @@ export const es = {
   'overview.alerts.none': 'todo en orden',
   'overview.robots': 'Robots',
   'overview.hint': 'Clic para ver detalle',
-  'robot.live': 'En vivo',
+  'robot.live': 'En directo',
   'robot.back': 'Volver al resumen',
   'robot.prev': 'Robot anterior',
   'robot.next': 'Robot siguiente',
@@ -249,7 +248,6 @@ export type Dictionary = Record<MessageKey, string>
 
 export const en: Dictionary = {
   'app.title': 'OpenFleetAGV',
-  'app.subtitle': 'Fleet manager',
 
   'conn.online': 'Connected',
   'conn.connecting': 'Connecting…',
@@ -258,9 +256,10 @@ export const en: Dictionary = {
   'conn.retry': 'Retry now',
 
   'header.simTime': 'Sim time',
+  'header.system.hint': 'Connected. CPU: load of the machine running the fleet manager. Hz: updates per second received from the server.',
   'header.speed': 'Speed',
   'header.dispatcher': 'Dispatcher',
-  'header.baseline': 'Baseline',
+  'header.baseline': 'Classic',
   'header.ai': 'AI',
   'header.language': 'Change language',
   'header.theme.light': 'Switch to light theme',
@@ -276,7 +275,7 @@ export const en: Dictionary = {
   'kpi.collisions': 'Collisions',
   'kpi.locError': 'Localization error',
 
-  'map.title': 'Live map',
+  'map.title': 'Floor map',
   'map.loading': 'Loading warehouse layout…',
   'map.layers': 'Layers',
   'map.legend': 'Legend',
@@ -441,7 +440,6 @@ export const en: Dictionary = {
   'toast.charge': '{id}: sent to charge',
   'toast.fault': '{id}: fault injected',
   'toast.goto': '{id}: sent to {station}',
-  'conn.live': 'Live',
   'header.baseline.hint': 'Classic heuristic: FIFO + nearest idle robot',
   'header.ai.hint': 'Learned dispatcher (trained policy)',
   'toast.speed': 'Simulation speed: {factor}×',

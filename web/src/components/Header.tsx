@@ -1,5 +1,5 @@
-import { BrainCircuit, Clock, Gauge, Languages, ListOrdered, Moon, Sun } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Moon, Sun } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { formatSimTime } from '../lib/format'
 import { usePrefs } from '../prefs'
@@ -9,35 +9,44 @@ import { Segmented, useAction } from './ui'
 
 const SPEEDS = [0.5, 1, 2, 5, 10]
 
-/** Top view of an AMR: the brand mark. */
-export function Logo({ size = 34 }: { size?: number }) {
+/**
+ * Brand mark: an "F" drawn as a lane graph (edges and nodes), with the robot's
+ * start node as the only touch of colour. Follows the theme through CSS variables.
+ */
+export function Logo({ size = 22 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden>
-      <defs>
-        <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#4c9cf5" />
-          <stop offset="1" stopColor="#1f5fc0" />
-        </linearGradient>
-      </defs>
-      <rect width="34" height="34" rx="9" fill="url(#logo-bg)" />
-      <rect x="7" y="10.5" width="20" height="13" rx="3.2" fill="none" stroke="#fff" strokeWidth="2" />
-      <path d="M21.5 13.5 L25 17 L21.5 20.5 Z" fill="#fff" />
-      <rect x="9" y="7.5" width="5" height="2" rx="1" fill="#fff" opacity="0.8" />
-      <rect x="9" y="24.5" width="5" height="2" rx="1" fill="#fff" opacity="0.8" />
-      <rect x="20" y="7.5" width="5" height="2" rx="1" fill="#fff" opacity="0.8" />
-      <rect x="20" y="24.5" width="5" height="2" rx="1" fill="#fff" opacity="0.8" />
-      <circle cx="13" cy="17" r="2" fill="#fff" />
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0">
+      <rect width="24" height="24" rx="2.5" fill="var(--ink)" />
+      <path d="M7 18V6H17.5M7 12H14" fill="none" stroke="var(--panel)" strokeWidth="2.2" strokeLinecap="square" />
+      <circle cx="17.5" cy="6" r="2.3" fill="var(--panel)" />
+      <circle cx="14" cy="12" r="2.3" fill="var(--panel)" />
+      <rect x="4.75" y="15.75" width="4.5" height="4.5" fill="var(--accent)" />
     </svg>
   )
 }
 
-function Field({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+const RATE_WINDOW_MS = 3000
+
+/** Snapshots received per second over the last few seconds (null until there are two). */
+function useUpdateRate(): number | null {
+  const snapshot = useDashboard((s) => s.snapshot)
+  const arrivals = useRef<number[]>([])
+  const [rate, setRate] = useState<number | null>(null)
+  useEffect(() => {
+    if (!snapshot) return
+    const now = performance.now()
+    const kept = [...arrivals.current.filter((t) => now - t <= RATE_WINDOW_MS), now]
+    arrivals.current = kept
+    setRate(kept.length < 2 ? null : ((kept.length - 1) * 1000) / (now - kept[0]))
+  }, [snapshot])
+  return rate
+}
+
+/** A full-height cell of the header strip, separated from its neighbour by a rule. */
+function Cell({ label, children, title }: { label?: string; children: React.ReactNode; title?: string }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
-        {icon}
-        {label}
-      </span>
+    <div className="flex h-full items-center gap-2.5 border-l border-line px-4" title={title}>
+      {label && <span className="label">{label}</span>}
       {children}
     </div>
   )
@@ -48,6 +57,8 @@ export function Header() {
   const status = useDashboard((s) => s.status)
   const simTime = useDashboard((s) => s.snapshot?.t ?? null)
   const simSpeed = useDashboard((s) => s.snapshot?.simSpeed ?? null)
+  const cpu = useDashboard((s) => s.snapshot?.cpu ?? null)
+  const rate = useUpdateRate()
   const liveMode = useDashboard((s) => s.snapshot?.kpis.dispatcher ?? null)
   const [dispatcher, setDispatcher] = useState<{ mode: DispatcherMode; available: string[] } | null>(null)
   const { busy, run } = useAction()
@@ -69,81 +80,79 @@ export function Header() {
   const mode = liveMode ?? dispatcher?.mode ?? null
   const unavailable = (m: DispatcherMode) => dispatcher !== null && !dispatcher.available.includes(m)
   const tone = { online: 'var(--good)', connecting: 'var(--warning)', offline: 'var(--critical)' }[status]
+  const cpuTone = cpu == null || cpu < 0.75 ? undefined : cpu < 0.9 ? 'var(--warning)' : 'var(--critical)'
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-5 border-b border-line bg-panel/80 px-4 backdrop-blur">
-      <div className="flex items-center gap-2.5">
+    <header className="flex h-11 shrink-0 items-center border-b border-line bg-panel">
+      <div className="flex h-full items-center gap-2.5 px-4">
         <Logo />
-        <div className="leading-tight">
-          <h1 className="text-[15px] font-bold tracking-tight">{t('app.title')}</h1>
-          <p className="text-[11px] text-muted">{t('app.subtitle')}</p>
-        </div>
+        <h1 className="text-[13px] font-semibold tracking-[0.1em] whitespace-nowrap">
+          OPENFLEET <span className="font-medium text-muted">AGV</span>
+        </h1>
       </div>
-
-      <span
-        className="flex h-7 items-center gap-2 rounded-full border px-2.5 text-[11px] font-semibold"
-        style={{
-          color: tone,
-          borderColor: `color-mix(in srgb, ${tone} 35%, transparent)`,
-          background: `color-mix(in srgb, ${tone} 10%, transparent)`,
-        }}
-        role="status"
-      >
-        <span className={`size-2 rounded-full ${online ? 'live-dot' : ''}`} style={{ background: tone, color: tone }} />
-        {online ? t('conn.live') : t(`conn.${status}`)}
-      </span>
 
       <div className="flex-1" />
 
-      <div className="flex items-center gap-2 rounded-lg border border-line bg-panel-2 px-3 py-1" title={t('header.simTime')}>
-        <Clock size={14} className="text-muted" />
-        <div className="leading-none">
-          <div className="text-[9.5px] font-semibold tracking-wider text-muted uppercase">{t('header.simTime')}</div>
-          <time className="font-mono text-[15px] font-semibold tabular-nums">
-            {simTime === null ? '--:--:--' : formatSimTime(simTime)}
-          </time>
-        </div>
-      </div>
+      <Cell title={online ? t('header.system.hint') : undefined}>
+        <span className="flex items-center gap-2.5" role="status" aria-label={t(`conn.${status}`)}>
+          <span className={`size-2 shrink-0 ${online ? 'live-dot' : ''}`} style={{ background: tone }} />
+          {online ? (
+            <>
+              <span className="label">CPU</span>
+              <span className="w-10 font-mono text-[13px] font-medium tabular-nums" style={cpuTone ? { color: cpuTone } : undefined}>
+                {cpu == null ? '–' : `${Math.round(cpu * 100)}%`}
+              </span>
+              <span className="h-4 w-px bg-line-strong" />
+              <span className="font-mono text-[13px] font-medium tabular-nums">{rate == null ? '–' : `${rate.toFixed(1)} Hz`}</span>
+            </>
+          ) : (
+            <span className="text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: tone }}>
+              {t(`conn.${status}`)}
+            </span>
+          )}
+        </span>
+      </Cell>
 
-      <Field icon={<Gauge size={14} />} label={t('header.speed')}>
+      <Cell label={t('header.simTime')} title={t('header.simTime')}>
+        <time className="font-mono text-[14px] font-medium tabular-nums">{simTime === null ? '--:--:--' : formatSimTime(simTime)}</time>
+      </Cell>
+
+      <Cell label={t('header.speed')}>
         <Segmented
           label={t('header.speed')}
           value={simSpeed}
           disabled={!online || busy}
-          options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))}
+          options={SPEEDS.map((v) => ({ value: v, label: <span className="font-mono text-[11px]">{v}×</span> }))}
           onChange={(factor) => void run(() => api.setSpeed(factor), () => t('toast.speed', { factor }))}
         />
-      </Field>
+      </Cell>
 
-      <Field icon={<ListOrdered size={14} />} label={t('header.dispatcher')}>
+      <Cell label={t('header.dispatcher')}>
         <Segmented<DispatcherMode>
           label={t('header.dispatcher')}
           value={mode}
           disabled={!online || busy}
           options={[
             { value: 'baseline', label: t('header.baseline'), title: t('header.baseline.hint'), disabled: unavailable('baseline') },
-            {
-              value: 'ai',
-              label: (
-                <>
-                  <BrainCircuit size={13} />
-                  {t('header.ai')}
-                </>
-              ),
-              title: t('header.ai.hint'),
-              disabled: unavailable('ai'),
-            },
+            { value: 'ai', label: t('header.ai'), title: t('header.ai.hint'), disabled: unavailable('ai') },
           ]}
           onChange={(m) =>
             void run(() => api.setDispatcher(m), () => t('toast.dispatcher', { mode: t(m === 'ai' ? 'header.ai' : 'header.baseline') }))
           }
         />
-      </Field>
+      </Cell>
 
-      <div className="flex gap-1.5 border-l border-line pl-4">
-        <button type="button" className="btn gap-1 px-2 uppercase" onClick={toggleLang} title={t('header.language')} aria-label={t('header.language')}>
-          <Languages size={14} />
-          {lang === 'es' ? 'en' : 'es'}
+      <div className="flex h-full items-center gap-1 border-l border-line px-3">
+        <button
+          type="button"
+          className="icon-btn w-auto px-2 font-mono text-[11px] font-medium tracking-wider uppercase"
+          onClick={toggleLang}
+          title={t('header.language')}
+          aria-label={t('header.language')}
+        >
+          <span className={lang === 'es' ? 'text-ink' : ''}>es</span>
+          <span className="mx-1 text-line-strong">/</span>
+          <span className={lang === 'en' ? 'text-ink' : ''}>en</span>
         </button>
         <button
           type="button"

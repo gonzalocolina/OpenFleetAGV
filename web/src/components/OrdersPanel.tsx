@@ -6,7 +6,7 @@ import { usePrefs } from '../prefs'
 import type { Layout, OrderStatus, Priority, TransportOrder } from '../types'
 import { useDashboard } from '../useStore'
 import { StationOptions } from './StationOptions'
-import { EmptyState, ORDER_COLORS, OrderStatusChip, PriorityLabel, Segmented, useAction } from './ui'
+import { EmptyState, FilterButton, FilterGroup, OrderStatusChip, PriorityLabel, Segmented, useAction } from './ui'
 
 const OPEN = new Set<OrderStatus>(['pending', 'assigned', 'active'])
 const PRIORITIES: Priority[] = ['normal', 'high', 'urgent']
@@ -34,7 +34,7 @@ function NewOrderForm({ layout, run, busy }: { layout: Layout | null } & Pick<Re
   const incompatible = Boolean(srcKind && dstKind && srcKind !== dstKind)
 
   const stationSelect = (label: string, value: string, onChange: (v: string) => void) => (
-    <label className="flex flex-col gap-1 text-[11px] font-medium text-muted">
+    <label className="flex flex-col gap-1 text-[11px] text-ink-2">
       {label}
       <select className="field" value={value} onChange={(e) => onChange(e.target.value)} required>
         <option value="">{t('orders.select')}</option>
@@ -45,7 +45,7 @@ function NewOrderForm({ layout, run, busy }: { layout: Layout | null } & Pick<Re
 
   return (
     <form
-      className="flex w-64 shrink-0 flex-col gap-2 overflow-y-auto border-l border-line bg-panel-2/40 p-3"
+      className="flex w-64 shrink-0 flex-col gap-2 overflow-y-auto border-l border-line bg-bg p-3"
       onSubmit={(e) => {
         e.preventDefault()
         void run(
@@ -54,14 +54,11 @@ function NewOrderForm({ layout, run, busy }: { layout: Layout | null } & Pick<Re
         )
       }}
     >
-      <h3 className="label flex items-center gap-1.5">
-        <Plus size={12} />
-        {t('orders.new')}
-      </h3>
+      <h3 className="label">{t('orders.new')}</h3>
       {stationSelect(t('orders.source'), source, setSource)}
       <button
         type="button"
-        className="mx-auto -my-1 cursor-pointer rounded-full border border-line bg-panel p-1 text-muted hover:text-ink"
+        className="mx-auto -my-1 cursor-pointer border border-line-strong bg-panel-2 p-1 text-muted hover:text-ink"
         title={t('orders.swap')}
         aria-label={t('orders.swap')}
         onClick={() => {
@@ -72,7 +69,7 @@ function NewOrderForm({ layout, run, busy }: { layout: Layout | null } & Pick<Re
         <ArrowDownUp size={12} />
       </button>
       {stationSelect(t('orders.destination'), destination, setDestination)}
-      <div className="flex flex-col gap-1 text-[11px] font-medium text-muted">
+      <div className="flex flex-col gap-1 text-[11px] text-ink-2">
         {t('orders.priority')}
         <Segmented<Priority>
           label={t('orders.priority')}
@@ -115,31 +112,24 @@ export function OrdersPanel({
   return (
     <div className="flex h-full">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center gap-1.5 px-3 py-2">
-          {(['all', 'open', 'done', 'failed'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={filter === f}
-              className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold transition-colors ${
-                filter === f ? 'border-accent bg-accent-soft text-ink' : 'border-line text-muted hover:text-ink'
-              }`}
-              onClick={() => setFilter(f)}
-            >
-              {t(`orders.filter.${f}`)}
-              <span className="badge">{count(f)}</span>
-            </button>
-          ))}
+        <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5">
+          <FilterGroup label={t('dock.orders')}>
+            {(['all', 'open', 'done', 'failed'] as const).map((f) => (
+              <FilterButton key={f} active={filter === f} onClick={() => setFilter(f)} count={count(f)}>
+                {t(`orders.filter.${f}`)}
+              </FilterButton>
+            ))}
+          </FilterGroup>
         </div>
         <div className="min-h-0 flex-1 overflow-auto">
           {shown.length === 0 ? (
-            <EmptyState icon={<ClipboardList size={18} />}>{t('orders.empty')}</EmptyState>
+            <EmptyState icon={<ClipboardList size={15} />}>{t('orders.empty')}</EmptyState>
           ) : (
             <table className="data-table">
               <thead>
                 <tr>
                   {(['id', 'route', 'priority', 'status', 'robot', 'origin', 'created', 'duration'] as const).map((c) => (
-                    <th key={c} scope="col">
+                    <th key={c} scope="col" className={c === 'duration' ? 'text-right' : undefined}>
                       {t(`orders.${c}`)}
                     </th>
                   ))}
@@ -149,7 +139,7 @@ export function OrdersPanel({
               <tbody>
                 {shown.map((o) => (
                   <tr key={o.id} className={`hover:bg-panel-2 ${OPEN.has(o.status) ? '' : 'text-ink-2'}`}>
-                    <td className="font-mono text-[11.5px] font-semibold" style={{ boxShadow: `inset 3px 0 0 ${ORDER_COLORS[o.status]}` }}>
+                    <td className="font-mono text-[11.5px] font-semibold">
                       {o.id}
                     </td>
                     <td>
@@ -167,7 +157,7 @@ export function OrdersPanel({
                     </td>
                     <td>
                       {o.robot ? (
-                        <button type="button" className="cursor-pointer font-semibold text-accent hover:underline" onClick={() => onSelectRobot(o.robot!)}>
+                        <button type="button" className="cursor-pointer font-mono text-[11.5px] font-semibold text-accent hover:underline" onClick={() => onSelectRobot(o.robot!)}>
                           {o.robot}
                         </button>
                       ) : (
@@ -176,12 +166,12 @@ export function OrdersPanel({
                     </td>
                     <td className="text-ink-2">{t(`origin.${o.origin}`)}</td>
                     <td className="font-mono text-[11.5px] text-ink-2">{formatSimTime(o.createdAt)}</td>
-                    <td>{formatDuration((o.finishedAt ?? now) - o.createdAt)}</td>
+                    <td className="num">{formatDuration((o.finishedAt ?? now) - o.createdAt)}</td>
                     <td className="w-8">
                       {(o.status === 'pending' || o.status === 'assigned') && (
                         <button
                           type="button"
-                          className="grid size-6 cursor-pointer place-items-center rounded-md text-muted hover:bg-critical/15 hover:text-critical disabled:opacity-40"
+                          className="grid size-6 cursor-pointer place-items-center text-muted hover:bg-critical hover:text-white disabled:opacity-40"
                           disabled={busy}
                           title={t('orders.cancel', { id: o.id })}
                           aria-label={t('orders.cancel', { id: o.id })}

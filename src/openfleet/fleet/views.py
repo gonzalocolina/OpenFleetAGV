@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from openfleet.common.specs import SPECS
 from openfleet.fleet.model import OPEN
+from openfleet.fleet.sysload import cpu
 from openfleet.fleet.vda_orders import in_poly
 from openfleet.vda5050 import messages as vda
 
@@ -106,4 +107,5 @@ def snapshot(fm: FleetManager) -> dict[str, Any]:
         "kpis": fm.kpis(),
         "events": list(fm.events)[-40:],
         "wallTime": time.time(),
+        "cpu": None if (load := cpu.value()) is None else round(load, 3),
     }

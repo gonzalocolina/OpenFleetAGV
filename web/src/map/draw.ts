@@ -65,7 +65,8 @@ const WARNING_MARGIN = 1.2
 const PROTECTIVE_SIDE = 0.12
 const WARNING_SIDE = 0.32
 const HUMAN_RADIUS = 0.3
-const FONT = "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
+const FONT = "'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif"
+const MONO = "'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace"
 
 type Ctx = CanvasRenderingContext2D
 
@@ -447,8 +448,8 @@ function drawRobot(ctx: Ctx, robot: RobotView, selected: boolean, palette: MapPa
     }
     // Drop shadow so robots lift off the floor plan.
     ctx.save()
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
-    ctx.shadowBlur = 6
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)'
+    ctx.shadowBlur = 3
     rect(ctx, length, width, 0.14)
     ctx.fillStyle = color
     ctx.fill()
@@ -471,7 +472,7 @@ function pill(ctx: Ctx, text: string, x: number, y: number, palette: MapPalette,
   const w = ctx.measureText(text).width + 8
   ctx.fillStyle = palette.labelBg
   ctx.beginPath()
-  ctx.roundRect(x - w / 2, y - 7, w, 14, 3)
+  ctx.rect(x - w / 2, y - 7, w, 14)
   ctx.fill()
   ctx.fillStyle = color
   ctx.fillText(text, x, y + 0.5)
@@ -532,7 +533,7 @@ function drawLabels(ctx: Ctx, input: DrawInput) {
 
   // Robot id + battery bar. Labels are placed greedily (selected robot first) and
   // nudged upwards, with a leader line, when they would cover another label.
-  ctx.font = `700 11px ${FONT}`
+  ctx.font = `600 11px ${MONO}`
   const placed: [number, number, number, number][] = []
   const overlaps = (x: number, y: number, w: number, h: number) =>
     placed.some(([px0, py0, pw, ph]) => x < px0 + pw && px0 < x + w && y < py0 + ph && py0 < y + h)
@@ -542,7 +543,7 @@ function drawLabels(ctx: Ctx, input: DrawInput) {
     const half = (Math.hypot(robot.footprint.length, robot.footprint.width) / 2) * view.scale
     const extent = Math.min(half, robot.footprint.length * view.scale * 0.5)
     const selected = input.selectedId === robot.id
-    const w0 = ctx.measureText(robot.id).width + 20
+    const w0 = ctx.measureText(robot.id).width + 16
     // Above, below, then further out on either side; stay inside the canvas.
     const above = sy - extent - 19
     const below = sy + extent + 12
@@ -557,26 +558,23 @@ function drawLabels(ctx: Ctx, input: DrawInput) {
       ctx.lineTo(sx, top < sy ? sy - extent - 2 : sy + extent + 2)
       ctx.stroke()
     }
-    ctx.fillStyle = selected ? STATE_COLORS[robot.state] : palette.labelBg
-    ctx.beginPath()
-    ctx.roundRect(sx - w0 / 2, top - 8, w0, 16, 8)
-    ctx.fill()
-    ctx.fillStyle = selected ? '#ffffff' : STATE_COLORS[robot.state]
-    ctx.beginPath()
-    ctx.arc(sx - w0 / 2 + 8, top, 3, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = selected ? '#ffffff' : palette.text
-    ctx.fillText(robot.id, sx + 5, top + 0.5)
-    const w = 30
+    ctx.fillStyle = palette.labelBg
+    ctx.fillRect(sx - w0 / 2, top - 8, w0, 16)
+    if (selected) {
+      ctx.strokeStyle = palette.selection
+      ctx.lineWidth = 1
+      ctx.strokeRect(sx - w0 / 2 + 0.5, top - 7.5, w0 - 1, 15)
+    }
+    ctx.fillStyle = STATE_COLORS[robot.state]
+    ctx.fillRect(sx - w0 / 2, top - 8, 4, 16)
+    ctx.fillStyle = palette.text
+    ctx.fillText(robot.id, sx + 2, top + 0.5)
+    const w = w0
     const soc = Math.min(1, Math.max(0, robot.battery.soc))
     ctx.fillStyle = palette.labelBg
-    ctx.beginPath()
-    ctx.roundRect(sx - w / 2 - 1, top + 9, w + 2, 5, 2.5)
-    ctx.fill()
-    ctx.fillStyle = soc < 0.2 ? '#e5484d' : soc < 0.4 ? '#f5b428' : '#19b83a'
-    ctx.beginPath()
-    ctx.roundRect(sx - w / 2, top + 10, Math.max(3, w * soc), 3, 1.5)
-    ctx.fill()
+    ctx.fillRect(sx - w / 2, top + 8, w, 3)
+    ctx.fillStyle = soc < 0.2 ? '#e5484d' : soc < 0.4 ? '#e8a822' : '#3fb24f'
+    ctx.fillRect(sx - w / 2, top + 8, Math.max(2, w * soc), 3)
   }
 
   // Scale bar.
@@ -592,7 +590,7 @@ function drawLabels(ctx: Ctx, input: DrawInput) {
   ctx.lineTo(x + length, y)
   ctx.lineTo(x + length, y - 4)
   ctx.stroke()
-  ctx.font = `10px ${FONT}`
+  ctx.font = `10px ${MONO}`
   ctx.fillStyle = palette.textMuted
   ctx.fillText(`${metres} m`, x + length / 2, y - 7)
 }

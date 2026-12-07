@@ -24,8 +24,8 @@ export function Tabs<Id extends string>({
   end?: ReactNode
 }) {
   return (
-    <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-2">
-      <div role="tablist" className="flex min-w-0 flex-1 gap-1">
+    <div className="flex h-9 shrink-0 items-stretch gap-2 border-b border-line pr-2">
+      <div role="tablist" className="flex min-w-0 flex-1">
         {tabs.map((tab) => {
           const active = tab.id === value
           return (
@@ -34,19 +34,20 @@ export function Tabs<Id extends string>({
               type="button"
               role="tab"
               aria-selected={active}
-              className={`relative flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition-colors ${
-                active ? 'bg-accent-soft text-ink' : 'text-muted hover:bg-panel-2 hover:text-ink'
+              className={`relative flex cursor-pointer items-center gap-2 border-r border-line px-3.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                active ? 'bg-panel text-ink' : 'bg-bg text-muted hover:text-ink'
               }`}
               onClick={() => onChange(tab.id)}
             >
-              <span className={active ? 'text-accent' : ''}>{tab.icon}</span>
+              {active && <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
+              <span className={active ? 'text-ink-2' : ''}>{tab.icon}</span>
               {tab.label}
               {tab.badge}
             </button>
           )
         })}
       </div>
-      {end}
+      <div className="flex items-center">{end}</div>
     </div>
   )
 }
@@ -65,7 +66,7 @@ export function Segmented<V extends string | number>({
   disabled?: boolean
 }) {
   return (
-    <div role="group" aria-label={label} className="flex h-8 items-center gap-0.5 rounded-lg border border-line bg-panel-2 p-0.5">
+    <div role="group" aria-label={label} className="flex h-7 items-stretch divide-x divide-line-strong rounded-[2px] border border-line-strong bg-panel-2">
       {options.map((o) => {
         const active = o.value === value
         return (
@@ -75,8 +76,8 @@ export function Segmented<V extends string | number>({
             aria-pressed={active}
             title={o.title}
             disabled={disabled || o.disabled}
-            className={`flex h-full cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-              active ? 'bg-accent text-white shadow-sm' : 'text-muted hover:text-ink'
+            className={`flex flex-1 cursor-pointer items-center justify-center gap-1 px-2.5 text-xs font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+              active ? 'bg-accent text-white' : 'text-ink-2 hover:bg-panel-3 hover:text-ink'
             }`}
             onClick={() => onChange(o.value)}
           >
@@ -88,17 +89,62 @@ export function Segmented<V extends string | number>({
   )
 }
 
-/** Coloured dot plus text: status is never conveyed by colour alone. */
-export function Chip({ color, children, strong }: { color: string; children: ReactNode; strong?: boolean }) {
+/** A row of toggle buttons that filter a list, each with its item count. */
+export function FilterButton({
+  active,
+  onClick,
+  children,
+  count,
+  color,
+}: {
+  active: boolean
+  onClick: () => void
+  children: ReactNode
+  count?: number
+  color?: string
+}) {
   return (
-    <span
-      className="inline-flex h-[22px] items-center gap-1.5 rounded-full border px-2 text-[11px] font-medium whitespace-nowrap text-ink"
-      style={{
-        background: `color-mix(in srgb, ${color} ${strong ? 22 : 12}%, transparent)`,
-        borderColor: `color-mix(in srgb, ${color} 35%, transparent)`,
-      }}
+    <button
+      type="button"
+      aria-pressed={active}
+      className={`flex h-6 cursor-pointer items-center gap-1.5 px-2.5 text-[11px] font-medium transition-colors ${
+        active ? 'bg-panel-3 text-ink shadow-[inset_0_-2px_0_var(--accent)]' : 'text-muted hover:bg-panel-2 hover:text-ink'
+      }`}
+      onClick={onClick}
     >
-      <span className="size-1.5 shrink-0 rounded-full" style={{ background: color }} />
+      {color && <span className="size-2" style={{ background: color }} />}
+      {children}
+      {count !== undefined && <span className="count">{count}</span>}
+    </button>
+  )
+}
+
+export function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="flex items-stretch divide-x divide-line border border-line">
+      {children}
+    </div>
+  )
+}
+
+/**
+ * Status indicator: a square swatch plus text, so status is never conveyed by colour alone.
+ * `strong` fills the tag for conditions that need an operator's attention.
+ */
+export function Chip({ color, children, strong }: { color: string; children: ReactNode; strong?: boolean }) {
+  if (strong) {
+    return (
+      <span
+        className="inline-flex h-[18px] items-center gap-1.5 rounded-[2px] px-1.5 text-[11px] font-semibold tracking-normal whitespace-nowrap text-white normal-case"
+        style={{ background: color }}
+      >
+        {children}
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-normal tracking-normal whitespace-nowrap text-ink normal-case">
+      <span className="size-2 shrink-0" style={{ background: color }} />
       {children}
     </span>
   )
@@ -106,7 +152,11 @@ export function Chip({ color, children, strong }: { color: string; children: Rea
 
 export function StateChip({ state }: { state: RobotState }) {
   const { t } = usePrefs()
-  return <Chip color={STATE_COLORS[state]}>{t(`state.${state}`)}</Chip>
+  return (
+    <Chip color={STATE_COLORS[state]} strong={state === 'ERROR'}>
+      {t(`state.${state}`)}
+    </Chip>
+  )
 }
 
 export const ORDER_COLORS: Record<OrderStatus, string> = {
@@ -120,7 +170,11 @@ export const ORDER_COLORS: Record<OrderStatus, string> = {
 
 export function OrderStatusChip({ status }: { status: OrderStatus }) {
   const { t } = usePrefs()
-  return <Chip color={ORDER_COLORS[status]}>{t(`status.${status}`)}</Chip>
+  return (
+    <Chip color={ORDER_COLORS[status]} strong={status === 'failed'}>
+      {t(`status.${status}`)}
+    </Chip>
+  )
 }
 
 export function PriorityLabel({ priority }: { priority: Priority }) {
@@ -128,12 +182,18 @@ export function PriorityLabel({ priority }: { priority: Priority }) {
   if (priority === 'normal') return <span className="text-muted">{t('priority.normal')}</span>
   const color = priority === 'urgent' ? 'var(--critical)' : 'var(--warning)'
   return (
-    <span
-      className="inline-flex h-5 items-center rounded px-1.5 text-[10.5px] font-bold tracking-wide uppercase"
-      style={{ color, background: `color-mix(in srgb, ${color} 14%, transparent)` }}
-    >
+    <span className="text-[10.5px] font-semibold tracking-[0.06em] uppercase" style={{ color }}>
       {t(`priority.${priority}`)}
     </span>
+  )
+}
+
+export function FieldChip({ field }: { field: SafetyField }) {
+  const { t } = usePrefs()
+  return (
+    <Chip color={FIELD_TONE[field]} strong={field === 'protective'}>
+      {t(`robot.field.${field}`)}
+    </Chip>
   )
 }
 
@@ -159,7 +219,7 @@ export function Meter({
   value,
   color,
   label,
-  height = 6,
+  height = 4,
 }: {
   value: number
   color: string
@@ -174,66 +234,18 @@ export function Meter({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className="w-full overflow-hidden rounded-full"
-      style={{ height, background: `color-mix(in srgb, ${color} 18%, transparent)` }}
+      className="w-full overflow-hidden bg-panel-3"
+      style={{ height }}
     >
-      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
-    </div>
-  )
-}
-
-/** Circular gauge (0..1) with the value printed in the middle. */
-export function Ring({
-  value,
-  color,
-  size = 56,
-  stroke = 6,
-  label,
-  children,
-}: {
-  value: number
-  color: string
-  size?: number
-  stroke?: number
-  label: string
-  children?: ReactNode
-}) {
-  const r = (size - stroke) / 2
-  const c = 2 * Math.PI * r
-  const k = Math.min(1, Math.max(0, value))
-  return (
-    <div
-      className="relative grid shrink-0 place-items-center"
-      style={{ width: size, height: size }}
-      role="meter"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(k * 100)}
-    >
-      <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`color-mix(in srgb, ${color} 18%, transparent)`} strokeWidth={stroke} />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={`${c * k} ${c}`}
-          className="transition-[stroke-dasharray] duration-500"
-        />
-      </svg>
-      <div className="absolute inset-0 grid place-items-center">{children}</div>
+      <div className="h-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
     </div>
   )
 }
 
 export function EmptyState({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex h-full min-h-24 flex-col items-center justify-center gap-2 p-4 text-center text-xs text-muted">
-      <span className="grid size-10 place-items-center rounded-full bg-panel-2 text-muted">{icon}</span>
+    <div className="flex h-full min-h-24 items-center justify-center gap-2 p-4 text-center text-xs text-muted">
+      {icon}
       {children}
     </div>
   )
@@ -273,13 +285,13 @@ export function Toaster() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="toast-in pointer-events-auto flex items-start gap-2.5 rounded-xl border border-line bg-panel px-3 py-2.5 text-xs shadow-2xl"
+          className="toast-in pointer-events-auto flex items-start gap-2.5 border border-line-strong bg-panel-2 px-3 py-2.5 text-xs shadow-[0_6px_20px_rgba(0,0,0,0.35)]"
           style={{ borderLeft: `3px solid ${toast.ok ? 'var(--good)' : 'var(--critical)'}` }}
         >
           {toast.ok ? (
-            <CircleCheck size={16} className="mt-px shrink-0 text-good" />
+            <CircleCheck size={15} className="mt-px shrink-0 text-good" />
           ) : (
-            <CircleAlert size={16} className="mt-px shrink-0 text-critical" />
+            <CircleAlert size={15} className="mt-px shrink-0 text-critical" />
           )}
           <span className="min-w-0 flex-1 leading-snug break-words">{toast.text}</span>
           <button

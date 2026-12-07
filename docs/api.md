@@ -1,8 +1,12 @@
 # Fleet manager API (dashboard ⇄ fleet manager)
 
-Served by the fleet manager (FastAPI) on `http://localhost:8000`. The production build of
+Served by the fleet manager (FastAPI) on `http://127.0.0.1:8000` by default
+(`openfleet fleet --http-host`). There is no authentication. The production build of
 the dashboard (`web/dist`) is served from `/` by the same process. During frontend
 development, Vite proxies `/api` and `/ws` to port 8000.
+
+The live snapshot WebSocket accepts a browser `Origin` only from localhost or from an IP
+address. See [SECURITY.md](../SECURITY.md).
 
 All coordinates are metres in the map frame (origin south-west corner, x east, y north,
 theta counter-clockwise radians). Times are seconds of simulation clock unless stated.
@@ -30,7 +34,7 @@ theta counter-clockwise radians). Times are seconds of simulation clock unless s
 | PUT | `/api/dispatcher` | `{mode}` | `{ok, mode}` |
 | GET | `/api/map.png` | – | PNG of the SLAM occupancy map shared by the fleet |
 | GET | `/api/vda5050/log` | – | last 200 VDA 5050 MQTT messages `{t, topic, direction, payload}` |
-| POST | `/api/sim/speed` | `{factor}` | `{ok, factor}` (simulation real-time factor 0.5–10) |
+| POST | `/api/sim/speed` | `{factor}` | `{ok, factor}` — clamped to 0.25–20. The dashboard offers 0.5, 1, 2, 5 and 10 |
 
 ## WebSocket `/ws`
 
@@ -48,7 +52,9 @@ The server pushes one JSON message ~5 times per second:
                 "station": "DOCK_2"|null, "carriedBy": "AMR-01"|null}],
   "orders": TransportOrder[],  // active + last 30 finished
   "kpis": Kpis,
-  "events": [{"t": 120.1, "level": "info"|"warn"|"error", "robot": "AMR-02"|null, "msg": "..."}]
+  "events": [{"t": 120.1, "level": "info"|"warn"|"error", "robot": "AMR-02"|null, "msg": "..."}],
+  "wallTime": 1765100000.0,   // server wall clock (Unix s)
+  "cpu": 0.23                 // host CPU in use over the last second (0..1), null if unknown
 }
 ```
 

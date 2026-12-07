@@ -2,7 +2,7 @@
   "name": "openfleet-dashboard",
   "private": true,
   "version": "0.1.0",
-  "description": "Live dashboard for the OpenFleetAGV fleet manager: warehouse map, robot cameras, safety fields, transport orders, KPIs and the VDA 5050 log.",
+  "description": "The page for watching the fleet: the map, the cameras, the orders.",
   "keywords": [
     "agv",
     "amr",
@@ -26,7 +26,8 @@
     "mock": "node mock/server.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "lucide-react": "^1.85.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

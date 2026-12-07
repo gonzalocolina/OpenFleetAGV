@@ -1,7 +1,7 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
 const W = 100
-const H = 26
+const H = 20
 
 /** SVG points of a series scaled into the sparkline box. A flat series sits mid-height. */
 export function sparkPoints(values: number[], width = W, height = H): [number, number][] {
@@ -23,9 +23,8 @@ export function Sparkline({
   onHover: (index: number | null) => void
   color?: string
 }) {
-  const gradient = useId()
   const [index, setIndex] = useState<number | null>(null)
-  if (values.length < 2) return <div className="h-[26px]" />
+  if (values.length < 2) return <div className="h-5" />
   const points = sparkPoints(values)
   const hovered = index === null ? undefined : points[index]
   const last = points.at(-1)!
@@ -36,7 +35,7 @@ export function Sparkline({
   }
   return (
     <div
-      className="relative h-[26px] cursor-crosshair"
+      className="relative h-5 cursor-crosshair"
       onPointerMove={(e) => {
         const box = e.currentTarget.getBoundingClientRect()
         const k = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width))
@@ -45,18 +44,11 @@ export function Sparkline({
       onPointerLeave={() => set(null)}
     >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-hidden>
-        <defs>
-          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={color} stopOpacity={0.28} />
-            <stop offset="1" stopColor={color} stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <polygon points={`0,${H} ${line} ${W},${H}`} fill={`url(#${gradient})`} />
         <polyline
           points={line}
           fill="none"
           stroke={color}
-          strokeWidth={2}
+          strokeWidth={1.25}
           strokeLinejoin="round"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
@@ -69,7 +61,7 @@ export function Sparkline({
       {[hovered ?? last].map(([x, y]) => (
         <span
           key="dot"
-          className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-panel"
+          className="pointer-events-none absolute size-[5px] -translate-x-1/2 -translate-y-1/2"
           style={{ left: `${x}%`, top: `${(y / H) * 100}%`, background: color }}
         />
       ))}

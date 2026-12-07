@@ -2,17 +2,12 @@ import {
   ArrowLeft,
   ArrowRight,
   BatteryCharging,
-  Camera as CameraIcon,
   CameraOff,
   ChevronLeft,
   ChevronRight,
-  Crosshair,
-  HeartPulse,
   Navigation,
   Pause,
   Play,
-  ScanEye,
-  ShieldCheck,
   TriangleAlert,
   Zap,
 } from 'lucide-react'
@@ -24,15 +19,14 @@ import type { Layout, RobotView } from '../types'
 import { useDashboard } from '../useStore'
 import { KIND_ICON } from './FleetOverview'
 import { StationOptions } from './StationOptions'
-import { batteryColor, Chip, FIELD_TONE, Meter, OrderStatusChip, PriorityLabel, Ring, severityColor, StateChip, useAction } from './ui'
+import { batteryColor, Chip, FieldChip, Meter, OrderStatusChip, PriorityLabel, severityColor, StateChip, useAction } from './ui'
 
 const CAMERA_PERIOD_MS = 500
 
-function Section({ title, icon, children, end }: { title: string; icon: ReactNode; children: ReactNode; end?: ReactNode }) {
+function Section({ title, children, end }: { title: string; children: ReactNode; end?: ReactNode }) {
   return (
-    <section className="border-b border-line px-4 py-3 last:border-b-0">
-      <h3 className="label mb-2 flex items-center gap-1.5">
-        {icon}
+    <section className="border-b border-line px-3 pt-2 pb-3 last:border-b-0">
+      <h3 className="label mb-1.5 flex h-5 items-center gap-2">
         <span className="flex-1">{title}</span>
         {end}
       </h3>
@@ -44,20 +38,21 @@ function Section({ title, icon, children, end }: { title: string; icon: ReactNod
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 py-[3px] text-xs">
-      <dt className="text-muted">{label}</dt>
-      <dd className="text-right font-medium tabular-nums">{children}</dd>
+      <dt className="text-ink-2">{label}</dt>
+      <dd className="text-right font-mono text-[11.5px] tabular-nums">{children}</dd>
     </div>
   )
 }
 
-function Tile({ label, children, sub, color }: { label: string; children: ReactNode; sub?: ReactNode; color?: string }) {
+/** One cell of the readout strip under the robot header. */
+function Readout({ label, children, sub, color }: { label: string; children: ReactNode; sub?: ReactNode; color?: string }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-lg border border-line bg-panel-2 px-2.5 py-2">
-      <span className="truncate text-[10.5px] text-muted">{label}</span>
-      <span className="text-[17px] leading-6 font-semibold tabular-nums" style={color ? { color } : undefined}>
+    <div className="flex min-w-0 flex-col bg-panel px-3 py-2">
+      <span className="label truncate">{label}</span>
+      <span className="font-mono text-[18px] leading-7 font-medium tabular-nums" style={color ? { color } : undefined}>
         {children}
       </span>
-      {sub && <span className="truncate text-[10.5px] text-muted">{sub}</span>}
+      {sub && <span className="truncate text-[11px] text-muted">{sub}</span>}
     </div>
   )
 }
@@ -83,7 +78,7 @@ function Camera({ robotId }: { robotId: string }) {
   }
 
   return (
-    <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line bg-black">
+    <div className="relative aspect-[4/3] overflow-hidden border border-line bg-black">
       <img
         src={api.cameraUrl(robotId, stamp)}
         alt={t('robot.cameraAlt', { id: robotId })}
@@ -93,18 +88,16 @@ function Camera({ robotId }: { robotId: string }) {
       />
       {failed ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-xs text-neutral-400">
-          <CameraOff size={22} />
+          <CameraOff size={18} />
           {t('robot.cameraUnavailable')}
         </div>
       ) : (
         <>
-          <span className="absolute top-2 left-2 flex items-center gap-1.5 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase backdrop-blur">
-            <span className="live-dot size-1.5 rounded-full bg-red-500 text-red-500" />
+          <span className="absolute top-0 left-0 flex items-center gap-1.5 bg-black/75 px-2 py-1 font-mono text-[10px] font-medium tracking-wider text-white uppercase">
+            <span className="live-dot size-1.5 bg-[#e5484d]" />
             {t('robot.live')}
           </span>
-          <span className="absolute right-2 bottom-2 rounded-md bg-black/60 px-2 py-0.5 font-mono text-[10px] text-white/85 backdrop-blur">
-            {robotId} · CAM 0
-          </span>
+          <span className="absolute right-0 bottom-0 bg-black/75 px-2 py-1 font-mono text-[10px] text-white/80">{robotId} · CAM 0</span>
         </>
       )}
     </div>
@@ -134,11 +127,11 @@ function Actions({ robot, layout }: { robot: RobotView; layout: Layout | null })
             )
           }
         >
-          {paused ? <Play size={14} /> : <Pause size={14} />}
+          {paused ? <Play size={13} /> : <Pause size={13} />}
           {t(paused ? 'robot.resume' : 'robot.pause')}
         </button>
         <button type="button" className="btn px-2" disabled={disabled} onClick={() => void run(() => api.charge(id), () => t('toast.charge', { id }))}>
-          <Zap size={14} />
+          <Zap size={13} />
           {t('robot.charge')}
         </button>
         <button
@@ -148,7 +141,7 @@ function Actions({ robot, layout }: { robot: RobotView; layout: Layout | null })
           disabled={disabled}
           onClick={() => void run(() => api.injectFault(id), () => t('toast.fault', { id }))}
         >
-          <TriangleAlert size={14} />
+          <TriangleAlert size={13} />
           {t('robot.fault')}
         </button>
       </div>
@@ -167,7 +160,7 @@ function Actions({ robot, layout }: { robot: RobotView; layout: Layout | null })
           <StationOptions layout={layout} />
         </select>
         <button type="submit" className="btn btn-primary" disabled={disabled || !station}>
-          <Navigation size={14} />
+          <Navigation size={13} />
           {t('robot.go')}
         </button>
       </form>
@@ -183,27 +176,34 @@ function Mission({ robot, layout }: { robot: RobotView; layout: Layout | null })
     return s ? (lang === 'es' ? s.label_es : s.label_en) : id
   }
   if (!robot.orderId) {
-    return <p className="rounded-lg border border-dashed border-line px-3 py-2.5 text-center text-xs text-muted">{t('robot.noMission')}</p>
+    return <p className="text-xs text-muted">{t('robot.noMission')}</p>
   }
   return (
-    <div className="rounded-lg border border-line bg-panel-2 p-3">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="font-mono text-xs font-semibold">{robot.orderId}</span>
-        {order && <PriorityLabel priority={order.priority} />}
-        <span className="flex-1" />
-        {order && <OrderStatusChip status={order.status} />}
-      </div>
+    <dl>
+      <Row label={t('orders.id')}>
+        <span className="flex items-center justify-end gap-2">
+          {order && order.priority !== 'normal' && <PriorityLabel priority={order.priority} />}
+          <span className="font-semibold">{robot.orderId}</span>
+        </span>
+      </Row>
       {order && (
-        <div className="flex items-center gap-2 text-xs">
-          <span className="min-w-0 flex-1 truncate rounded-md bg-panel px-2 py-1 font-medium">{name(order.source)}</span>
-          <ArrowRight size={14} className="shrink-0 text-accent" />
-          <span className="min-w-0 flex-1 truncate rounded-md bg-panel px-2 py-1 font-medium">{name(order.destination)}</span>
-        </div>
+        <>
+          <Row label={t('orders.status')}>
+            <span className="font-sans">
+              <OrderStatusChip status={order.status} />
+            </span>
+          </Row>
+          <Row label={t('orders.route')}>
+            <span className="flex items-center justify-end gap-1.5 font-sans text-xs">
+              {name(order.source)}
+              <ArrowRight size={12} className="text-muted" />
+              {name(order.destination)}
+            </span>
+          </Row>
+        </>
       )}
-      <dl className="mt-2">
-        <Row label={t('robot.load')}>{robot.load ?? '–'}</Row>
-      </dl>
-    </div>
+      <Row label={t('robot.load')}>{robot.load ?? '–'}</Row>
+    </dl>
   )
 }
 
@@ -240,69 +240,78 @@ export function RobotPanel({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-        <button type="button" className="icon-btn size-7" onClick={() => onSelect(null)} title={t('robot.back')} aria-label={t('robot.back')}>
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line pr-2 pl-1.5">
+        <button type="button" className="icon-btn" onClick={() => onSelect(null)} title={t('robot.back')} aria-label={t('robot.back')}>
           <ArrowLeft size={15} />
         </button>
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
-          <Icon size={18} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 text-base leading-tight font-bold">{robot.id}</h2>
+        <Icon size={16} className="shrink-0 text-muted" />
+        <div className="min-w-0 flex-1 leading-tight">
+          <h2 className="font-mono text-[15px] font-semibold">{robot.id}</h2>
           <p className="truncate text-[11px] text-muted">
-            {t(`robot.kind.${robot.kind}`)} · {robot.serialNumber}
+            {t(`robot.kind.${robot.kind}`)} · <span className="font-mono">{robot.serialNumber}</span>
           </p>
         </div>
         <StateChip state={robot.state} />
-        <div className="flex">
-          <button type="button" className="cursor-pointer rounded p-1 text-muted hover:text-ink" onClick={() => step(-1)} aria-label={t('robot.prev')} title={t('robot.prev')}>
-            <ChevronLeft size={16} />
+        <div className="ml-1 flex border-l border-line pl-1">
+          <button type="button" className="icon-btn" onClick={() => step(-1)} aria-label={t('robot.prev')} title={t('robot.prev')}>
+            <ChevronLeft size={15} />
           </button>
-          <button type="button" className="cursor-pointer rounded p-1 text-muted hover:text-ink" onClick={() => step(1)} aria-label={t('robot.next')} title={t('robot.next')}>
-            <ChevronRight size={16} />
+          <button type="button" className="icon-btn" onClick={() => step(1)} aria-label={t('robot.next')} title={t('robot.next')}>
+            <ChevronRight size={15} />
           </button>
         </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <section className="flex gap-3 border-b border-line px-4 py-3">
-          <Ring value={battery.soc} color={batteryColor(battery.soc)} size={76} stroke={7} label={t('robot.soc')}>
-            <div className="text-center leading-tight">
-              <div className="text-base font-bold tabular-nums">{Math.round(battery.soc * 100)}%</div>
-              {battery.charging ? <BatteryCharging size={13} className="mx-auto text-good" /> : <div className="text-[9.5px] text-muted">{t('robot.battery.short')}</div>}
-            </div>
-          </Ring>
-          <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
-            <Tile label={t('robot.velocity')} sub={safety.speedLimit == null || !Number.isFinite(safety.speedLimit) ? undefined : `${t('robot.speedLimit')} ${formatNumber(safety.speedLimit, 1, ' m/s')}`}>
-              {formatNumber(robot.velocity.v, 2)}
-              <span className="ml-0.5 text-[11px] font-medium text-muted">m/s</span>
-            </Tile>
-            <Tile label={t('robot.failureRisk')} color={riskColor} sub={health.component ? tv('component', health.component) : t('robot.healthy')}>
-              {formatPercent(health.failureRisk, 1)}
-            </Tile>
-          </div>
+        <section className="grid grid-cols-3 gap-px border-b border-line bg-line">
+          <Readout
+            label={t('robot.battery.short')}
+            color={battery.soc < 0.2 ? 'var(--critical)' : undefined}
+            sub={
+              <span className="mt-1 flex items-center gap-1.5">
+                <Meter value={battery.soc} color={batteryColor(battery.soc)} label={t('robot.soc')} height={3} />
+                {battery.charging && <BatteryCharging size={12} className="shrink-0 text-good" aria-label={t('robot.charging')} />}
+              </span>
+            }
+          >
+            {Math.round(battery.soc * 100)}
+            <span className="ml-0.5 font-sans text-[11px] text-muted">%</span>
+          </Readout>
+          <Readout
+            label={t('robot.velocity')}
+            sub={safety.speedLimit == null || !Number.isFinite(safety.speedLimit) ? undefined : <span title={t('robot.speedLimit')}>≤ {formatNumber(safety.speedLimit, 1, ' m/s')}</span>}
+          >
+            {formatNumber(robot.velocity.v, 2)}
+            <span className="ml-0.5 font-sans text-[11px] text-muted">m/s</span>
+          </Readout>
+          <Readout
+            label={t('robot.failureRisk')}
+            color={health.failureRisk >= 0.25 ? riskColor : undefined}
+            sub={health.component ? tv('component', health.component) : t('robot.healthy')}
+          >
+            {formatPercent(health.failureRisk, 1)}
+          </Readout>
         </section>
 
-        <Section title={t('robot.section.actions')} icon={<Navigation size={12} />}>
+        <Section title={t('robot.section.actions')}>
           <Actions robot={robot} layout={layout} />
         </Section>
 
-        <Section title={t('robot.section.mission')} icon={<ArrowRight size={12} />}>
+        <Section title={t('robot.section.mission')}>
           <Mission robot={robot} layout={layout} />
         </Section>
 
-        <Section title={t('robot.section.camera')} icon={<CameraIcon size={12} />}>
+        <Section title={t('robot.section.camera')}>
           <Camera robotId={robot.id} />
         </Section>
 
         <Section
           title={t('robot.section.battery')}
-          icon={<Zap size={12} />}
           end={
             battery.chargeRecommended ? (
               <Chip color="var(--warning)">{t('robot.chargeRecommended')}</Chip>
             ) : (
-              <span className="normal-case tracking-normal text-muted">{t('robot.chargeOk')}</span>
+              <span className="font-normal tracking-normal normal-case">{t('robot.chargeOk')}</span>
             )
           }
         >
@@ -315,7 +324,7 @@ export function RobotPanel({
           </dl>
         </Section>
 
-        <Section title={t('robot.section.health')} icon={<HeartPulse size={12} />}>
+        <Section title={t('robot.section.health')}>
           <div className="mb-1.5">
             <Meter value={health.failureRisk} color={riskColor} label={t('robot.failureRisk')} />
           </div>
@@ -326,16 +335,16 @@ export function RobotPanel({
           </dl>
         </Section>
 
-        <Section title={t('robot.section.safety')} icon={<ShieldCheck size={12} />} end={<Chip color={FIELD_TONE[safety.field]}>{t(`robot.field.${safety.field}`)}</Chip>}>
+        <Section title={t('robot.section.safety')} end={<FieldChip field={safety.field} />}>
           <dl>
             <Row label={t('robot.speedLimit')}>{formatNumber(safety.speedLimit, 2, ' m/s')}</Row>
             <Row label={t('robot.nearestHuman')}>{formatNumber(safety.nearestHuman, 1, ' m')}</Row>
           </dl>
         </Section>
 
-        <Section title={t('robot.section.localization')} icon={<Crosshair size={12} />}>
+        <Section title={t('robot.section.localization')}>
           <div className="mb-1.5">
-            <Meter value={localization.confidence ?? 0} color="var(--accent)" label={t('robot.locConfidence')} />
+            <Meter value={localization.confidence ?? 0} color="var(--ink-2)" label={t('robot.locConfidence')} />
           </div>
           <dl>
             <Row label={t('robot.locConfidence')}>{formatPercent(localization.confidence)}</Row>
@@ -343,20 +352,20 @@ export function RobotPanel({
           </dl>
         </Section>
 
-        <Section title={t('robot.section.detections')} icon={<ScanEye size={12} />} end={<span className="badge">{robot.detections.length}</span>}>
+        <Section title={t('robot.section.detections')} end={<span className="count">{robot.detections.length}</span>}>
           {robot.detections.length === 0 ? (
             <p className="text-xs text-muted">{t('robot.noDetections')}</p>
           ) : (
             <ul className="flex flex-col gap-1">
               {robot.detections.map((d, i) => (
                 <li key={i} className="flex items-center gap-2 text-xs tabular-nums">
-                  <span className="w-20 font-medium">{tv('cls', d.cls)}</span>
+                  <span className="w-20 text-ink-2">{tv('cls', d.cls)}</span>
                   <div className="flex-1">
-                    <Meter value={d.conf} color="var(--accent)" label={tv('cls', d.cls)} height={4} />
+                    <Meter value={d.conf} color="var(--ink-2)" label={tv('cls', d.cls)} height={3} />
                   </div>
-                  <span className="w-9 text-right">{formatPercent(d.conf)}</span>
-                  <span className="w-24 text-right text-muted">
-                    ({d.x.toFixed(1)}, {d.y.toFixed(1)}) m
+                  <span className="w-9 text-right font-mono text-[11px]">{formatPercent(d.conf)}</span>
+                  <span className="w-24 text-right font-mono text-[11px] text-muted">
+                    {d.x.toFixed(1)}, {d.y.toFixed(1)} m
                   </span>
                 </li>
               ))}

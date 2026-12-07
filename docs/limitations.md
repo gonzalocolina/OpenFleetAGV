@@ -90,6 +90,9 @@ should know about, in rough order of importance.
 
 * Single process per role, Python everywhere: fine for 6–10 robots at real time on a laptop, not a
   design for hundreds of robots. The fleet manager keeps its state in memory (no database, no HA).
-* The dashboard has no authentication.
+* The dashboard, the HTTP API and the MQTT broker have no authentication. They listen on
+  `127.0.0.1` unless told otherwise. Docker Compose publishes port 8000 on the host's loopback
+  only; the process inside the image listens on all of its interfaces so that mapping works.
+  A browser page on another site cannot open the live WebSocket. See [SECURITY.md](../SECURITY.md).
 * A natural-language assistant (LLM with tool calling) was prototyped and intentionally removed — see
   `docs/decisions.md` §8.

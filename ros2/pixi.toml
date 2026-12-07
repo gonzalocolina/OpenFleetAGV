@@ -2,7 +2,7 @@
 # Usage: see README.md in this directory.
 [workspace]
 name = "openfleet-ros2"
-description = "ROS 2 interoperability layer for the OpenFleetAGV simulator"
+description = "ROS 2 tools for trying slam_toolbox and Nav2 on the OpenFleetAGV simulator"
 channels = ["https://prefix.dev/robostack-lyrical", "conda-forge"]
 platforms = ["linux-64"]
 

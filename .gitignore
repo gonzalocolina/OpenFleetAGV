@@ -18,3 +18,11 @@ ros2/.pixi/
 /tmp/
 .venv-rocm/
 results/parts/
+.DS_Store
+.idea/
+.vscode/
+htmlcov/
+.coverage
+coverage/
+*.swp
+*~

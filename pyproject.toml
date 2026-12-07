@@ -1,7 +1,7 @@
 [project]
 name = "openfleet"
 version = "0.1.0"
-description = "Open-source digital twin of an AGV/AMR warehouse fleet. VDA 5050 v3 links the fleet manager to the robots; a deterministic simulator stands in for the building, with people, forklifts, lidar, camera, graph SLAM, docking and lane traffic control. Learned models ship only where they change a physical outcome."
+description = "A simulated warehouse of pallet robots, with a fleet manager that speaks VDA 5050."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

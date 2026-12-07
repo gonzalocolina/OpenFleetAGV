@@ -1,4 +1,4 @@
-"""Re-run every benchmark whose numbers appear in the README.
+"""Re-run every benchmark recorded in docs/benchmarks.md.
 
     uv run --group train python scripts/reproduce_all.py            # evaluate the committed models (≈4 h)
     uv run --group train python scripts/reproduce_all.py --retrain  # also regenerate data and retrain (≈3 h)
@@ -71,7 +71,7 @@ EVAL = [
             "results/fullsim_network.json",
         ],
     ),
-    ("README tables", ["render_readme.py"]),
+    ("benchmark tables", ["render_readme.py"]),
 ]
 
 

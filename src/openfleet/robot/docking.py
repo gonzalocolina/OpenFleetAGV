@@ -19,6 +19,9 @@ import numpy as np
 
 from openfleet.common.geometry import Pose2D, clamp, wrap_angle
 
+# half-width (m) of the band around the expected pallet face searched for the real one
+FACE_SEARCH = 0.30
+
 
 @dataclass
 class DockingResult:
@@ -141,7 +144,19 @@ class DockingController:
         u = np.array([-n[1], n[0]])  # along the face
         rel = pts - np.array([face.x, face.y])
         along, across = rel @ u, rel @ n
-        sel = (np.abs(across) < 0.10) & (np.abs(along) < 0.55)
+        # The face can be well off the expected line: a pallet put down by hand is often 10-15 cm
+        # deeper or shallower than its nominal place, and without a camera the expectation is that
+        # nominal place. Search a wide band for the densest line across the robot's path (the face
+        # is the only straight surface there), then fit it on a narrow band around that line.
+        cand = (np.abs(across) < FACE_SEARCH) & (np.abs(along) < 0.55)
+        if cand.sum() < 12:
+            return False
+        hist = np.bincount(
+            ((across[cand] + FACE_SEARCH) / 0.02).astype(np.int64), minlength=int(2 * FACE_SEARCH / 0.02) + 1
+        )
+        dense = np.convolve(hist, np.ones(5), mode="same")  # points within +-5 cm of each 2 cm bin
+        peak = (int(np.argmax(dense)) + 0.5) * 0.02 - FACE_SEARCH
+        sel = cand & (np.abs(across - peak) < 0.07)
         if sel.sum() < 12:
             return False
         p = pts[sel]
@@ -152,8 +167,10 @@ class DockingController:
         if normal @ n < 0:
             normal = -normal
         yaw = math.atan2(normal[1], normal[0])
-        if abs(wrap_angle(yaw - face.theta)) > math.radians(6):
-            return False  # inconsistent with the camera: keep the camera estimate
+        # A camera estimate is good to a degree or two: a line far off it is something else. Without
+        # one the expectation is the nominal heading, which a hand-placed pallet can miss by more.
+        if abs(wrap_angle(yaw - face.theta)) > math.radians(6 if task.measurements else 12):
+            return False  # inconsistent with the expected face: keep the estimate
         a = (p - c) @ direction
         mid = c + direction * (a.min() + a.max()) / 2
         if a.max() - a.min() < 0.6:  # face partly occluded: trust only the line, not its ends

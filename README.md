@@ -2,11 +2,13 @@
 
 A warehouse, simulated, with six robots moving pallets and carts. People walk the floor and two forklifts work the aisles. The fleet manager and the robots talk with VDA 5050, which is what a real installation would use. The building is made up. The way the programs are split is not.
 
-[![CI](https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml/badge.svg)](https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](pyproject.toml)
-[![Node 22.12+](https://img.shields.io/badge/node-22.12%2B-blue)](web/package.json)
-[![VDA 5050 v3.0.0](https://img.shields.io/badge/VDA%205050-v3.0.0-blue)](src/openfleet/vda5050)
+<p align="center">
+  <a href="https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/gonzalocolina/OpenFleetAGV/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <a href="pyproject.toml"><img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12+-blue.svg"></a>
+  <a href="web/package.json"><img alt="Node 22.12+" src="https://img.shields.io/badge/node-22.12+-blue.svg"></a>
+  <a href="src/openfleet/vda5050/messages.py"><img alt="VDA 5050 v3.0.0" src="https://img.shields.io/badge/VDA_5050-v3.0.0-blue.svg"></a>
+</p>
 
 ![The dashboard, with the hall and the robots](docs/img/demo.gif)
 

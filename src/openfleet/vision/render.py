@@ -197,6 +197,49 @@ def _px(x: float, y: float) -> tuple[int, int]:
     return int(round(x / FLOOR_RES)), int(round(y / FLOOR_RES))
 
 
+LANE_HALF_WIDTH = 0.65  # m, centreline to the middle of the painted border
+LANE_LINE_WIDTH = 0.08  # m
+
+
+def _lane_borders(graph, shape: tuple[int, int]) -> np.ndarray:
+    """Mask of the painted lane borders: the outline of the union of all lanes.
+
+    Painting each edge's two side lines on its own makes them run straight across
+    every junction, corner and station spur. Instead the band between the lanes'
+    union at half-width +/- half a line width is painted, so borders open where
+    lanes meet and join at corners. Dead ends (station spurs) stay open: there the
+    inner lane runs past the node, which removes the cap across the lane.
+    """
+    lo, hi = LANE_HALF_WIDTH - LANE_LINE_WIDTH / 2, LANE_HALF_WIDTH + LANE_LINE_WIDTH / 2
+    outer, inner = np.zeros(shape, np.uint8), np.zeros(shape, np.uint8)
+    edges = {tuple(sorted(e)) for e in graph.edges if e[0] != e[1]}
+    degree: dict[str, int] = {}
+    for a, b in edges:
+        degree[a] = degree.get(a, 0) + 1
+        degree[b] = degree.get(b, 0) + 1
+    scale = 1 << _SHIFT
+
+    def strip(mask: np.ndarray, p: np.ndarray, q: np.ndarray, half: float) -> None:
+        d = q - p
+        n = np.array([-d[1], d[0]]) / (np.linalg.norm(d) + 1e-9) * half
+        quad = np.array([p + n, q + n, q - n, p - n]) / FLOOR_RES
+        cv2.fillConvexPoly(mask, np.round(quad * scale).astype(np.int32), 1, cv2.LINE_8, _SHIFT)
+
+    for a, b in edges:
+        pa, pb = np.array(graph.nodes[a], float), np.array(graph.nodes[b], float)
+        u = (pb - pa) / (np.linalg.norm(pb - pa) + 1e-9)
+        strip(outer, pa, pb, hi)
+        ext_a = u * LANE_LINE_WIDTH if degree[a] == 1 else 0.0
+        ext_b = u * LANE_LINE_WIDTH if degree[b] == 1 else 0.0
+        strip(inner, pa - ext_a, pb + ext_b, lo)
+    for node, deg in degree.items():
+        if deg > 1:  # round the joint so corners close without a gap or a spike
+            c = tuple(int(v) for v in np.round(np.array(graph.nodes[node]) / FLOOR_RES * scale))
+            for mask, r in ((outer, hi), (inner, lo)):
+                cv2.circle(mask, c, int(round(r / FLOOR_RES * scale)), 1, -1, cv2.LINE_8, _SHIFT)
+    return (outer > 0) & (inner == 0)
+
+
 def paint_layout(tex: np.ndarray, layout, rng: np.random.Generator) -> np.ndarray:
     """Painted zones, driving lanes, load spots and pedestrian walkways."""
     overlay = tex.copy()
@@ -205,13 +248,7 @@ def paint_layout(tex: np.ndarray, layout, rng: np.random.Generator) -> np.ndarra
         pts = np.array([_px(x, y) for x, y in z.polygon], np.int32)
         cv2.fillPoly(overlay, [pts], tints.get(z.kind, (150, 150, 150)))
     tex = cv2.addWeighted(overlay, 0.18, tex, 0.82, 0)
-    yellow = meshes.jitter(rng, (35, 185, 225))
-    for a, b in layout.graph.edges:
-        pa, pb = np.array(layout.graph.nodes[a]), np.array(layout.graph.nodes[b])
-        d = pb - pa
-        n = np.array([-d[1], d[0]]) / (np.linalg.norm(d) + 1e-9)
-        for off in (-0.65, 0.65):
-            cv2.line(tex, _px(*(pa + n * off)), _px(*(pb + n * off)), yellow, 4)
+    tex[_lane_borders(layout.graph, tex.shape[:2])] = meshes.jitter(rng, (35, 185, 225))
     for a, b in layout.ped_edges:
         cv2.line(
             tex, _px(*layout.ped_nodes[a]), _px(*layout.ped_nodes[b]), meshes.jitter(rng, (80, 140, 60)), 22

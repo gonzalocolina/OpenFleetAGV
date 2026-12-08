@@ -50,6 +50,8 @@ export interface MapPalette {
   lidar: string
   ghost: string
   selection: string
+  /** The UI accent: the selected robot's frame, the same at every zoom. */
+  accent: string
 }
 
 export const MAP_PALETTES: Record<Theme, MapPalette> = {
@@ -70,7 +72,7 @@ export const MAP_PALETTES: Record<Theme, MapPalette> = {
     charger: '#0f6b5a',
     kitting: '#4d4468',
     dockDoor: '#8a6d2b',
-    lane: 'rgba(150, 165, 180, 0.26)',
+    lane: 'rgba(150, 165, 180, 0.4)',
     node: 'rgba(170, 185, 200, 0.55)',
     zoneSpeed: '#d28e05',
     zonePedestrian: '#00a888',
@@ -84,6 +86,7 @@ export const MAP_PALETTES: Record<Theme, MapPalette> = {
     lidar: '#4fd1ff',
     ghost: '#ffffff',
     selection: '#ffffff',
+    accent: '#4b8fd9',
   },
   light: {
     outside: '#cdd2d7',
@@ -102,7 +105,7 @@ export const MAP_PALETTES: Record<Theme, MapPalette> = {
     charger: '#6fc2ae',
     kitting: '#c3b7e0',
     dockDoor: '#d9b45c',
-    lane: 'rgba(60, 100, 140, 0.28)',
+    lane: 'rgba(60, 100, 140, 0.4)',
     node: 'rgba(50, 90, 130, 0.55)',
     zoneSpeed: '#c07f00',
     zonePedestrian: '#008f74',
@@ -116,5 +119,6 @@ export const MAP_PALETTES: Record<Theme, MapPalette> = {
     lidar: '#0077b6',
     ghost: '#17202b',
     selection: '#17202b',
+    accent: '#1d62b3',
   },
 }

@@ -18,10 +18,13 @@ export function Sparkline({
   values,
   onHover,
   color = 'var(--spark)',
+  marks = [],
 }: {
   values: number[]
   onHover: (index: number | null) => void
   color?: string
+  /** Indices drawn as thin vertical ticks (e.g. where the dispatcher was switched). */
+  marks?: number[]
 }) {
   const [index, setIndex] = useState<number | null>(null)
   if (values.length < 2) return <div className="h-5" />
@@ -29,6 +32,7 @@ export function Sparkline({
   const hovered = index === null ? undefined : points[index]
   const last = points.at(-1)!
   const line = points.map((p) => p.join(',')).join(' ')
+  const area = `${points[0][0]},${H} ${line} ${last[0]},${H}`
   const set = (i: number | null) => {
     setIndex(i)
     onHover(i)
@@ -44,11 +48,24 @@ export function Sparkline({
       onPointerLeave={() => set(null)}
     >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible" aria-hidden>
+        <polygon points={area} fill={color} opacity={0.14} />
+        {marks.map((i) => (
+          <line
+            key={i}
+            x1={points[i][0]}
+            x2={points[i][0]}
+            y1={0}
+            y2={H}
+            stroke="var(--accent)"
+            strokeWidth={1}
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
         <polyline
           points={line}
           fill="none"
           stroke={color}
-          strokeWidth={1.25}
+          strokeWidth={1.5}
           strokeLinejoin="round"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"

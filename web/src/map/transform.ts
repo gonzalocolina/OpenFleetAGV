@@ -25,6 +25,11 @@ export function screenToWorld(view: View, sx: number, sy: number): [number, numb
   return [(sx - view.offsetX) / view.scale, (view.offsetY - sy) / view.scale]
 }
 
+/** Put world point (x, y) at the centre of the canvas, at the given scale. */
+export function centerOn(scale: number, canvas: Size, x: number, y: number): View {
+  return { scale, offsetX: canvas.width / 2 - x * scale, offsetY: canvas.height / 2 + y * scale }
+}
+
 /** Centre the whole hall in the canvas, keeping `padding` pixels around it. */
 export function fitView(world: Size, canvas: Size, padding = 16): View {
   const scale = clamp(

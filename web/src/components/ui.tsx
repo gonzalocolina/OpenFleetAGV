@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, X } from 'lucide-react'
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { fieldStatus, type FieldStatus } from '../lib/safety'
 import { STATE_COLORS } from '../map/palette'
 import { usePrefs } from '../prefs'
 import { toastStore } from '../toast'
@@ -188,19 +189,24 @@ export function PriorityLabel({ priority }: { priority: Priority }) {
   )
 }
 
-export function FieldChip({ field }: { field: SafetyField }) {
+/** Safety field of a robot; a protective stop is only filled red while the robot is trying to move. */
+export function FieldChip({ robot }: { robot: { state: RobotState; safety: { field: SafetyField } } }) {
   const { t } = usePrefs()
+  const status = fieldStatus(robot)
   return (
-    <Chip color={FIELD_TONE[field]} strong={field === 'protective'}>
-      {t(`robot.field.${field}`)}
-    </Chip>
+    <span title={status === 'standby' ? t('robot.field.standby.hint') : undefined}>
+      <Chip color={FIELD_TONE[status]} strong={status === 'protective'}>
+        {t(`robot.field.${status}`)}
+      </Chip>
+    </span>
   )
 }
 
-export const FIELD_TONE: Record<SafetyField, string> = {
+export const FIELD_TONE: Record<FieldStatus, string> = {
   clear: 'var(--good)',
   warning: 'var(--warning)',
   protective: 'var(--critical)',
+  standby: 'var(--muted)',
 }
 
 export function severityColor(value: number, warn: number, critical: number) {

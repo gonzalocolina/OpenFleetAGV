@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  centerOn,
   fitView,
   lerpAngle,
   lerpPose,
@@ -53,5 +54,13 @@ describe('coordinate transforms', () => {
     const far = { x: 30, y: 0, theta: 0 }
     expect(lerpPose({ x: 0, y: 0, theta: 0 }, far, 0.5)).toBe(far)
     expect(lerpPose({ x: 0, y: 0, theta: 0 }, { x: 1, y: 2, theta: 0 }, 0.5)).toMatchObject({ x: 0.5, y: 1 })
+  })
+})
+
+describe('centerOn', () => {
+  it('puts the world point at the middle of the canvas', () => {
+    const view = centerOn(20, { width: 800, height: 400 }, 12.5, 7)
+    expect(worldToScreen(view, 12.5, 7)).toEqual([400, 200])
+    expect(view.scale).toBe(20)
   })
 })

@@ -1,6 +1,7 @@
 import { BatteryCharging, Package, ShieldAlert, ShoppingCart, TriangleAlert } from 'lucide-react'
 import { useMemo } from 'react'
 import { formatPercent } from '../lib/format'
+import { fieldStatus } from '../lib/safety'
 import { STATE_COLORS } from '../map/palette'
 import { usePrefs } from '../prefs'
 import type { Layout, RobotKind, RobotState, RobotView } from '../types'
@@ -51,7 +52,8 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
 function RobotRow({ robot, route, onSelect }: { robot: RobotView; route: string | null; onSelect: () => void }) {
   const { t } = usePrefs()
   const Icon = KIND_ICON[robot.kind]
-  const { battery, safety, health } = robot
+  const { battery, health } = robot
+  const field = fieldStatus(robot)
   return (
     <li className="border-b border-line">
       <button
@@ -62,8 +64,8 @@ function RobotRow({ robot, route, onSelect }: { robot: RobotView; route: string 
         <span className="flex min-w-0 items-center gap-2">
           <Icon size={13} className="shrink-0 text-muted" />
           <span className="font-mono text-[12px] font-semibold">{robot.id}</span>
-          {safety.field !== 'clear' && (
-            <ShieldAlert size={13} style={{ color: FIELD_TONE[safety.field] }} aria-label={t(`robot.field.${safety.field}`)} />
+          {field !== 'clear' && field !== 'standby' && (
+            <ShieldAlert size={13} style={{ color: FIELD_TONE[field] }} aria-label={t(`robot.field.${field}`)} />
           )}
           {health.failureRisk >= 0.25 && <TriangleAlert size={13} className="text-warning" aria-label={t('robot.failureRisk')} />}
         </span>

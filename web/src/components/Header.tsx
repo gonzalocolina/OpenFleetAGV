@@ -9,6 +9,12 @@ import { Segmented, useAction } from './ui'
 
 const SPEEDS = [0.5, 1, 2, 5, 10]
 
+/** The speed buttons, plus the current factor when it is not one of them. */
+export function speedOptions(current: number | null): number[] {
+  if (current == null || SPEEDS.includes(current)) return SPEEDS
+  return [...SPEEDS, current].sort((a, b) => a - b)
+}
+
 /**
  * Brand mark: an "F" drawn as a lane graph (edges and nodes), with the robot's
  * start node as the only touch of colour. Follows the theme through CSS variables.
@@ -93,36 +99,39 @@ export function Header() {
 
       <div className="flex-1" />
 
-      <Cell title={online ? t('header.system.hint') : undefined}>
-        <span className="flex items-center gap-2.5" role="status" aria-label={t(`conn.${status}`)}>
+      {/* The link status is the dot; CPU and update rate live in its tooltip, CPU shows up only when it is high. */}
+      <Cell
+        title={
+          online
+            ? t('header.system', {
+                cpu: cpu == null ? '–' : `${Math.round(cpu * 100)} %`,
+                rate: rate == null ? '–' : `${rate.toFixed(1)} Hz`,
+              })
+            : undefined
+        }
+      >
+        <span className="flex items-center gap-2" role="status" aria-label={t(`conn.${status}`)}>
           <span className={`size-2 shrink-0 ${online ? 'live-dot' : ''}`} style={{ background: tone }} />
-          {online ? (
-            <>
-              <span className="label">CPU</span>
-              <span className="w-10 font-mono text-[13px] font-medium tabular-nums" style={cpuTone ? { color: cpuTone } : undefined}>
-                {cpu == null ? '–' : `${Math.round(cpu * 100)}%`}
-              </span>
-              <span className="h-4 w-px bg-line-strong" />
-              <span className="font-mono text-[13px] font-medium tabular-nums">{rate == null ? '–' : `${rate.toFixed(1)} Hz`}</span>
-            </>
-          ) : (
-            <span className="text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: tone }}>
-              {t(`conn.${status}`)}
+          <span className="text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: online ? 'var(--ink-2)' : tone }}>
+            {t(`conn.${status}`)}
+          </span>
+          {online && cpuTone && (
+            <span className="font-mono text-[12px] font-medium tabular-nums" style={{ color: cpuTone }}>
+              CPU {Math.round(cpu! * 100)}%
             </span>
           )}
         </span>
       </Cell>
 
-      <Cell label={t('header.simTime')} title={t('header.simTime')}>
+      {/* Simulated clock and its time factor share one cell: "speed" elsewhere always means m/s. */}
+      <Cell label={t('header.simTime')}>
         <time className="font-mono text-[14px] font-medium tabular-nums">{simTime === null ? '--:--:--' : formatSimTime(simTime)}</time>
-      </Cell>
-
-      <Cell label={t('header.speed')}>
         <Segmented
-          label={t('header.speed')}
+          label={t('header.timeFactor')}
           value={simSpeed}
           disabled={!online || busy}
-          options={SPEEDS.map((v) => ({ value: v, label: <span className="font-mono text-[11px]">{v}×</span> }))}
+          // A factor set elsewhere (e.g. `openfleet demo --speed 3`) is shown as an extra, active option.
+          options={speedOptions(simSpeed).map((v) => ({ value: v, label: <span className="font-mono text-[11px]">{v}×</span> }))}
           onChange={(factor) => void run(() => api.setSpeed(factor), () => t('toast.speed', { factor }))}
         />
       </Cell>

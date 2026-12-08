@@ -55,11 +55,33 @@ test/                  unit tests
 ## Map controls
 
 Mouse wheel zooms around the cursor, drag pans, click selects a robot. With the
-map focused: arrows pan, `+`/`-` zoom, `0` fits to screen, `Esc` deselects. When
-a robot is selected, lidar points and detections show only that robot. Robot
-labels avoid each other (moved below or further out, with a leader line).
+map focused: arrows pan, `+`/`-` zoom, `0` fits to screen. Anywhere on the page
+(outside form fields): `1`–`9` select a robot, `Esc` steps back (cancels picking
+a station, clears the legend highlight, lets go of a focused order, then
+deselects), and `L`, `D`, `G`
+toggle the lidar, detections and true-pose (ghost) layers, and `F` (or the
+locate button) keeps the selected robot centred until you pan. Hovering a robot
+or a station shows a tooltip (state, battery and order; full name and loads).
+When a robot is selected, lidar points and detections show only that robot, and
+the stations of its order are outlined (destination solid, source dashed). Robot labels keep clear of each other, of zone and
+station names and of other robots (placed above, below, beside, or further out
+with a leader line), and stay inside the hall when they can. The selected robot
+has the same accent-coloured frame at every zoom. Zoomed out, stations show their
+code (C1, A2) and each group its name (CHARGERS); the full name appears when
+zooming in or on hover. Once the whole hall is no longer in view (zoomed in or
+following), an overview inset in the bottom-left corner shows where the view is;
+clicking it moves there. The legend lists only the states some robot is in, and
+clicking one highlights those robots.
+Clicking a row of the orders table shows that order on the map: its source and
+destination outlined, its robot selected, every other robot faded and their paths
+hidden (click again, the × in the legend strip or `Esc` to let go).
 In the robot panel the arrows step through the fleet and ← returns to the
-overview.
+overview; the crosshair next to the station list picks the destination on the map.
+The camera and what the robot detected in it share one section; fault injection
+sits apart at the bottom, under "Demo", and takes two clicks. A negative speed
+(backing onto a load) is shown as "reversing" rather than with a minus sign.
+The dock and the side panel can be resized by dragging their edge (double-click
+restores the default size).
 
 ## Notes and assumptions
 
@@ -72,7 +94,17 @@ overview.
 - KPI sparklines are built in the browser from the snapshots received since the
   page was loaded (one sample every 2 s of simulation time, last 120). The trend
   under each value compares with the sample one simulated minute earlier.
+  Until the first order is completed, throughput and lead times share a single
+  cell, since they have nothing to show. A blue tick on a sparkline marks a
+  dispatcher switch; the protective-stop tile turns amber for a minute after a
+  new stop.
+- The header keeps the link status (CPU and update rate in its tooltip; CPU shows
+  only when high), the simulated clock with its time factor, and the dispatcher.
 - The fonts (IBM Plex Sans and Mono) are bundled with the build, so the dashboard works offline.
 - In development, React's strict mode logs one "WebSocket is closed before the
   connection is established" warning at startup; it does not happen in builds.
 - The mock is only a stand-in: its motion and KPIs are not realistic.
+- The safety scanner keeps evaluating while a robot stands still, so a robot
+  parked nose-in at a charger reports `protective`. The dashboard only shows that
+  as a protective stop (red) while the robot is moving, docking or waiting;
+  otherwise it reads "Standby" in grey (`src/lib/safety.ts`).

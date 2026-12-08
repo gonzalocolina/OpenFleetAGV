@@ -1,5 +1,5 @@
 import { ArrowDownUp, ArrowRight, ClipboardList, Plus, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
 import { formatDuration, formatSimTime } from '../lib/format'
 import { usePrefs } from '../prefs'
@@ -91,9 +91,15 @@ function NewOrderForm({ layout, run, busy }: { layout: Layout | null } & Pick<Re
 export function OrdersPanel({
   layout,
   onSelectRobot,
+  focus,
+  onToggleOrder,
 }: {
   layout: Layout | null
   onSelectRobot: (id: string) => void
+  /** Order to reveal (and shown on the map); `seq` changes on every request so asking twice scrolls again. */
+  focus: { id: string; seq: number } | null
+  /** A row click: show that order on the map, or stop showing it. */
+  onToggleOrder: (id: string, robot: string | null) => void
 }) {
   const { t, lang } = usePrefs()
   const orders = useDashboard((s) => s.snapshot?.orders)
@@ -102,6 +108,15 @@ export function OrdersPanel({
   const sorted = useMemo(() => sortOrders(orders ?? []), [orders])
   const shown = sorted.filter((o) => matches(o, filter))
   const { busy, run } = useAction()
+  const focusRow = useRef<HTMLTableRowElement>(null)
+  const focusId = focus?.id ?? null
+
+  // Make sure the requested order is not hidden by the filter, then bring it into view.
+  useEffect(() => {
+    if (!focus) return
+    setFilter((f) => (sorted.some((o) => o.id === focus.id && !matches(o, f)) ? 'all' : f))
+    requestAnimationFrame(() => focusRow.current?.scrollIntoView({ block: 'nearest' }))
+  }, [focus])
 
   const station = (id: string) => {
     const s = layout?.stations[id]
@@ -138,8 +153,17 @@ export function OrdersPanel({
               </thead>
               <tbody>
                 {shown.map((o) => (
-                  <tr key={o.id} className={`hover:bg-panel-2 ${OPEN.has(o.status) ? '' : 'text-ink-2'}`}>
-                    <td className="font-mono text-[11.5px] font-semibold">
+                  <tr
+                    key={o.id}
+                    ref={o.id === focusId ? focusRow : undefined}
+                    className={`cursor-pointer ${o.id === focusId ? 'bg-accent-soft' : 'hover:bg-panel-2'} ${OPEN.has(o.status) ? '' : 'text-ink-2'}`}
+                    title={t(o.id === focusId ? 'map.order.clear' : 'orders.showOnMap')}
+                    onClick={() => onToggleOrder(o.id, o.robot ?? null)}
+                  >
+                    <td
+                      className="font-mono text-[11.5px] font-semibold"
+                      style={o.id === focusId ? { boxShadow: 'inset 2px 0 0 var(--accent)' } : undefined}
+                    >
                       {o.id}
                     </td>
                     <td>
@@ -157,7 +181,10 @@ export function OrdersPanel({
                     </td>
                     <td>
                       {o.robot ? (
-                        <button type="button" className="cursor-pointer font-mono text-[11.5px] font-semibold text-accent hover:underline" onClick={() => onSelectRobot(o.robot!)}>
+                        <button type="button" className="cursor-pointer font-mono text-[11.5px] font-semibold text-accent hover:underline" onClick={(e) => {
+                            e.stopPropagation()
+                            onSelectRobot(o.robot!)
+                          }}>
                           {o.robot}
                         </button>
                       ) : (
@@ -175,7 +202,10 @@ export function OrdersPanel({
                           disabled={busy}
                           title={t('orders.cancel', { id: o.id })}
                           aria-label={t('orders.cancel', { id: o.id })}
-                          onClick={() => void run(() => api.cancelOrder(o.id), () => t('orders.cancelled.ok', { id: o.id }))}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            void run(() => api.cancelOrder(o.id), () => t('orders.cancelled.ok', { id: o.id }))
+                          }}
                         >
                           <X size={14} />
                         </button>

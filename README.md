@@ -16,7 +16,7 @@ The warehouse is simulated, but the software is split the way a real industrial 
   <img src="docs/img/demo.gif" alt="The OpenFleetAGV dashboard showing the warehouse map, fleet KPIs, and live onboard camera detections" width="100%">
 </p>
 
-> A higher-quality clip is in [docs/img/demo.mp4](docs/img/demo.mp4). It shows the live web dashboard at 2× simulation speed: the 50 × 30 m hall with speed zones, pedestrians, and forklifts; live fleet KPIs; `AMR-02` docking at storage `A1` while its onboard camera detects the pallet and keypoints; and real-time fleet, order, event, and VDA 5050 message logs.
+> A higher-quality clip is in [docs/img/demo.mp4](docs/img/demo.mp4). It shows the live web dashboard at 3× simulation speed: the 50 × 30 m hall with speed zones, pedestrians, and forklifts; live fleet KPIs; `AMR-02` crossing the hall to storage `A1` for a high-priority order while its onboard camera picks out people, carts, pallets, and other robots; and the live fleet table.
 
 ---
 

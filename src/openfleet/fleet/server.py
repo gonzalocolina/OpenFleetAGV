@@ -82,7 +82,7 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
             loop.running = False
             loop.join(timeout=2.0)
 
-    app = FastAPI(title="OpenFleetAGV fleet manager", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="OpenFleetAGV fleet manager", version="1.0.0", lifespan=lifespan)
     app.state.service, app.state.manager, app.state.loop = service, manager, loop
 
     def _ok(res: dict) -> dict:

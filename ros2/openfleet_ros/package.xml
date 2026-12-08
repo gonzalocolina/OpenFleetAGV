@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>openfleet_ros</name>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <description>Experimental ROS 2 bridge so slam_toolbox and Nav2 can run on the simulated warehouse.</description>
   <maintainer email="noreply@example.com">Gonzalo Colina</maintainer>
   <license>MIT</license>

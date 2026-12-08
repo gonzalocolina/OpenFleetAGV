@@ -1,6 +1,6 @@
 [project]
 name = "openfleet"
-version = "0.1.0"
+version = "1.0.0"
 description = "A simulated warehouse of pallet robots, with a fleet manager that speaks VDA 5050."
 readme = "README.md"
 license = "MIT"

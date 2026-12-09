@@ -22,7 +22,7 @@ import numpy as np
 
 from openfleet.common.geometry import Pose2D, wrap_angle
 from openfleet.common.specs import SPECS
-from openfleet.vision import meshes
+from openfleet.vision import gpu, meshes, shading
 from openfleet.vision.camera_model import (
     DEFAULT_INTRINSICS,
     KEYPOINTS_3D,
@@ -37,6 +37,7 @@ from openfleet.vision.raster import compose, raster_faces, to_camera
 NEAR = 0.05
 FAR = 40.0
 FLOOR_RES = 0.02  # m per floor texel
+REFL_SHARP = 1.0 / 90.0  # vertical smear of reflections in a smooth floor, fraction of the image height
 _SHIFT = 4
 KP_FACE_MAX_ANGLE = math.radians(78)  # beyond this the entry face is edge-on: no keypoints
 
@@ -58,21 +59,43 @@ class Effects:
     gamma: float = 1.0
     blur_sigma: float = 0.0
     motion_blur: int = 0
-    noise_sigma: float = 2.0
+    noise_sigma: float = 2.0  # output levels at mid grey (stronger in the shadows, shaded style)
     vignette: float = 0.1
+    # shaded style only
+    aberration: float = 0.0  # lateral chromatic aberration: relative magnification red vs blue
+    saturation: float = 1.0  # colour processing of the camera
+    sharpen: float = 0.0  # unsharp mask of the camera's processing, at the output resolution
+    jpeg_quality: int = 0  # 0 = uncompressed
+    # geometry of a real camera (both styles; the ground truth follows it)
+    k1: float = 0.0  # radial lens distortion, < 0 barrel
+    k2: float = 0.0
+    rolling: float = 0.0  # rolling shutter: horizontal shift (output pixels) of the last row vs the first
+
+    @property
+    def warped(self) -> bool:
+        return self.k1 != 0.0 or self.k2 != 0.0 or self.rolling != 0.0
 
 
 @dataclass
 class DomainParams:
+    """Appearance of one frame. `style` "shaded" is the lit renderer of `shading.py`
+    (supersampled `supersample` times per axis); "flat" is the original flat-shaded one,
+    kept for comparison and as extra variety in the training data."""
+
     lighting: Lighting = field(default_factory=Lighting)
     effects: Effects = field(default_factory=Effects)
     pitch: float = 0.0
     roll: float = 0.0
     height_offset: float = 0.0
+    style: str = "shaded"
+    shading: shading.Shading = field(default_factory=shading.Shading)
+    supersample: int = 2
 
     @staticmethod
-    def sample(rng: np.random.Generator, strength: float = 1.0) -> DomainParams:
-        """`strength` 1.0 = plausible plant conditions; > 1 widens every range."""
+    def sample(rng: np.random.Generator, strength: float = 1.0, flat_fraction: float = 0.0) -> DomainParams:
+        """`strength` 1.0 = plausible plant conditions; > 1 widens every range.
+
+        A fraction `flat_fraction` of the frames uses the flat renderer."""
         s = strength
         az, el = rng.uniform(0, 2 * math.pi), rng.uniform(0.5, 1.45)
         light = Lighting(
@@ -89,13 +112,29 @@ class DomainParams:
             noise_sigma=float(rng.uniform(0.5, 5.0 * s)),
             vignette=float(rng.uniform(0, 0.22 * s)),
         )
-        return DomainParams(
+        out = DomainParams(
             light,
             fx,
             pitch=float(np.clip(rng.normal(0, 0.006 * s), -0.03, 0.03)),
             roll=float(np.clip(rng.normal(0, 0.004 * s), -0.02, 0.02)),
             height_offset=float(np.clip(rng.normal(0, 0.006 * s), -0.025, 0.025)),
         )
+        # drawn after the original parameters, so those keep their random stream
+        out.style = "flat" if rng.random() < flat_fraction else "shaded"
+        out.shading = shading.Shading.sample(rng, s)
+        # camera processing: training data only, kept subtle (the live view uses none of it)
+        fx.aberration = float(rng.uniform(-0.0015, 0.0015) * s)
+        fx.saturation = float(math.exp(rng.uniform(-0.12 * s, 0.08 * s)))
+        fx.sharpen = float(rng.uniform(0.0, 0.5)) if rng.random() < 0.5 else 0.0
+        fx.jpeg_quality = int(rng.integers(70, 96)) if rng.random() < 0.3 else 0
+        if out.style == "shaded":  # its noise is stronger in the shadows: a lower level at mid grey
+            fx.noise_sigma *= 0.5
+        if rng.random() < 0.6:  # residual distortion of a cheap or badly calibrated lens
+            fx.k1 = float(rng.uniform(-0.05, 0.04) * s)  # stronger barrel would smear the corners
+            fx.k2 = float(rng.uniform(-0.02, 0.02) * s)
+        if rng.random() < 0.4:  # the robot turning while the sensor reads out row by row
+            fx.rolling = float(np.clip(rng.normal(0.0, 2.5), -6.0, 6.0) * s)
+        return out
 
 
 @dataclass
@@ -106,7 +145,10 @@ class Entity:
     colors: np.ndarray  # (N,3)
     cls: str | None = None
     id: str = ""
-    pose: Pose2D | None = None  # entity pose on the floor (world)
+    pose: Pose2D | None = None  # entity pose on the floor (world); None for static plant
+    mats: np.ndarray | None = None  # (N,) material per quad (meshes.M_*), None = plain
+    smooth: np.ndarray | None = None  # (N,) quad of a rounded surface (GPU backend), None = none
+    casts: np.ndarray | None = None  # (N,) quad casts baked static shadows, None = all
 
 
 @dataclass
@@ -114,6 +156,7 @@ class Floor:
     texture: np.ndarray
     wrap: bool = False
     origin: tuple[float, float] = (0.0, 0.0)
+    finish: np.ndarray | None = None  # (H, W, 4) uint8, see `FINISHES`; None = polished concrete
 
 
 @dataclass
@@ -121,6 +164,8 @@ class Scene:
     entities: list[Entity]
     floor: Floor
     background: tuple[int, int, int] = (70, 68, 66)
+    plant: shading.PlantLights | None = None  # lamps, roof and static shadows (shaded style)
+    shaded_floor: Floor | None = None  # the shaded style's own floor (default: `floor`)
 
 
 @dataclass(frozen=True)
@@ -165,6 +210,21 @@ class _Raster:
     polys: dict[int, list[np.ndarray]]  # annotated entity index -> projected polygons
 
 
+@dataclass
+class _Geometry:
+    """Rasterised faces: `face_buf` holds k + 1 for face `keep[k]` (0 = no face)."""
+
+    zinv: np.ndarray
+    face_buf: np.ndarray
+    ids: np.ndarray
+    polys: dict[int, list[np.ndarray]]
+    keep: np.ndarray | None = None
+    normals: np.ndarray | None = None  # (K,3) unit, world frame
+    owner: np.ndarray | None = None  # (K,) entity index
+    colors: np.ndarray | None = None  # (K,3) BGR 0..255
+    compiled: bool = False
+
+
 # ---------------------------------------------------------------------- floor
 def floor_texture(
     width: float,
@@ -191,6 +251,279 @@ def floor_texture(
         axes = (int(rng.integers(2, 25)), int(rng.integers(1, 10)))
         cv2.ellipse(tex, c, axes, float(rng.uniform(0, 180)), 0, 360, tuple(v * k for v in base), -1)
     return tex
+
+
+# floor finishes of the shaded style: how strongly and how sharply the floor reflects, and how
+# grainy it is. Columns: gloss (x the frame's floor gloss, 0..2), roughness of the reflection
+# (0 mirror .. 1 very blurred), grain amplitude (0..2).
+FINISHES = {
+    "polished": (1.0, 0.55, 1.0),  # power-floated concrete
+    "sealed": (0.55, 0.8, 0.8),  # sealed concrete, satin
+    "epoxy": (1.6, 0.12, 0.1),  # resin coating: smooth, glossy, coloured
+    "raw": (0.08, 1.0, 1.5),  # broom-finished or worn concrete: matte
+    "paint": (0.6, 0.6, 0.15),  # painted lines and walkways
+    "puddle": (2.0, 0.0, 0.0),  # water or coolant
+    "oil": (1.3, 0.25, 0.3),  # fresh oil stain
+}
+FLOOR_KINDS = ("polished", "sealed", "epoxy", "raw")
+# epoxy coatings (BGR): greys, industrial green, blue-grey, red oxide, sand
+EPOXY_COLOURS = [
+    (125, 128, 128), (172, 172, 168), (85, 120, 90), (150, 135, 118), (70, 80, 140), (140, 170, 185),
+]  # fmt: skip
+
+
+def finish_value(name: str) -> np.ndarray:
+    """RGBA8 texel of the finish texture: gloss / 2, roughness, grain / 2, 255."""
+    g, r, s = FINISHES[name]
+    return np.array([round(g / 2 * 255), round(r * 255), round(s / 2 * 255), 255], np.uint8)
+
+
+DEFAULT_FINISH = finish_value("polished")
+
+
+def _noise_field(rng: np.random.Generator, w: int, h: int, octaves) -> np.ndarray:
+    """Sum of smooth noise octaves `(cell size in texels, amplitude)`, float32 (h, w)."""
+    out = np.zeros((h, w), np.float32)
+    for cell, amp in octaves:
+        n = rng.normal(0, amp, (h // cell + 2, w // cell + 2)).astype(np.float32)
+        out += cv2.resize(n, (w, h), interpolation=cv2.INTER_CUBIC)
+    return out
+
+
+def _floor_regions(layout, rng: np.random.Generator, shape) -> tuple[np.ndarray, list[tuple[str, tuple]]]:
+    """Which floor where: the plant's main floor, other finishes in some zones and in bays
+    refloored at another time. Returns a region index per texel and (kind, colour) per region."""
+    h, w = shape
+    weights = {"polished": 0.4, "sealed": 0.2, "epoxy": 0.28, "raw": 0.12}
+
+    def draw(prefer: str | None = None, boost: float = 0.0) -> str:
+        p = np.array([weights[k] + (boost if k == prefer else 0.0) for k in FLOOR_KINDS])
+        return FLOOR_KINDS[int(rng.choice(len(FLOOR_KINDS), p=p / p.sum()))]
+
+    def colour(kind: str) -> tuple:
+        if kind == "epoxy":
+            return meshes.jitter(rng, meshes.pick(rng, EPOXY_COLOURS), 10.0)
+        return ()  # concrete: the plant's base colour
+
+    regions = [(draw(), ())]
+    regions[0] = (regions[0][0], colour(regions[0][0]))
+    region = np.zeros((h, w), np.uint8)
+    pour = 6.0
+    for _ in range(int(rng.integers(0, 3))):  # bays along x, whole slabs
+        x0 = pour * int(rng.integers(0, max(1, int(layout.width / pour))))
+        x1 = x0 + pour * int(rng.integers(2, 5))
+        y0 = 0.0 if rng.random() < 0.6 else pour * int(rng.integers(0, max(1, int(layout.height / pour))))
+        y1 = layout.height if y0 == 0.0 else y0 + pour * int(rng.integers(2, 4))
+        kind = draw()
+        regions.append((kind, colour(kind)))
+        cv2.rectangle(region, _px(x0, y0), _px(x1, y1), len(regions) - 1, -1)
+    for z in layout.zones:
+        if rng.random() < 0.5:
+            continue
+        # production and pedestrian areas are often coated, dock areas worn
+        kind = draw("epoxy", 0.5) if z.kind == "pedestrian" else draw("raw", 0.25)
+        regions.append((kind, colour(kind)))
+        pts = np.array([_px(x, y) for x, y in z.polygon], np.int32)
+        cv2.fillPoly(region, [pts], len(regions) - 1)
+    return region, regions
+
+
+def shaded_floor_textures(
+    layout,
+    rng: np.random.Generator,
+    base: tuple[float, float, float] = (125, 128, 130),
+) -> tuple[np.ndarray, np.ndarray]:
+    """Floor of the shaded style: albedo (uint8 BGR) and finish (uint8 RGBA, see `FINISHES`).
+
+    Polished, sealed or raw concrete and coloured epoxy in different parts of the plant, with
+    a tone per pour, saw-cut joints, worn coating, stains, puddles, painted lines and tyre
+    marks along the driving lanes."""
+    w, h = int(layout.width / FLOOR_RES), int(layout.height / FLOOR_RES)
+    region, regions = _floor_regions(layout, rng, (h, w))
+    kinds = np.array([FLOOR_KINDS.index(k) for k, _ in regions], np.uint8)[region]
+    colours = np.array(
+        [
+            c if c else tuple(float(v) * {"sealed": 0.93, "raw": 1.04}.get(k, 1.0) for v in base)
+            for k, c in regions
+        ],
+        np.float32,
+    )
+    octaves = {
+        "polished": ((150, 4.0), (40, 2.5), (8, 1.0), (2, 1.2)),
+        "sealed": ((150, 6.0), (40, 4.0), (8, 1.5), (2, 1.2)),
+        "epoxy": ((150, 1.5), (40, 0.8), (2, 0.5)),
+        "raw": ((60, 9.0), (12, 6.0), (2, 5.0)),
+    }
+    var = np.ones((h, w), np.float32)
+    for i, kind in enumerate(FLOOR_KINDS):
+        mask = kinds == i
+        if mask.any():
+            np.copyto(var, 1.0 + _noise_field(rng, w, h, octaves[kind]) / 128.0, where=mask)
+    epoxy = kinds == FLOOR_KINDS.index("epoxy")
+    if epoxy.any():  # roller marks in the coating
+        a = float(rng.uniform(0, math.pi))
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        u = (xx * math.cos(a) + yy * math.sin(a)) / (0.5 / FLOOR_RES)
+        var += np.where(epoxy, 0.012 * np.sin(u + 0.6 * np.sin(u * 0.13)), 0).astype(np.float32)
+        del yy, xx, u
+    tex = colours[region] * var[..., None]
+    del var
+    pour = int(6.0 / FLOOR_RES)
+    concrete = ~epoxy
+    for y0 in range(0, h, pour):
+        for x0 in range(0, w, pour):
+            blk = (slice(y0, y0 + pour), slice(x0, x0 + pour))
+            tex[blk] *= np.where(concrete[blk], float(rng.uniform(0.97, 1.03)), 1.0)[..., None]
+    cut = np.where(epoxy, 0.85, 0.62).astype(np.float32)  # coated-over joints show less
+    for x in range(0, w, pour):  # saw cuts: a dark groove with a lit edge
+        tex[:, x] *= cut[:, x, None]
+        tex[:, min(x + 1, w - 1)] *= 1.04
+    for y in range(0, h, pour):
+        tex[y] *= cut[y, :, None]
+        tex[min(y + 1, h - 1)] *= 1.04
+    edge = np.zeros((h, w), bool)  # where one floor meets another: a joint
+    edge[:, 1:] |= region[:, 1:] != region[:, :-1]
+    edge[1:, :] |= region[1:, :] != region[:-1, :]
+    edge = cv2.dilate(edge.astype(np.uint8), np.ones((2, 2), np.uint8)) > 0
+    tex[edge] *= 0.7
+    finish = np.stack([finish_value(k) for k in FLOOR_KINDS])[kinds]
+
+    # traffic wears the coating off along the lanes, down to the concrete
+    lanes = np.zeros((h, w), np.float32)
+    nodes = layout.graph.nodes
+    edges = {tuple(sorted(e[:2])) for e in layout.graph.edges if e[0] != e[1]}
+    for a, b in edges:
+        cv2.line(lanes, _px(*nodes[a]), _px(*nodes[b]), 1.0, int(0.9 / FLOOR_RES))
+    wear = float(rng.uniform(0.0, 0.5))
+    if epoxy.any() and wear > 0.05:
+        lanes_soft = cv2.GaussianBlur(lanes, (0, 0), 0.6 / FLOOR_RES)
+        n = _noise_field(rng, w, h, ((25, 1.0), (6, 0.5)))
+        # a soft edge (a few texels wide): the texture is magnified a lot right in front of the
+        # camera, where a hard texel edge would show as steps
+        alpha = np.clip((n + 3.0 * (lanes_soft - 0.5) - (2.6 - 2.0 * wear)) / 0.15, 0.0, 1.0)
+        alpha *= epoxy
+        sel = alpha > 0
+        a = alpha[sel, None]
+        worn_col = np.array(base, np.float32) * (0.92 + 0.04 * n[sel, None])
+        tex[sel] = tex[sel] * (1.0 - a) + worn_col * a
+        finish[sel] = np.rint(finish[sel] * (1.0 - a) + finish_value("raw") * a).astype(np.uint8)
+        del lanes_soft, n, alpha
+
+    # stains: dark blotches on concrete, a few still-fresh glossy oil spots, the odd puddle
+    tex = np.clip(tex, 0, 255).astype(np.uint8)
+    blot = np.zeros((h, w), np.float32)
+    oil = np.zeros((h, w), np.uint8)
+    for _ in range(int(layout.width * layout.height / 25)):
+        c = (int(rng.integers(w)), int(rng.integers(h)))
+        axes = (int(rng.integers(3, 30)), int(rng.integers(2, 12)))
+        ang = float(rng.uniform(0, 180))
+        cv2.ellipse(blot, c, axes, ang, 0, 360, float(rng.uniform(0.08, 0.35)), -1)
+        if rng.random() < 0.15:
+            cv2.ellipse(oil, c, axes, ang, 0, 360, 1, -1)
+    blot = cv2.GaussianBlur(blot, (0, 0), 2.0) * np.where(epoxy, 0.4, 1.0).astype(np.float32)
+    # dirt swept against the walls and round everything that stands on the floor
+    free = np.full((h, w), 255, np.uint8)
+    free[[0, -1], :] = 0
+    free[:, [0, -1]] = 0
+    for b in layout.boxes:
+        if b.kind in ("wall", "dock_door"):
+            continue
+        c, s_ = math.cos(b.theta), math.sin(b.theta)
+        pts = [
+            _px(b.x + c * hx - s_ * hy, b.y + s_ * hx + c * hy)
+            for hx, hy in (
+                (-b.length / 2, -b.width / 2),
+                (b.length / 2, -b.width / 2),
+                (b.length / 2, b.width / 2),
+                (-b.length / 2, b.width / 2),
+            )
+        ]
+        cv2.fillConvexPoly(free, np.array(pts, np.int32), 0)
+    dist = cv2.distanceTransform(free, cv2.DIST_L2, 5) * FLOOR_RES
+    n = _noise_field(rng, w, h, ((30, 1.0), (5, 0.6)))
+    grime = float(rng.uniform(0.08, 0.3)) * np.exp(-dist / 0.3) * np.clip(0.6 + 0.4 * n, 0.0, 1.5)
+    blot += grime.astype(np.float32)
+    del free, dist, n, grime
+    tex = np.clip(tex * (1.0 - blot[..., None]), 0, 255).astype(np.uint8)
+    sel, fo = oil > 0, finish_value("oil")  # oil: glossier and smoother than what it is on
+    finish[sel, 0] = np.maximum(finish[sel, 0], fo[0])
+    finish[sel, 1:3] = np.minimum(finish[sel, 1:3], fo[1:3])
+    doors = [b for b in layout.boxes if b.kind == "dock_door"]
+    for _ in range(int(rng.integers(0, 4))):
+        if doors and rng.random() < 0.7:  # rain blown in at a dock door
+            d = doors[int(rng.integers(len(doors)))]
+            cx, cy = d.x + float(rng.normal(0, 1.0)), d.y + float(rng.uniform(0.5, 3.0))
+        else:
+            cx, cy = float(rng.uniform(0, layout.width)), float(rng.uniform(0, layout.height))
+        r = float(rng.uniform(0.3, 1.5))
+        x0, y0 = _px(cx - r * 1.6, cy - r * 1.6)
+        x1, y1 = _px(cx + r * 1.6, cy + r * 1.6)
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h)
+        if x1 - x0 < 4 or y1 - y0 < 4:
+            continue
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32) * FLOOR_RES
+        d2 = ((xx - cx) ** 2 + (yy - cy) ** 2) / (r * r)
+        n = _noise_field(rng, x1 - x0, y1 - y0, ((max(2, int(0.4 / FLOOR_RES)), 0.35), (6, 0.1)))
+        a = np.clip((1.0 - d2 - n) / 0.12, 0.0, 1.0)[..., None]  # soft rim, see the worn coating
+        tex[y0:y1, x0:x1] = np.rint(tex[y0:y1, x0:x1] * (1.0 - 0.22 * a)).astype(np.uint8)
+        fin = finish[y0:y1, x0:x1].astype(np.float32)
+        finish[y0:y1, x0:x1] = np.rint(fin * (1.0 - a) + finish_value("puddle") * a).astype(np.uint8)
+
+    painted = np.zeros((h, w), bool)
+    tex = paint_layout(tex, layout, rng, painted)
+    finish[painted] = finish_value("paint")
+    tex = _tyre_marks(tex, layout, rng)
+    return tex, np.ascontiguousarray(finish)
+
+
+def polished_floor_texture(
+    layout,
+    rng: np.random.Generator,
+    base: tuple[float, float, float] = (125, 128, 130),
+) -> np.ndarray:
+    """Albedo of `shaded_floor_textures` (kept for callers that only need the colours)."""
+    return shaded_floor_textures(layout, rng, base)[0]
+
+
+def _tyre_marks(tex: np.ndarray, layout, rng: np.random.Generator) -> np.ndarray:
+    """Robots and forklifts run on the lane centrelines, wheels either side; they scuff
+    the floor where they turn."""
+    h, w = tex.shape[:2]
+    marks = np.zeros((h, w), np.float32)
+    nodes = layout.graph.nodes
+    for a, b in {tuple(sorted(e[:2])) for e in layout.graph.edges if e[0] != e[1]}:
+        pa, pb = np.array(nodes[a], float), np.array(nodes[b], float)
+        d = pb - pa
+        n = np.array([-d[1], d[0]]) / (np.linalg.norm(d) + 1e-9)
+        for off in (-0.27, 0.27, -0.45, 0.45):
+            if abs(off) > 0.3 and rng.random() < 0.6:
+                continue
+            o = off + float(rng.normal(0, 0.04))
+            p0 = (pa + n * o) / FLOOR_RES
+            p1 = (pb + n * o) / FLOOR_RES
+            cv2.line(
+                marks,
+                tuple(int(v) for v in np.round(p0 * 16)),
+                tuple(int(v) for v in np.round(p1 * 16)),
+                float(rng.uniform(0.04, 0.1)),
+                int(rng.integers(3, 6)),
+                cv2.LINE_AA,
+                4,
+            )
+    for xy in nodes.values():  # turning scuffs at the junctions
+        c = tuple(int(v) for v in np.round(np.array(xy) / FLOOR_RES * 16))
+        for _ in range(int(rng.integers(0, 3))):
+            r = int(float(rng.uniform(0.3, 1.0)) / FLOOR_RES * 16)
+            a0 = float(rng.uniform(0, 360))
+            cv2.ellipse(
+                marks, c, (r, r), 0.0, a0, a0 + float(rng.uniform(40, 120)),
+                float(rng.uniform(0.04, 0.09)), int(rng.integers(3, 6)), cv2.LINE_AA, 4,
+            )  # fmt: skip
+    marks = cv2.GaussianBlur(marks, (0, 0), 1.2)
+    marks *= 0.6 + 0.8 * cv2.resize(
+        rng.random((h // 25 + 2, w // 25 + 2)).astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR
+    )  # worn in places, faded in others
+    return np.clip(tex * (1.0 - marks[..., None]), 0, 255).astype(np.uint8)
 
 
 def _px(x: float, y: float) -> tuple[int, int]:
@@ -240,19 +573,25 @@ def _lane_borders(graph, shape: tuple[int, int]) -> np.ndarray:
     return (outer > 0) & (inner == 0)
 
 
-def paint_layout(tex: np.ndarray, layout, rng: np.random.Generator) -> np.ndarray:
-    """Painted zones, driving lanes, load spots and pedestrian walkways."""
+def paint_layout(
+    tex: np.ndarray, layout, rng: np.random.Generator, painted: np.ndarray | None = None
+) -> np.ndarray:
+    """Painted zones, driving lanes, load spots and pedestrian walkways. `painted`, if given
+    (bool, the texture's shape), is set where lines are painted."""
     overlay = tex.copy()
     tints = {"speed_limit": (60, 170, 200), "pedestrian": (90, 160, 90), "docking": (200, 160, 80)}
     for z in layout.zones:
         pts = np.array([_px(x, y) for x, y in z.polygon], np.int32)
         cv2.fillPoly(overlay, [pts], tints.get(z.kind, (150, 150, 150)))
     tex = cv2.addWeighted(overlay, 0.18, tex, 0.82, 0)
-    tex[_lane_borders(layout.graph, tex.shape[:2])] = meshes.jitter(rng, (35, 185, 225))
+    lines = np.zeros(tex.shape[:2], np.uint8)
+    borders = _lane_borders(layout.graph, tex.shape[:2])
+    tex[borders] = meshes.jitter(rng, (35, 185, 225))
+    lines[borders] = 1
     for a, b in layout.ped_edges:
-        cv2.line(
-            tex, _px(*layout.ped_nodes[a]), _px(*layout.ped_nodes[b]), meshes.jitter(rng, (80, 140, 60)), 22
-        )
+        pa, pb = _px(*layout.ped_nodes[a]), _px(*layout.ped_nodes[b])
+        cv2.line(tex, pa, pb, meshes.jitter(rng, (80, 140, 60)), 22)
+        cv2.line(lines, pa, pb, 1, 22)
     for st in layout.stations.values():
         if st.load_pose is None:
             continue
@@ -260,13 +599,77 @@ def paint_layout(tex: np.ndarray, layout, rng: np.random.Generator) -> np.ndarra
         corners = Pose2D(x, y, th).transform_points(
             np.array([[0.8, 0.6], [-0.8, 0.6], [-0.8, -0.6], [0.8, -0.6]])
         )
-        cv2.polylines(tex, [np.array([_px(*c) for c in corners], np.int32)], True, (225, 225, 225), 4)
+        pts = [np.array([_px(*c) for c in corners], np.int32)]
+        cv2.polylines(tex, pts, True, (225, 225, 225), 4)
+        cv2.polylines(lines, pts, True, 1, 4)
+    if painted is not None:
+        painted |= lines > 0
     return tex
 
 
 # ---------------------------------------------------------------------- scene from the World
 def _seed(*parts: object) -> int:
     return zlib.crc32(":".join(str(p) for p in parts).encode())
+
+
+def _wall_side(wall, layout) -> tuple[float, list[tuple[float, float]]]:
+    """Which local side of a wall faces the hall (+1 or -1), and the spans along it, in
+    its local frame, taken by boxes standing against it (docks, chargers, benches)."""
+    along_x = wall.length >= wall.width
+    short = min(wall.length, wall.width)
+    c, s = math.cos(wall.theta), math.sin(wall.theta)
+
+    def local(x: float, y: float) -> tuple[float, float]:
+        dx, dy = x - wall.x, y - wall.y
+        lx, ly = c * dx + s * dy, -s * dx + c * dy
+        return (lx, ly) if along_x else (ly, lx)  # (along, across)
+
+    inner = 1.0 if local(layout.width / 2, layout.height / 2)[1] >= 0 else -1.0
+    spans = []
+    for b in layout.boxes:
+        if b.kind == "wall":
+            continue
+        cb, sb = math.cos(b.theta), math.sin(b.theta)
+        pts = [
+            local(b.x + cb * hx - sb * hy, b.y + sb * hx + cb * hy)
+            for hx in (-b.length / 2, b.length / 2)
+            for hy in (-b.width / 2, b.width / 2)
+        ]
+        out = [inner * v - short / 2 for _, v in pts]  # distance out from the finished face
+        if min(out) < 1.5:
+            spans.append((min(u for u, _ in pts), max(u for u, _ in pts)))
+    return inner, spans
+
+
+def _aisle_ends(layout) -> list[tuple[float, float, float, float]]:
+    """Entrances of the aisles between parallel racks: (x, y, theta, aisle width), with
+    theta along the racks."""
+    racks = [b for b in layout.boxes if b.kind == "rack"]
+    out = []
+    for i, a in enumerate(racks):
+        for b in racks[i + 1 :]:
+            if abs(math.sin(a.theta - b.theta)) > 0.05:
+                continue
+            c, s = math.cos(a.theta), math.sin(a.theta)
+            along = (b.x - a.x) * c + (b.y - a.y) * s
+            across = -(b.x - a.x) * s + (b.y - a.y) * c
+            gap = abs(across) - (a.width + b.width) / 2
+            lo = max(-a.length / 2, along - b.length / 2)
+            hi = min(a.length / 2, along + b.length / 2)
+            if not (1.5 < gap < 5.0 and hi - lo > 2.0):
+                continue
+            if any(  # another rack in between: not the aisle of this pair
+                r is not a
+                and r is not b
+                and 0 < (-(r.x - a.x) * s + (r.y - a.y) * c) / across < 1
+                and lo < (r.x - a.x) * c + (r.y - a.y) * s < hi
+                for r in racks
+            ):
+                continue
+            for u in (lo - 0.4, hi + 0.4):
+                v = across / 2
+                out.append((a.x + u * c - v * s, a.y + u * s + v * c, a.theta, gap))
+    return out
 
 
 class WorldScene:
@@ -280,34 +683,107 @@ class WorldScene:
         self.world = world
         self.seed = appearance_seed
         self.max_range = max_range
-        self._cache: dict[tuple, tuple[np.ndarray, np.ndarray]] = {}
+        self._cache: dict[tuple, tuple[np.ndarray, ...]] = {}
         rng = np.random.default_rng(_seed(appearance_seed, "plant"))
         layout = world.layout
         self.static: list[Entity] = []
         wall_col = meshes.pick(rng, [(190, 195, 195), (170, 180, 190), (150, 150, 150), (200, 210, 215)])
         band = meshes.pick(rng, [(140, 90, 30), (30, 150, 235), (60, 130, 60), (50, 50, 160)])
+        look = meshes.wall_look(np.random.default_rng(_seed(appearance_seed, "walls")), wall_col, band)
+        self.light = shading.PlantLook.sample(np.random.default_rng(_seed(appearance_seed, "light")), layout)
         for b in layout.boxes:
             brng = np.random.default_rng(_seed(appearance_seed, b.id))
             if b.kind == "wall":
-                m = meshes.wall(brng, b.length, b.width, b.height, wall_col, band)
+                inner, keepout = _wall_side(b, layout)
+                m = meshes.wall(brng, b.length, b.width, b.height, wall_col, band, look, inner, keepout)
+            elif b.kind == "dock_door":
+                m = meshes.dock_door(brng, b.length, b.width, b.height, b.id in self.light.open_doors)
             else:
                 m = meshes.STATIC_BUILDERS[b.kind](brng, b.length, b.width, b.height)
             verts, cols = m.transformed(b.x, b.y, b.theta)
-            self.static.append(Entity(verts, cols, id=b.id))
+            self.static.append(
+                Entity(
+                    verts, cols, id=b.id, mats=m.materials(), smooth=m.smooth_flags(), casts=m.shadow_flags()
+                )
+            )
+        walls = [b.height for b in layout.boxes if b.kind == "wall"]
+        roof_z = max(walls) if walls else 8.0
+        srng = np.random.default_rng(_seed(appearance_seed, "signs"))
+        sign_look = (
+            meshes.pick(srng, [(25, 195, 240), (150, 90, 30), (60, 140, 40), (235, 235, 235)]),
+            meshes.pick(srng, [(30, 30, 30), (240, 240, 240)]),
+        )
+        for k, (x, y, theta, across) in enumerate(_aisle_ends(layout)):
+            m = meshes.aisle_sign(srng, across, float(srng.uniform(4.8, 5.8)), roof_z - 0.25, sign_look)
+            verts, cols = m.transformed(x, y, theta)
+            self.static.append(
+                Entity(
+                    verts,
+                    cols,
+                    id=f"sign_{k}",
+                    mats=m.materials(),
+                    smooth=m.smooth_flags(),
+                    casts=m.shadow_flags(),
+                )
+            )
+        if walls:  # roof structure (the roof itself is a texture: see shading.PlantLights)
+            lamps = shading.lamp_positions(layout.width, layout.height, self.light.pitch)
+            m = meshes.roof(
+                np.random.default_rng(_seed(appearance_seed, "roof")),
+                layout.width,
+                layout.height,
+                max(walls),
+                [b.x for b in layout.boxes if b.kind == "column"],
+                np.unique(lamps[:, 0]),
+                np.unique(lamps[:, 1]),
+            )
+            verts, cols = m.arrays()
+            self.static.append(
+                Entity(
+                    verts,
+                    cols,
+                    id="roof",
+                    mats=m.materials(),
+                    smooth=m.smooth_flags(),
+                    casts=m.shadow_flags(),
+                )
+            )
         base = meshes.pick(rng, [(125, 128, 130), (100, 105, 105), (150, 150, 145), (105, 115, 100)])
         self.floor = Floor(paint_layout(floor_texture(layout.width, layout.height, rng, base), layout, rng))
+        self._floor_base = base
+        self._plant: shading.PlantLights | None = None
+        self._shaded_floor: Floor | None = None
 
-    def _local(self, key: tuple, builder) -> tuple[np.ndarray, np.ndarray]:
+    @property
+    def plant(self) -> shading.PlantLights:
+        """Lamps, roof and baked static shadows, built on first use (shaded style only)."""
+        if self._plant is None:
+            self._plant = shading.PlantLights(
+                self.world.layout, self.static, _seed(self.seed, "lamps"), self.light
+            )
+        return self._plant
+
+    @property
+    def shaded_floor(self) -> Floor:
+        """Concrete and epoxy floors with their finishes, built on first use (shaded style only)."""
+        if self._shaded_floor is None:
+            rng = np.random.default_rng(_seed(self.seed, "floor"))
+            tex, finish = shaded_floor_textures(self.world.layout, rng, self._floor_base)
+            self._shaded_floor = Floor(tex, finish=finish)
+        return self._shaded_floor
+
+    def _local(self, key: tuple, builder) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         if key not in self._cache:
-            self._cache[key] = builder(np.random.default_rng(_seed(self.seed, *key[:2]))).arrays()
+            mesh = builder(np.random.default_rng(_seed(self.seed, *key[:2])))
+            self._cache[key] = (*mesh.arrays(), mesh.materials(), mesh.smooth_flags())
         return self._cache[key]
 
     def _entity(self, key, builder, pose: Pose2D, cls: str | None, oid: str, z: float = 0.0) -> Entity:
-        verts, cols = self._local(key, builder)
+        verts, cols, mats, smooth = self._local(key, builder)
         out = meshes.transform(verts, pose.x, pose.y, pose.theta)
         if z:
             out[..., 2] += z
-        return Entity(out, cols, cls, oid, pose)
+        return Entity(out, cols, cls, oid, pose, mats, smooth)
 
     def build(self, viewer_id: str | None = None, hide_own_load: bool = True) -> Scene:
         w = self.world
@@ -369,7 +845,7 @@ class WorldScene:
                         r.id,
                     )
                 )
-        return Scene(ents, self.floor)
+        return Scene(ents, self.floor, plant=self.plant, shaded_floor=self.shaded_floor)
 
 
 # ---------------------------------------------------------------------- rasteriser
@@ -391,12 +867,30 @@ def _clip_near(poly: np.ndarray) -> np.ndarray:
 class Renderer:
     def __init__(self, intrinsics: CameraIntrinsics = DEFAULT_INTRINSICS) -> None:
         self.intr = intrinsics
+        self._super: dict[int, Renderer] = {}
         i = intrinsics
         self._u = np.arange(i.width, dtype=np.float64)
         self._v = np.arange(i.height, dtype=np.float64)
         self._xn = ((self._u - i.cx) / i.fx).astype(np.float32)
         self._yn = ((self._v - i.cy) / i.fy).astype(np.float32)
         self._mask = np.zeros((i.height, i.width), np.uint8)
+
+    def supersampled(self, factor: int) -> Renderer:
+        """Renderer of the same camera at `factor` times the resolution (pixel centres line up)."""
+        if factor <= 1:
+            return self
+        if factor not in self._super:
+            i = self.intr
+            hi = CameraIntrinsics(
+                i.width * factor,
+                i.height * factor,
+                i.fx * factor,
+                i.fy * factor,
+                (i.cx + 0.5) * factor - 0.5,
+                (i.cy + 0.5) * factor - 0.5,
+            )
+            self._super[factor] = Renderer(hi)
+        return self._super[factor]
 
     def _draw_floor(self, floor: Floor, background, centre: np.ndarray, rot: np.ndarray) -> np.ndarray:
         right, down, fwd = rot.astype(np.float32)
@@ -423,9 +917,8 @@ class Renderer:
         return img
 
     def render(self, scene: Scene, cam: CameraPose, lighting: Lighting | None = None) -> _Raster:
-        intr = self.intr
+        """Flat-shaded frame plus the buffers the ground truth is computed from."""
         lighting = lighting or Lighting()
-        w, h = intr.width, intr.height
         centre = np.array([cam.x, cam.y, cam.z])
         rot = camera_rotation(cam.yaw, cam.pitch, cam.roll)
         light = np.array(lighting.direction, float)
@@ -435,11 +928,108 @@ class Renderer:
         floor_gain = np.array(lighting.tint) * (lighting.ambient + lighting.diffuse * light[2])
         img = cv2.multiply(img, (float(floor_gain[0]), float(floor_gain[1]), float(floor_gain[2]), 1.0))
 
+        g = self._geometry(scene, centre, rot)
+        if g.keep is None:
+            return _Raster(img, g.zinv, g.ids, {})
+        shade = lighting.ambient + lighting.diffuse * np.clip(g.normals @ light, 0.0, None)
+        face_colors = np.clip(g.colors * shade[:, None] * np.array(lighting.tint), 0, 255).astype(np.uint8)
+        ids, face_buf = g.ids, g.face_buf
+        if compose is not None and g.compiled:
+            compose(img, ids, face_buf, face_colors, g.owner.astype(np.int64))
+            return _Raster(img, g.zinv, ids, g.polys)
+        drawn = face_buf > 0
+        idx = face_buf[drawn] - 1
+        img[drawn] = face_colors[idx]
+        ids[drawn] = g.owner[idx]
+        return _Raster(img, g.zinv, ids, g.polys)
+
+    def render_shaded(self, scene: Scene, cam: CameraPose, look: shading.Shading) -> np.ndarray:
+        """Linear HDR frame (h, w, 3) of the shaded renderer (`shading.py`); needs `scene.plant`."""
+        plant = scene.plant
+        if plant is None:
+            raise ValueError("the shaded renderer needs the plant lighting (Scene.plant)")
+        intr = self.intr
+        centre = np.array([cam.x, cam.y, cam.z])
+        rot = camera_rotation(cam.yaw, cam.pitch, cam.roll)
+        g = self._geometry(scene, centre, rot)
+
+        # floor albedo and the roof (direct and mirrored in the floor): texture look-ups
+        fl = scene.shaded_floor or scene.floor
+        floor = self._draw_floor(fl, (0, 0, 0), centre, rot)
+        if fl.finish is not None:
+            finish = self._draw_floor(
+                replace(fl, texture=fl.finish), tuple(DEFAULT_FINISH.tolist()), centre, rot
+            )
+        else:
+            finish = np.empty((*floor.shape[:2], 4), np.uint8)
+            finish[:] = DEFAULT_FINISH
+        right, down, fwd = rot.astype(np.float32)
+        xn, yn = self._xn[None, :], self._yn[:, None]
+        d = [right[k] * xn + down[k] * yn + fwd[k] for k in range(3)]
+        dz = np.where(np.abs(d[2]) < 1e-6, np.float32(1e-6), d[2])
+        sky = self._plane_lookup(plant.roof_tex, centre, d, dz, plant.roof)
+        # the mirrored roof is blurred anyway: half resolution (the kernel reads [y >> 1, x >> 1])
+        half = [a[::2, ::2] for a in d]
+        refl = self._plane_lookup(plant.roof_blur, centre, half, dz[::2, ::2], -plant.roof)
+        # a polished floor smears reflections along the view direction (vertical in the image),
+        # a coated one much less: the floor's roughness picks between the two
+        hr = refl.shape[0]
+        refl_sharp = cv2.GaussianBlur(refl, (0, 0), sigmaX=0.5, sigmaY=hr * REFL_SHARP)
+        refl = cv2.GaussianBlur(refl, (0, 0), sigmaX=max(0.5, hr / 300), sigmaY=hr / 18)
+
+        n_faces = 0 if g.keep is None else len(g.keep)
+        if n_faces:
+            ents = scene.entities
+            counts = [len(e.verts) for e in ents]
+            all_verts = np.concatenate([e.verts for e in ents])[g.keep]
+            mats = np.concatenate(
+                [e.mats if e.mats is not None else np.zeros(len(e.verts), np.int64) for e in ents]
+            )[g.keep]
+            seeds = np.concatenate(
+                [
+                    (np.arange(n, dtype=np.int64) * 7919 + _seed(e.id)) & 0x3FFFFFFF
+                    for e, n in zip(ents, counts, strict=True)
+                ]
+            )[g.keep]
+            origin, u, v, ext = shading.face_frames(all_verts, g.normals)
+            albedo = shading.SRGB_TO_LINEAR[np.clip(np.rint(g.colors), 0, 255).astype(np.intp)]
+        else:
+            origin = u = v = albedo = g.normals = np.zeros((1, 3))
+            ext = np.zeros((1, 4))
+            mats = seeds = np.zeros(1, np.int64)
+        moving = [e for e in scene.entities if e.pose is not None]
+        ahead = (centre[0] + 6.0 * math.cos(cam.yaw), centre[1] + 6.0 * math.sin(cam.yaw))
+        dyn, dyn_origin = plant.dynamic_occlusion(moving, *ahead)
+        p = plant.vector(look)
+        out = np.empty((intr.height, intr.width, 3))
+        shading.shade(
+            out, g.face_buf, g.zinv, self._xn.astype(np.float64), self._yn.astype(np.float64), centre,
+            np.ascontiguousarray(rot), np.ascontiguousarray(g.normals), np.ascontiguousarray(albedo),
+            mats.astype(np.int64), origin, u, v, ext, seeds.astype(np.int64), shading.MAT_SPEC,
+            floor, finish, shading.SRGB_TO_LINEAR, sky, refl, refl_sharp, plant.occ, *plant.occ_origin, plant.occ_res, plant.wide, *plant.wide_origin, plant.wide_res,
+            dyn, *dyn_origin, shading.DYN_RES, shading.OCC_LAYERS, plant.grid, p,
+        )  # fmt: skip
+        return out
+
+    @staticmethod
+    def _plane_lookup(tex: np.ndarray, centre: np.ndarray, d, dz: np.ndarray, z: float) -> np.ndarray:
+        """Texture of the horizontal plane at height `z` along every pixel ray."""
+        t = np.float32(z - centre[2]) / dz
+        res = np.float32(shading.CEIL_RES)
+        mx = (np.float32(centre[0]) + t * d[0]) / res
+        my = (np.float32(centre[1]) + t * d[1]) / res
+        return cv2.remap(tex, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+    def _geometry(self, scene: Scene, centre: np.ndarray, rot: np.ndarray) -> _Geometry:
+        """Visible faces, their inverse depth and the per-pixel face index."""
+        intr = self.intr
+        w, h = intr.width, intr.height
         zinv = np.zeros((h, w))
         face_buf = np.zeros((h, w), np.int32)  # 0 = no face
         ids = np.full((h, w), -1, np.int32)
+        empty = _Geometry(zinv, face_buf, ids, {})
         if not scene.entities:
-            return _Raster(img, zinv, ids, {})
+            return empty
         verts = np.concatenate([e.verts for e in scene.entities])
         colors = np.concatenate([e.colors for e in scene.entities])
         owner = np.repeat(np.arange(len(scene.entities)), [len(e.verts) for e in scene.entities])
@@ -464,13 +1054,10 @@ class Renderer:
         )
         keep = np.flatnonzero(facing & ~outside)
         if keep.size == 0:
-            return _Raster(img, zinv, ids, {})
+            return empty
         cam_v, z, normals, owner = cam_v[keep], z[keep], normals[keep], owner[keep]
         normals = normals / (np.linalg.norm(normals, axis=1, keepdims=True) + 1e-12)
-        shade = lighting.ambient + lighting.diffuse * np.clip(normals @ light, 0.0, None)
-        face_colors = np.clip(colors[keep] * shade[:, None] * np.array(lighting.tint), 0, 255).astype(
-            np.uint8
-        )
+        colors = colors[keep]
 
         # inverse depth of a plane is affine in pixel coordinates: 1/z = a*u + b*v + c
         n_cam = normals @ rot.T
@@ -500,13 +1087,14 @@ class Renderer:
         fixed = np.rint((proj - box_lo[:, None, :]) * (1 << _SHIFT)).astype(np.int32)
         polys: dict[int, list[np.ndarray]] = {}
         mask_buf = self._mask
+        geo = _Geometry(zinv, face_buf, ids, polys, keep, normals, owner, colors)
         if raster_faces is not None:
             self._raster_compiled(
                 np.flatnonzero(visible_face), needs_clip, cam_v, proj, fixed, box_lo, box_hi,
                 owner, annotated, pa, pb, pc, zinv, face_buf, polys,
             )  # fmt: skip
-            compose(img, ids, face_buf, face_colors, owner.astype(np.int64))
-            return _Raster(img, zinv, ids, polys)
+            geo.compiled = True
+            return geo
         # plain Python scalars: indexing numpy arrays one element at a time dominates this loop
         owners, clips, ann = owner.tolist(), needs_clip.tolist(), annotated.tolist()
         lo_l, hi_l = box_lo.tolist(), box_hi.tolist()
@@ -541,12 +1129,7 @@ class Renderer:
             sel &= depth > zroi
             np.copyto(zroi, depth, where=sel)
             np.copyto(face_buf[v0:v1, u0:u1], k + 1, where=sel)
-
-        drawn = face_buf > 0
-        idx = face_buf[drawn] - 1
-        img[drawn] = face_colors[idx]
-        ids[drawn] = owner[idx]
-        return _Raster(img, zinv, ids, polys)
+        return geo
 
     def _raster_compiled(
         self, vis, needs_clip, cam_v, proj, fixed, box_lo, box_hi, owner, annotated, pa, pb, pc,
@@ -627,6 +1210,7 @@ def annotate(
     cam: CameraPose,
     mount_x: float,
     min_pixels: int = 12,
+    warp: LensWarp | None = None,
 ) -> list[Annotation]:
     out: list[Annotation] = []
     h, w = raster.ids.shape
@@ -679,6 +1263,8 @@ def annotate(
             pc = (pts - centre) @ rot.T
             zc = np.maximum(pc[:, 2], 1e-3)
             uv = np.stack([intr.fx * pc[:, 0] / zc + intr.cx, intr.fy * pc[:, 1] / zc + intr.cy], axis=1)
+            if warp is not None:
+                uv = warp.forward(uv)
             vis = np.zeros(len(uv), np.uint8)
             if view < KP_FACE_MAX_ANGLE:
                 for k, (u, v) in enumerate(uv):
@@ -700,8 +1286,14 @@ def render_scene(
     params: DomainParams | None = None,
     rng: np.random.Generator | None = None,
     ground_truth: bool = True,
-) -> tuple[np.ndarray, FrameGT]:
-    """Render `scene` from a robot at `viewer` with a camera at `mount`."""
+    sensor: bool = False,
+):
+    """Render `scene` from a robot at `viewer` with a camera at `mount`.
+
+    Returns (image, ground truth) at the resolution of `renderer` (what perception gets).
+    The shaded style renders the sensor at `params.supersample` times that resolution,
+    applies the sensor effects there and downsamples; with `sensor=True` that full
+    sensor frame is returned as a third value (the dashboard view)."""
     params = params or DomainParams()
     rng = rng or np.random.default_rng(0)
     true_mount = replace(
@@ -712,10 +1304,101 @@ def render_scene(
     )
     c = viewer.compose(Pose2D(true_mount.x, 0.0, 0.0))
     cam = CameraPose(c.x, c.y, true_mount.height, viewer.theta, true_mount.pitch, true_mount.roll)
-    raster = renderer.render(scene, cam, params.lighting)
-    anns = annotate(scene, raster, viewer, renderer.intr, cam, mount.x) if ground_truth else []
-    img = apply_effects(raster.image, params.effects, rng)
-    return img, FrameGT(anns, renderer.intr, mount, true_mount)
+    intr = renderer.intr
+    warp = LensWarp(intr, params.effects) if params.effects.warped else None
+    if params.style == "shaded" and scene.plant is not None:
+        k = max(1, params.supersample)
+        fx = params.effects
+        if k > 1:  # effects are specified at the output resolution
+            fx = replace(
+                fx,
+                blur_sigma=fx.blur_sigma * k,
+                motion_blur=fx.motion_blur * k,
+                noise_sigma=fx.noise_sigma * k,
+            )
+        sensor_renderer = renderer.supersampled(k)
+        if gpu.available():
+            full = gpu.render_sensor(scene, cam, sensor_renderer.intr, params.shading, fx, rng)
+        else:
+            hdr = sensor_renderer.render_shaded(scene, cam, params.shading)
+            full = shading.sensor(hdr, params.shading, fx, rng)
+        if warp is not None:  # the optics and the read-out work on the sensor frame
+            full = LensWarp(intr, params.effects, k).image(full)
+        img = cv2.resize(full, (intr.width, intr.height), interpolation=cv2.INTER_AREA) if k > 1 else full
+        img = camera_output(img, params.effects)
+        # the ground truth comes from a flat raster at the output resolution: same geometry
+        anns = []
+        if ground_truth:
+            raster = renderer.render(scene, cam)
+            raster = warp.raster(raster) if warp is not None else raster
+            anns = annotate(scene, raster, viewer, intr, cam, mount.x, warp=warp)
+    else:
+        raster = renderer.render(scene, cam, params.lighting)
+        raster = warp.raster(raster) if warp is not None else raster
+        anns = annotate(scene, raster, viewer, intr, cam, mount.x, warp=warp) if ground_truth else []
+        img = full = apply_effects(raster.image, params.effects, rng)
+    gt = FrameGT(anns, intr, mount, true_mount)
+    return (img, gt, full) if sensor else (img, gt)
+
+
+class LensWarp:
+    """Radial distortion and rolling-shutter skew of a camera, as a map from ideal pinhole
+    pixels to the pixels of the real image (at `intr`), and back for `cv2.remap`."""
+
+    def __init__(self, intr: CameraIntrinsics, fx: Effects, scale: float = 1.0) -> None:
+        self.fx, self.fy = intr.fx * scale, intr.fy * scale
+        self.cx, self.cy = (intr.cx + 0.5) * scale - 0.5, (intr.cy + 0.5) * scale - 0.5
+        self.w, self.h = int(round(intr.width * scale)), int(round(intr.height * scale))
+        self.k1, self.k2 = fx.k1, fx.k2
+        self.shift = fx.rolling * scale
+
+    def forward(self, uv: np.ndarray) -> np.ndarray:
+        """Ideal pixels (N,2) -> pixels of the distorted, skewed image."""
+        uv = np.asarray(uv, float)
+        x, y = (uv[:, 0] - self.cx) / self.fx, (uv[:, 1] - self.cy) / self.fy
+        r2 = x * x + y * y
+        f = 1.0 + self.k1 * r2 + self.k2 * r2 * r2
+        u, v = x * f * self.fx + self.cx, y * f * self.fy + self.cy
+        return np.stack([u + self.shift * (v / max(1, self.h - 1) - 0.5), v], axis=1)
+
+    def maps(self) -> tuple[np.ndarray, np.ndarray]:
+        """For every pixel of the real image, where to sample the ideal one."""
+        v, u = np.mgrid[0 : self.h, 0 : self.w].astype(np.float64)
+        u = u - self.shift * (v / max(1, self.h - 1) - 0.5)
+        xd, yd = (u - self.cx) / self.fx, (v - self.cy) / self.fy
+        x, y = xd.copy(), yd.copy()
+        for _ in range(6):  # invert the radial model by fixed-point iteration
+            r2 = x * x + y * y
+            f = 1.0 + self.k1 * r2 + self.k2 * r2 * r2
+            x, y = xd / f, yd / f
+        return (x * self.fx + self.cx).astype(np.float32), (y * self.fy + self.cy).astype(np.float32)
+
+    def image(self, img: np.ndarray, nearest: bool = False, fill: float = 0) -> np.ndarray:
+        mx, my = self.maps()
+        interp = cv2.INTER_NEAREST if nearest else cv2.INTER_LINEAR
+        border = cv2.BORDER_CONSTANT if nearest else cv2.BORDER_REPLICATE
+        return cv2.remap(img, mx, my, interp, borderMode=border, borderValue=fill)
+
+    def raster(self, r: _Raster) -> _Raster:
+        """The flat raster the ground truth is read from, seen through this camera."""
+        ids = self.image(r.ids.astype(np.float32), nearest=True, fill=-1)
+        zinv = self.image(r.zinv.astype(np.float32), nearest=True, fill=0).astype(r.zinv.dtype)
+        img = self.image(r.image) if r.image is not None else None
+        polys = {k: [self.forward(p) for p in v] for k, v in r.polys.items()}
+        return _Raster(img, zinv, ids.astype(r.ids.dtype), polys)
+
+
+def camera_output(img: np.ndarray, fx: Effects) -> np.ndarray:
+    """What the camera's processing does at its output resolution: sharpening (halos at
+    edges, amplified noise) and JPEG compression."""
+    if fx.sharpen > 0:
+        blur = cv2.GaussianBlur(img, (0, 0), 1.0)
+        img = cv2.addWeighted(img, 1.0 + fx.sharpen, blur, -fx.sharpen, 0.0)
+    if fx.jpeg_quality > 0:
+        ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, int(fx.jpeg_quality)])
+        if ok:
+            img = cv2.imdecode(buf, cv2.IMREAD_COLOR)
+    return img
 
 
 def mount_for(kind: str) -> CameraMount:

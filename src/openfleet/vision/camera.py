@@ -71,23 +71,36 @@ class RobotCamera:
         self.rng = np.random.default_rng((seed, zlib.crc32(robot_id.encode())))
         if params is None:
             params = DomainParams(
-                effects=Effects(noise_sigma=2.0),
+                effects=Effects(noise_sigma=1.0),  # a clean view: no camera processing
                 pitch=float(self.rng.normal(0, 0.003)),
                 roll=float(self.rng.normal(0, 0.002)),
                 height_offset=float(self.rng.normal(0, 0.004)),
             )
         self.params = params
+        self.last_full: np.ndarray | None = None
 
     @property
     def mount(self) -> CameraMount:
         return mount_for(self.world.robots[self.robot_id].spec.kind)
 
     def capture(self, ground_truth: bool = True) -> tuple[np.ndarray, FrameGT]:
+        """Image at `intrinsics` resolution (what perception runs on) and the ground truth.
+
+        The full sensor frame (twice the resolution with the shaded renderer) is kept in
+        `last_full` for display."""
         robot = self.world.robots[self.robot_id]
         scene = self.scene.build(self.robot_id)
-        return render_scene(
-            self.renderer, scene, robot.pose, self.mount, self.params, self.rng, ground_truth=ground_truth
+        img, gt, self.last_full = render_scene(
+            self.renderer,
+            scene,
+            robot.pose,
+            self.mount,
+            self.params,
+            self.rng,
+            ground_truth=ground_truth,
+            sensor=True,
         )
+        return img, gt
 
 
 def draw_detections(
@@ -100,13 +113,19 @@ def draw_detections(
 ) -> np.ndarray:
     """Copy of `image` with boxes, labels and keypoints.
 
-    `detections` are `perception.Detection`-like objects. `poses` maps a detection
-    index to (Pose2D, quality) from `estimate_load_pose`; with `mount` given, the
-    estimated footprint and heading are projected onto the floor as well.
+    `detections` are `perception.Detection`-like objects in `intrinsics` pixels. `poses`
+    maps a detection index to (Pose2D, quality) from `estimate_load_pose`; with `mount`
+    given, the estimated footprint and heading are projected onto the floor as well.
+    The output is `scale` times the detection frame: an image at that size (the full
+    sensor frame) is drawn on as it is, a smaller one is enlarged first.
     """
     out = image.copy()
-    if scale != 1:
-        out = cv2.resize(out, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR)
+    if scale == 1 and out.shape[1] > intrinsics.width:  # full sensor frame
+        scale = round(out.shape[1] / intrinsics.width)
+    if out.shape[1] != intrinsics.width * scale:
+        out = cv2.resize(
+            out, (intrinsics.width * scale, intrinsics.height * scale), interpolation=cv2.INTER_LINEAR
+        )
     for i, det in enumerate(detections):
         color = CLASS_COLORS.get(det.cls, (255, 255, 255))
         x0, y0, x1, y1 = (int(round(v * scale)) for v in det.bbox)
@@ -131,10 +150,11 @@ def draw_detections(
                 if (z > 0.1).all():
                     pts = np.rint(uv * scale).astype(np.int32)
                     cv2.polylines(out, [pts], True, (255, 255, 255), 1, cv2.LINE_AA)
-        ty = y0 - 3 if y0 > 12 else y0 + 11
-        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.35, 1)
+        font = 0.35 if scale == 1 else 0.45
+        ty = y0 - 3 if y0 > 12 else y0 + 11 + (4 if scale > 1 else 0)
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font, 1)
         cv2.rectangle(out, (x0, ty - th - 2), (x0 + tw + 2, ty + 2), (0, 0, 0), -1)
-        cv2.putText(out, label, (x0 + 1, ty), cv2.FONT_HERSHEY_SIMPLEX, 0.35, color, 1, cv2.LINE_AA)
+        cv2.putText(out, label, (x0 + 1, ty), cv2.FONT_HERSHEY_SIMPLEX, font, color, 1, cv2.LINE_AA)
     return out
 
 

@@ -29,6 +29,12 @@ log = logging.getLogger(__name__)
 EXT = "openfleet/v1"
 
 
+def _display_frame(cam, img: np.ndarray) -> np.ndarray:
+    """The full sensor frame for the dashboard when the camera has one, else `img`."""
+    full = getattr(cam, "last_full", None)
+    return img if full is None else full
+
+
 @dataclass
 class ActionState:
     action: dict
@@ -679,7 +685,7 @@ class RobotAgent:
         try:
             img, _gt = cam.capture(ground_truth=False)
             dets = self.perception.detect(img)
-            self.last_image = (img, dets)
+            self.last_image = (_display_frame(cam, img), dets)
             cands = [d for d in dets if d.cls == task.load_kind]
             best = None
             for d in sorted(cands, key=lambda d: -d.conf):
@@ -705,7 +711,7 @@ class RobotAgent:
         try:
             img, _gt = cam.capture(ground_truth=False)
             dets = self.perception.detect(img)
-            self.last_image = (img, dets)
+            self.last_image = (_display_frame(cam, img), dets)
             out = []
             for d in dets:
                 if d.cls in ("person", "forklift"):

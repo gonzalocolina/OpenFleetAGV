@@ -11,13 +11,17 @@ the project must train and run on a laptop-class CPU (AMD Ryzen 5 6600H, 6 cores
 * **Choice:** a purpose-built simulator in Python/NumPy (`openfleet.sim`): rigid 2D physics for
   differential-drive robots, analytical lidar ray casting (~1 ms per 360-beam scan), wheel odometry
   with scale error and slip, people and manually driven forklifts with realistic (non-cooperative)
-  behaviour, and a software renderer for the onboard RGB camera (`openfleet.vision.render`).
+  behaviour, and a renderer for the onboard RGB camera (`openfleet.vision.render`). The renderer draws
+  on the GPU through headless OpenGL (EGL) when one is available, and falls back to a NumPy/Numba
+  software rasteriser with the same lighting model otherwise (the GPU adds anti-aliasing and
+  screen-space ambient occlusion, and is about 3x faster); `OPENFLEET_RENDER=auto|gpu|cpu`
+  picks the backend. Labels always come from the CPU rasteriser, so they do not depend on it.
 * **Why:** six robots with lidar + camera, plus training data generation, plus CI, must run on a
   CPU. Gazebo with six camera sensors needs a GPU for rendering at useful rates, and Isaac Sim
   requires an RTX GPU. A custom sim also gives exact ground truth for every metric (localisation
   error, docking alignment, human clearance), and makes runs deterministic and faster than real time.
-* **Cost:** physics and rendering are simplified (no suspension, no 3D dynamics, flat-shaded
-  images). This is mitigated by a ROS 2 bridge (so standard tools such as slam_toolbox run against
+* **Cost:** physics and rendering are simplified (no suspension, no 3D dynamics, a
+  rasterised rather than path-traced camera). This is mitigated by a ROS 2 bridge (so standard tools such as slam_toolbox run against
   the same world, see `docs/ros2.md`) and an exporter of the layout to a Gazebo SDF world for
   people with a GPU.
 

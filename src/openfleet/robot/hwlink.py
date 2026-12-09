@@ -150,6 +150,8 @@ class HardwareService:
         if cam is None:
             cam = self._cameras[serial] = RobotCamera(self.world, serial)
         image, _gt = cam.capture(ground_truth=False)
+        if cam.last_full is not None:  # the whole sensor frame; the robot downsamples it
+            image = cam.last_full
         ok, buf = cv2.imencode(".jpg", image, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
         if not ok:
             return {"error": "encode failed"}
@@ -157,7 +159,10 @@ class HardwareService:
 
 
 class RemoteCamera:
-    """Pixels from the simulator. Intrinsics and mount are the robot's own calibration."""
+    """Pixels from the simulator. Intrinsics and mount are the robot's own calibration.
+
+    The sensor frame may be larger than `intrinsics` (an integer multiple): `capture`
+    downsamples it for perception and keeps the original in `last_full` for display."""
 
     def __init__(self, hw: RemoteHardware) -> None:
         from openfleet.vision.camera_model import DEFAULT_INTRINSICS, CameraMount
@@ -166,6 +171,7 @@ class RemoteCamera:
         self.hw = hw
         self.intrinsics = DEFAULT_INTRINSICS
         self.mount = CameraMount(x=spec.camera_x, height=spec.camera_height)
+        self.last_full: np.ndarray | None = None
 
     def capture(self, ground_truth: bool = False) -> tuple[np.ndarray, None]:
         import cv2
@@ -177,6 +183,10 @@ class RemoteCamera:
         image = cv2.imdecode(raw, cv2.IMREAD_COLOR)
         if image is None:
             raise RuntimeError("camera JPEG did not decode")
+        self.last_full = image
+        size = (self.intrinsics.width, self.intrinsics.height)
+        if (image.shape[1], image.shape[0]) != size:
+            image = cv2.resize(image, size, interpolation=cv2.INTER_AREA)
         return image, None
 
 

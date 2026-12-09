@@ -2,8 +2,8 @@
 
 Robots find pallets and kitting carts with their forward camera, estimate their pose to
 dock to them, and detect people, manual forklifts and other robots. Everything runs on a
-CPU: the images come from a small software renderer, the detector is trained on them and
-shipped as ONNX.
+CPU: the images come from a renderer (OpenGL when a GPU is available, a software
+rasteriser otherwise), the detector is trained on them and shipped as ONNX.
 
 ```
 World ──► render.py ──► 320×240 BGR frame ──► perception.py ──► detections
@@ -45,23 +45,36 @@ is in [0, 1]; 0 means the keypoints were unusable (the `Perception` method then 
 | File | Content |
 |---|---|
 | `camera_model.py` | intrinsics (320×240, 70° HFOV), camera mount, classes, load keypoints |
-| `meshes.py` | procedural geometry: EUR pallet (boards, 9 blocks, fork pockets), goods, cart, people, forklift, robots, racking, conveyors, distractors |
-| `render.py` | renderer, domain randomisation, ground truth (boxes, visibility, keypoints, poses) |
+| `meshes.py` | procedural geometry: EUR pallet (boards, 9 blocks, fork pockets), goods, cart, people, forklift, robots, racking, conveyors, walls, roof, signs, distractors |
+| `render.py` | scene assembly, domain randomisation, lens warp, ground truth (boxes, visibility, keypoints, poses) |
+| `shading.py`, `gpu.py` | lighting, textures and the CPU (Numba) and GPU (OpenGL) shading backends |
 | `camera.py` | `RobotCamera`, overlay drawing, JPEG encoding |
 | `targets.py`, `model.py` | target encoding; network and losses (torch, training only) |
 | `perception.py` | ONNX inference, decoding, load pose, ground projection |
 
 ### Renderer
 
-The floor is drawn by mapping each pixel ray onto a painted floor texture (lanes, zones,
-walkways, load spots). All other surfaces are flat-shaded quads with a directional plus
-ambient light: back-face culling, near-plane clipping, OpenCV polygon fill. Instead of a
-pure painter's algorithm each polygon is depth tested (inverse depth of a plane is affine
-in pixel coordinates), because long racks and walls cannot be ordered reliably against
-small objects and the ground truth needs exact occlusion. Domain randomisation covers
-light direction and colour, materials, exposure, gamma, blur, motion blur, noise,
-vignetting and camera pitch, roll and height jitter. A robot does not see its own body or
-the load it carries.
+Geometry is procedural (`meshes.py`): racking with beam labels and end protectors, pallets,
+goods, carts, people, forklifts, robots, walls in three construction styles (precast,
+block, sandwich panel) with doors, fittings and services, a roof structure (trusses or
+rafters, purlins, sprinkler lines, ducts, cable trays), aisle signs and floor clutter.
+
+Two backends draw it with the same lighting model, picked by `OPENFLEET_RENDER=auto|gpu|cpu`:
+headless OpenGL through EGL (`gpu.py`, with anti-aliasing and screen-space ambient
+occlusion) and a Numba software rasteriser (`shading.py`) as the fallback. Light comes
+from a per-plant look: linear or round lamps on a grid with a tint (neutral, cool, warm,
+sodium), and in daytime plants skylights and sun through open dock doors. It is precomputed
+per plant as an irradiance grid and combined with baked occlusion from static structure.
+Surfaces get procedural textures (concrete, blockwork, panel ribs, wood, cardboard, stretch
+wrap) and wear (grime at the foot of walls, scuffs on painted guards, dirt on the floor
+along walls and obstacles). The ground truth always comes from the CPU rasteriser, which
+depth tests every polygon, so labels do not depend on the backend.
+
+Dataset frames are rendered at twice the resolution and downsampled. Domain randomisation
+covers materials, exposure, gamma, blur, motion blur, noise, vignetting, lens distortion,
+rolling shutter, and camera pitch, roll and height jitter; boxes, keypoints and masks are
+warped with the image. The robots' live camera shows a clean frame with light sensor noise only.
+A robot does not see its own body or the load it carries.
 
 ### Keypoints and pose
 
@@ -133,24 +146,24 @@ uv run pytest tests/vision
 
 All numbers come from `scripts/eval_vision.py` ([`results/vision_eval.json`](../../../results/vision_eval.json)) on held-out synthetic data.
 
-Training: 4.6 epochs on a shared 6-core CPU (60 min), then continued for 8 more epochs on the integrated
-**AMD Radeon 680M via ROCm** (45 min, ≈3× faster per image than the CPU; see `docs/benchmarks.md`).
-In total 12.7 epochs, 190 344 images seen; the ONNX file is 4.4 MB and inference stays on the CPU.
+Training: 12.7 epochs (190 344 images seen) on the integrated **AMD Radeon 680M via ROCm**, 75 min in fp32
+(see `docs/benchmarks.md`); the ONNX file is 4.4 MB and inference stays on the CPU.
 
-> The detection table below and `results/vision_eval.json` are for the final (GPU-continued) model. The
-> distance-binned pose tables further down were written for the earlier CPU checkpoint; the final model
-> is better in every bin (e.g. pallet yaw at 1–2 m 2.0° → 1.7°, cart lateral 0.41 → 0.19 cm, person
-> recall within 3 m 0.77 → 0.84) — the JSON has the exact current values.
+The data comes from the shaded renderer (lamps and daylight, walls, roof structure, clutter, wear, lens
+distortion and rolling shutter). The previous model, trained on the earlier flat-shaded renderer, scores mAP
+0.67 (realistic) and 0.73 (clutter) on these test sets; this model scores 0.75 and 0.79 on that model's old
+test sets, against 0.77 and 0.78 for the old model itself. So the new data covers the old look almost
+entirely, but not the other way round. These are single training runs; differences of 1–2 points may be noise.
 
 ### Detection (AP@0.5)
 
 | Test set | pallet | cart | person | forklift | robot | **mAP** |
 |---|---|---|---|---|---|---|
-| realistic (2000) | 0.83 | 0.78 | 0.77 | 0.81 | 0.67 | **0.77** |
-| clutter (1000) | 0.81 | 0.80 | 0.79 | 0.88 | 0.63 | **0.78** |
-| realistic: recall at conf 0.35 | 0.76 | 0.70 | 0.65 | 0.59 | 0.46 | |
+| realistic (2000) | 0.82 | 0.77 | 0.78 | 0.84 | 0.74 | **0.79** |
+| clutter (1000) | 0.85 | 0.85 | 0.77 | 0.86 | 0.70 | **0.81** |
+| realistic: recall at conf 0.35 | 0.79 | 0.72 | 0.73 | 0.76 | 0.67 | |
 
-Keypoint error on matched, visible keypoints (median / p95 px): pallet 1.86 / 21.75 (realistic), 9.21 / 57.65 (clutter); cart 2.83 / 22.27 (realistic), 9.26 / 48.93 (clutter).
+Keypoint error on matched, visible keypoints (median / p95 px): pallet 1.49 / 21.27 (realistic), 5.94 / 42.41 (clutter); cart 1.68 / 18.26 (realistic), 7.33 / 48.51 (clutter).
 
 ### Load pose (realistic test set, median / p95)
 
@@ -159,48 +172,51 @@ load centre. *Entry face* is the lateral error of the face centre, where the for
 
 | Load, distance (n) | Method | lateral cm | longitudinal cm | yaw deg | entry face cm |
 |---|---|---|---|---|---|
-| pallet 1–2 m (104/104) | keypoints + fit | 1.6 / 9.8 | 1.2 / 9.2 | 2.0 / 10.1 | 0.5 / 2.8 |
-| | naive box baseline | 4.8 / 16.0 | 49.2 / 71.8 | 5.3 / 21.4 | 2.3 / 8.5 |
-| pallet 2–3 m (167/168) | keypoints + fit | 3.4 / 14.9 | 2.4 / 15.2 | 3.7 / 16.9 | 0.7 / 3.4 |
-| | naive box baseline | 4.8 / 15.7 | 27.4 / 57.4 | 5.4 / 21.7 | 4.2 / 16.4 |
-| pallet 3–5 m (328/344) | keypoints + fit | 8.3 / 27.9 | 8.9 / 41.9 | 7.8 / 32.9 | 1.7 / 12.4 |
-| | naive box baseline | 6.4 / 23.8 | 34.9 / 120.2 | 5.9 / 24.6 | 8.5 / 31.3 |
-| cart 1–2 m (80/81) | keypoints + fit | 0.4 / 10.6 | 1.2 / 5.4 | 0.3 / 16.3 | 0.3 / 2.4 |
-| | naive box baseline | 3.7 / 13.4 | 24.4 / 42.4 | 5.7 / 21.8 | 2.7 / 7.9 |
-| cart 2–3 m (139/140) | keypoints + fit | 0.6 / 7.1 | 1.8 / 11.2 | 0.5 / 10.8 | 0.5 / 3.4 |
-| | naive box baseline | 3.3 / 16.4 | 19.2 / 53.6 | 7.3 / 20.4 | 4.0 / 11.1 |
-| cart 3–5 m (255/265) | keypoints + fit | 1.5 / 11.7 | 5.8 / 34.6 | 1.6 / 12.9 | 1.3 / 8.1 |
-| | naive box baseline | 3.8 / 13.3 | 18.5 / 69.0 | 5.9 / 21.5 | 5.8 / 20.2 |
+| pallet 1–2 m (90/92) | keypoints + fit | 1.1 / 11.9 | 0.8 / 8.8 | 1.4 / 11.6 | 0.5 / 3.0 |
+| | naive box baseline | 4.9 / 17.9 | 35.6 / 60.8 | 6.4 / 25.0 | 2.9 / 10.3 |
+| pallet 2–3 m (185/186) | keypoints + fit | 2.2 / 8.8 | 2.2 / 7.1 | 2.4 / 10.2 | 0.5 / 2.7 |
+| | naive box baseline | 4.7 / 14.6 | 14.1 / 49.0 | 4.5 / 20.7 | 4.9 / 15.4 |
+| pallet 3–5 m (307/311) | keypoints + fit | 4.6 / 19.2 | 7.6 / 33.9 | 4.9 / 18.7 | 1.5 / 10.7 |
+| | naive box baseline | 5.5 / 21.4 | 27.9 / 103.0 | 5.1 / 22.0 | 9.7 / 31.6 |
+| cart 1–2 m (76/76) | keypoints + fit | 0.2 / 1.3 | 0.8 / 4.2 | 0.3 / 1.5 | 0.4 / 1.2 |
+| | naive box baseline | 3.2 / 9.7 | 18.8 / 35.2 | 6.2 / 19.7 | 4.5 / 9.2 |
+| cart 2–3 m (135/138) | keypoints + fit | 0.3 / 2.9 | 1.1 / 7.2 | 0.3 / 2.9 | 0.3 / 2.6 |
+| | naive box baseline | 4.1 / 12.5 | 17.7 / 42.4 | 5.4 / 21.6 | 3.7 / 9.5 |
+| cart 3–5 m (294/299) | keypoints + fit | 0.9 / 10.0 | 4.0 / 31.9 | 0.8 / 18.1 | 0.8 / 11.1 |
+| | naive box baseline | 3.3 / 16.7 | 13.5 / 60.8 | 6.6 / 23.0 | 6.0 / 19.9 |
 
-What keypoints buy: range error drops by roughly 3–40× at the median and the entry-face error by 4–9×. They do **not**
-win everywhere: for pallets at 3–5 m the centre lateral and yaw errors are *worse* than the naive guess of yaw = 0, which
-is flattered by approach views in which the true yaw is small. Pallet yaw from one frame is the weakest output.
+What keypoints buy: range error drops by roughly 3–50× at the median and the entry-face error by 6–12×. For pallets at
+3–5 m the centre lateral and yaw errors are only just below the naive guess of yaw = 0, which is flattered by approach
+views in which the true yaw is small. Pallet yaw from one frame is the weakest output.
 
-With ground-truth keypoints the same fit gives, at the median over all bins, at most 1.2° of yaw and 0.14 cm at the
+With ground-truth keypoints the same fit gives, at the median over all bins, at most 1.3° of yaw and 0.2 cm at the
 entry face, so almost all of the remaining error comes from the detector, not from the geometry.
 
-The clutter set is much harder (oblique views, wild colours, strong effects): median entry-face error pallet 3–11 cm, cart 2–7 cm.
+The clutter set is much harder (oblique views, wild colours, strong effects): median entry-face error pallet 1.4–7.6 cm, cart 2.6–8.0 cm.
 
 ### People and vehicles by distance (realistic test set)
 
 | | 0–3 m | 3–5 m | 5–8 m |
 |---|---|---|---|
-| person recall | 0.77 | 0.76 | 0.68 |
-| forklift recall | 0.65 | 0.69 | 0.64 |
-| robot recall | 0.60 | 0.54 | 0.37 |
-| person floor position error, median / p95 m | 0.34 / 1.02 | 0.61 / 3.90 | 1.33 / 7.32 |
-| forklift floor position error, median / p95 m | 0.81 / 1.42 | 0.84 / 4.93 | 1.65 / 5.35 |
+| person recall | 0.84 | 0.83 | 0.70 |
+| forklift recall | 0.90 | 0.84 | 0.76 |
+| robot recall | 0.82 | 0.77 | 0.60 |
+| person floor position error, median / p95 m | 0.28 / 0.96 | 0.56 / 1.89 | 1.11 / 4.62 |
+| forklift floor position error, median / p95 m | 0.77 / 1.20 | 0.98 / 2.09 | 1.44 / 5.89 |
 
-### Speed (AMD Ryzen 5 6600H with Radeon Graphics, load average ≈ 10 from other jobs)
+### Speed (AMD Ryzen 5 6600H with Radeon Graphics, load average ≈ 2)
 
 | Step | median | p95 |
 |---|---|---|
-| `detect`, 1 thread | 7.23 ms | 8.36 ms |
-| `detect`, 4 threads | 7.69 ms | 10.44 ms |
-| load pose fit, per load | 6.25 ms | 14.04 ms |
-| render frame with ground truth | 18.18 ms | 48.91 ms |
+| `detect`, 1 thread | 6.67 ms | 6.95 ms |
+| `detect`, 4 threads | 4.87 ms | 5.50 ms |
+| load pose fit, per load | 3.19 ms | 8.04 ms |
+| render a training frame with ground truth, GPU | 37.8 ms | 59.3 ms |
+| render a training frame with ground truth, CPU | 61.7 ms | 92.3 ms |
 
-The renderer meets 25 ms per frame at the median (mean 24.18 ms) but not in rack aisles, which hold the most polygons.
+Training frames are rendered at twice the resolution with every effect and then downsampled, and their labels come
+from the CPU rasteriser; the robots' own camera, without labels or effects, takes about 11 ms per frame on the GPU and
+37 ms on the CPU.
 
 ![samples](../../../docs/img/vision_samples.jpg)
 ![pose error](../../../docs/img/vision_pose_error.png)
@@ -210,8 +226,12 @@ The renderer meets 25 ms per frame at the median (mean 24.18 ms) but not in rack
 * **Everything is synthetic.** The test sets come from the same renderer as the training
   data (other seeds, other layouts of objects), so these numbers measure the method inside
   the simulator, not performance on a real camera.
-* The renderer has flat shading, no shadows, reflections or texture on objects, simple
-  human shapes, one pallet type and one cart design, and an ideal pinhole lens.
+* The renderer is a rasteriser with a hand-built lighting model (lamps, daylight through
+  skylights and open doors, baked occlusion, floor reflections) and procedural textures and
+  wear, not a path tracer: light bounces only off the floor, there is no reflective stretch
+  film or transparent material, the people are simple figures, and there is one pallet type
+  and one cart design (see `docs/limitations.md`). Lens distortion and rolling shutter appear
+  only in the training data.
 * Pose accuracy depends on the camera calibration: the floor constraint assumes the
   nominal height and zero pitch and roll (see the ground-truth-keypoint rows in the JSON
   for the error floor this causes).
@@ -234,5 +254,5 @@ The renderer meets 25 ms per frame at the median (mean 24.18 ms) but not in rack
 Closing the gap on a real robot would take: calibrating intrinsics and extrinsics;
 fine-tuning on a few thousand labelled real frames (pose labels can be bootstrapped from
 fiducial markers on the loads); richer synthetic data (physically based rendering,
-textures, shadows, lens distortion, more load types); a depth camera or 3D ToF to measure
+more load types and human poses); a depth camera or 3D ToF to measure
 the entry face directly and to give people a reliable range; and tracking over time.

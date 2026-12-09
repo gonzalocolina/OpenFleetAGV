@@ -30,19 +30,37 @@ try:  # pragma: no cover - depends on the environment
     from numba import types as _types
     from numba.core import cgutils as _cgutils
     from numba.core.extending import intrinsic as _intrinsic
+    from numba.extending import register_jitable as _register_jitable
 except ImportError:  # pragma: no cover
     _njit = None
 
 ENABLED = _njit is not None
 
 
-def kernel(fn: Callable[..., Any]) -> Callable[..., Any] | None:
-    """Compile `fn` (cached on disk, strict IEEE arithmetic), or None without numba."""
+def kernel(fn: Callable[..., Any], parallel: bool = False) -> Callable[..., Any] | None:
+    """Compile `fn` (cached on disk, strict IEEE arithmetic), or None without numba.
+
+    `parallel` runs its `prange` loops on several threads; only for loops whose
+    iterations are independent, so the result does not depend on the thread count."""
     if _njit is None:
         return None
     # fastmath stays off: no reassociation and no contraction into fused multiply-adds,
     # so every operation rounds exactly like its NumPy counterpart.
-    return _njit(cache=True, nogil=True, fastmath=False, error_model="numpy")(fn)
+    return _njit(cache=True, nogil=True, fastmath=False, error_model="numpy", parallel=parallel)(fn)
+
+
+try:  # pragma: no cover - depends on the environment
+    from numba import prange
+except ImportError:  # pragma: no cover
+    prange = range
+
+
+def jitable(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """A helper that stays a plain Python function but can also be called from kernels.
+
+    Kernels written in plain Python on top of such helpers run unchanged without numba
+    (`kernel(fn) or fn`), which makes the Python function their bit-exact reference."""
+    return fn if _njit is None else _register_jitable(fn)
 
 
 def verified(

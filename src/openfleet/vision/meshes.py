@@ -15,30 +15,76 @@ from openfleet.world.layout import CART_HEIGHT, CART_LENGTH, CART_WIDTH, PALLET_
 
 Color = tuple[float, float, float]  # BGR 0..255
 
+# Surface materials, used by the shaded renderer (`shading.py`) for procedural texture,
+# gloss and emission. The flat renderer ignores them.
+M_PLAIN = 0
+M_WOOD = 1
+M_CARDBOARD = 2
+M_PAINT = 3  # painted steel: racks, frames, forklift body
+M_CONCRETE = 4
+M_CLADDING = 5  # corrugated wall cladding
+M_FABRIC = 6
+M_SKIN = 7
+M_PLASTIC = 8
+M_RUBBER = 9
+M_WRAP = 10  # stretch film
+M_REFLECTIVE = 11  # retro-reflective tape on vests
+M_EMISSIVE = 12  # lamps, beacons, LEDs: not lit
+M_STEEL = 13  # bare steel: forks, rollers, mast
+M_PERFORATED = 14  # rack uprights: painted steel with rows of slots
+M_CRATE = 15  # stacked plastic crates (stored goods)
+M_BLOCK = 16  # painted concrete block wall: courses in running bond
+M_PANEL = 17  # insulated sandwich panel: fine horizontal ribs
+N_MATERIALS = 18
+
 
 class Mesh:
-    def __init__(self) -> None:
+    def __init__(self, mat: int = M_PLAIN) -> None:
         self.quads: list[np.ndarray] = []
         self.colors: list[np.ndarray] = []
+        self.mats: list[int] = []
+        self.smooth: list[bool] = []  # quad is part of a rounded surface (GPU smooths its normals)
+        self.mat = mat  # material of the primitives added next, unless they name one
+        self.casts: list[bool] = []  # quad goes into the baked static shadows
+        self.shadow = True  # whether the primitives added next cast baked shadows
 
     # ---------------------------------------------------------------- primitives
-    def quad(self, p0, p1, p2, p3, color: Color) -> None:
+    def quad(self, p0, p1, p2, p3, color: Color, mat: int | None = None, smooth: bool = False) -> None:
         """Planar quad, counter-clockwise when seen from its visible side."""
         self.quads.append(np.array([p0, p1, p2, p3], float))
         self.colors.append(np.array(color, float))
+        self.mats.append(self.mat if mat is None else mat)
+        self.smooth.append(smooth)
+        self.casts.append(self.shadow)
 
-    def hexahedron(self, c: np.ndarray, color: Color, skip_bottom: bool = True) -> None:
+    def hexahedron(
+        self, c: np.ndarray, color: Color, skip_bottom: bool = True, mat: int | None = None
+    ) -> None:
         """c = (8,3): bottom ring CCW seen from above (0..3), then top ring (4..7)."""
         faces = [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
         if not skip_bottom:
             faces.append((3, 2, 1, 0))
         col = np.array(color, float)
+        mat = self.mat if mat is None else mat
         for f in faces:
             self.quads.append(c[list(f)])
             self.colors.append(col)
+            self.mats.append(mat)
+            self.smooth.append(False)
+            self.casts.append(self.shadow)
 
     def box(
-        self, cx, cy, z0, lx, ly, lz, color: Color, yaw: float = 0.0, skip_bottom: bool | None = None
+        self,
+        cx,
+        cy,
+        z0,
+        lx,
+        ly,
+        lz,
+        color: Color,
+        yaw: float = 0.0,
+        skip_bottom: bool | None = None,
+        mat: int | None = None,
     ) -> None:
         """Box with footprint centre (cx, cy), bottom at z0, size (lx, ly, lz)."""
         ca, sa = math.cos(yaw), math.sin(yaw)
@@ -48,9 +94,9 @@ class Mesh:
             for x, y in ((-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy))
         ]
         c = np.array([(x, y, z0) for x, y in ring] + [(x, y, z0 + lz) for x, y in ring])
-        self.hexahedron(c, color, z0 <= 0.01 if skip_bottom is None else skip_bottom)
+        self.hexahedron(c, color, z0 <= 0.01 if skip_bottom is None else skip_bottom, mat)
 
-    def beam(self, p0, p1, width: float, color: Color) -> None:
+    def beam(self, p0, p1, width: float, color: Color, mat: int | None = None) -> None:
         """Square-section bar between two points (legs, rails, arms)."""
         p0, p1 = np.array(p0, float), np.array(p1, float)
         d = p1 - p0
@@ -61,9 +107,11 @@ class Mesh:
         b = np.cross(d, a)
         a, b = a * width / 2, b * width / 2
         ring = [-a - b, a - b, a + b, -a + b]
-        self.hexahedron(np.array([p0 + r for r in ring] + [p1 + r for r in ring]), color, skip_bottom=False)
+        self.hexahedron(
+            np.array([p0 + r for r in ring] + [p1 + r for r in ring]), color, skip_bottom=False, mat=mat
+        )
 
-    def prism(self, cx, cy, z0, radius, height, color: Color, sides: int = 8) -> None:
+    def prism(self, cx, cy, z0, radius, height, color: Color, sides: int = 8, mat: int | None = None) -> None:
         """Vertical regular prism (drums, heads, bollards)."""
         a = np.arange(sides + 1) * 2 * math.pi / sides
         xs, ys = cx + radius * np.cos(a), cy + radius * np.sin(a)
@@ -75,12 +123,94 @@ class Mesh:
                 (xs[i + 1], ys[i + 1], z1),
                 (xs[i], ys[i], z1),
                 color,
+                mat,
+                smooth=True,
             )
         for i in range(0, sides, 2):
             j, k = (i + 1) % sides, (i + 2) % sides
-            self.quad((cx, cy, z1), (xs[i], ys[i], z1), (xs[j], ys[j], z1), (xs[k], ys[k], z1), color)
+            self.quad((cx, cy, z1), (xs[i], ys[i], z1), (xs[j], ys[j], z1), (xs[k], ys[k], z1), color, mat)
 
-    def wheel(self, cx, cy, radius, width, color: Color, sides: int = 8) -> None:
+    def tube(
+        self,
+        p0,
+        p1,
+        r0: float,
+        r1: float | None,
+        color: Color,
+        sides: int = 8,
+        squash: float = 1.0,
+        caps: tuple[bool, bool] = (True, True),
+        mat: int | None = None,
+    ) -> None:
+        """Tapered tube from p0 (radius r0) to p1 (radius r1): limbs, torsos, heads, pucks.
+
+        The cross-section is an ellipse whose second axis is `squash` times the first; for a
+        vertical tube the first axis is local x and the second local y."""
+        r1 = r0 if r1 is None else r1
+        p0, p1 = np.array(p0, float), np.array(p1, float)
+        d = p1 - p0
+        d /= np.linalg.norm(d) + 1e-12
+        ref = np.array([1.0, 0, 0]) if abs(d[2]) > 0.7 else np.array([0, 0, 1.0])
+        a = ref - ref.dot(d) * d
+        a /= np.linalg.norm(a)
+        b = np.cross(d, a)
+        ang = np.arange(sides) * 2 * math.pi / sides
+        ring = np.cos(ang)[:, None] * a + squash * np.sin(ang)[:, None] * b
+        lo, hi = p0 + r0 * ring, p1 + r1 * ring
+        for i in range(sides):
+            j = (i + 1) % sides
+            self.quad(lo[i], lo[j], hi[j], hi[i], color, mat, smooth=True)
+        for i in range(0, sides - 1, 2):
+            j, k = (i + 1) % sides, (i + 2) % sides
+            if caps[1]:
+                self.quad(p1, hi[i], hi[j], hi[k], color, mat)
+            if caps[0]:
+                self.quad(p0, lo[k], lo[j], lo[i], color, mat)
+
+    def ellipsoid(
+        self,
+        c,
+        rx: float,
+        ry: float,
+        rz: float,
+        color: Color,
+        sides: int = 12,
+        rings: int = 6,
+        lo: float = -1.0,
+        hi: float = 1.0,
+        mat: int | None = None,
+    ) -> None:
+        """Axis-aligned ellipsoid around c (heads, hands, joints), or only the band between
+        the heights lo * rz and hi * rz around it (hat domes, hair). `sides` must be even."""
+        c = np.array(c, float)
+        lats = np.linspace(math.asin(lo), math.asin(hi), rings + 1)
+        ang = np.arange(sides) * 2 * math.pi / sides
+        ca, sa = np.cos(ang), np.sin(ang)
+
+        def ring(phi: float) -> np.ndarray:
+            cp = math.cos(phi)
+            return c + np.stack([rx * cp * ca, ry * cp * sa, np.full(sides, rz * math.sin(phi))], axis=1)
+
+        pole = 1e-6
+        for k in range(rings):
+            a0, a1 = lats[k], lats[k + 1]
+            if math.cos(a1) < pole:  # top pole: a fan of quads like the cap of a tube
+                r = ring(a0)
+                top = c + (0.0, 0.0, rz)
+                for i in range(0, sides - 1, 2):
+                    self.quad(top, r[i], r[i + 1], r[(i + 2) % sides], color, mat, smooth=True)
+            elif math.cos(a0) < pole:  # bottom pole
+                r = ring(a1)
+                bot = c - (0.0, 0.0, rz)
+                for i in range(0, sides - 1, 2):
+                    self.quad(bot, r[(i + 2) % sides], r[i + 1], r[i], color, mat, smooth=True)
+            else:
+                r0, r1 = ring(a0), ring(a1)
+                for i in range(sides):
+                    j = (i + 1) % sides
+                    self.quad(r0[i], r0[j], r1[j], r1[i], color, mat, smooth=True)
+
+    def wheel(self, cx, cy, radius, width, color: Color, sides: int = 8, mat: int | None = None) -> None:
         """Wheel with its axle along local y."""
         a = np.arange(sides + 1) * 2 * math.pi / sides
         xs, zs = cx + radius * np.cos(a), radius + radius * np.sin(a)
@@ -92,17 +222,32 @@ class Mesh:
                 (xs[i + 1], y1, zs[i + 1]),
                 (xs[i], y1, zs[i]),
                 color,
+                mat,
+                smooth=True,
             )
         for i in range(0, sides, 2):
             j, k = (i + 1) % sides, (i + 2) % sides
-            self.quad((cx, y0, radius), (xs[i], y0, zs[i]), (xs[j], y0, zs[j]), (xs[k], y0, zs[k]), color)
-            self.quad((cx, y1, radius), (xs[k], y1, zs[k]), (xs[j], y1, zs[j]), (xs[i], y1, zs[i]), color)
+            self.quad(
+                (cx, y0, radius), (xs[i], y0, zs[i]), (xs[j], y0, zs[j]), (xs[k], y0, zs[k]), color, mat
+            )
+            self.quad(
+                (cx, y1, radius), (xs[k], y1, zs[k]), (xs[j], y1, zs[j]), (xs[i], y1, zs[i]), color, mat
+            )
 
     # ---------------------------------------------------------------- assembly
     def arrays(self) -> tuple[np.ndarray, np.ndarray]:
         if not self.quads:
             return np.zeros((0, 4, 3)), np.zeros((0, 3))
         return np.stack(self.quads), np.stack(self.colors)
+
+    def materials(self) -> np.ndarray:
+        return np.array(self.mats, np.int64)
+
+    def smooth_flags(self) -> np.ndarray:
+        return np.array(self.smooth, bool)
+
+    def shadow_flags(self) -> np.ndarray:
+        return np.array(self.casts, bool)
 
     def transformed(self, x: float, y: float, theta: float) -> tuple[np.ndarray, np.ndarray]:
         verts, cols = self.arrays()
@@ -143,6 +288,7 @@ GOODS = CARDBOARD + [(150, 90, 40), (60, 60, 170), (70, 140, 60), (60, 60, 60), 
 METAL = [(150, 148, 145), (95, 95, 95), (190, 188, 185), (140, 90, 40), (60, 140, 220)]
 SKIN = [(130, 170, 220), (90, 130, 185), (55, 85, 135), (160, 190, 230)]
 VEST = [(20, 140, 245), (30, 230, 235), (40, 215, 170)]
+HAIR = [(20, 20, 25), (25, 40, 60), (45, 75, 110), (60, 110, 150), (150, 155, 160)]
 CLOTH = [
     (60, 45, 35),
     (90, 90, 90),
@@ -155,10 +301,18 @@ CLOTH = [
 FORKLIFT_PAINT = [(20, 185, 240), (30, 140, 235), (40, 40, 190), (60, 160, 70), (200, 200, 200)]
 
 
+def pick_goods(rng: np.random.Generator, wild: float = 0.0) -> tuple[Color, int]:
+    """`pick(rng, GOODS, wild)` (same draws) and the material: cartons or plastic crates."""
+    if rng.random() < wild:
+        return any_color(rng), M_CRATE
+    i = int(rng.integers(len(GOODS)))
+    return jitter(rng, GOODS[i]), M_CARDBOARD if i < len(CARDBOARD) else M_CRATE
+
+
 # ------------------------------------------------------------------ loads
 def pallet(rng: np.random.Generator, wild: float = 0.05) -> Mesh:
     """EUR pallet, 1.2 x 0.8 x 0.144 m: top boards, cross boards, 9 blocks, bottom boards."""
-    m = Mesh()
+    m = Mesh(M_WOOD)
     base = pick(rng, WOOD, wild)
 
     def board(cx, cy, z0, lx, ly, lz):
@@ -166,7 +320,7 @@ def pallet(rng: np.random.Generator, wild: float = 0.05) -> Mesh:
 
     for y in (-0.350, 0.0, 0.350):  # bottom boards
         board(0.0, y, 0.0, PALLET_LENGTH, 0.145 if y == 0 else 0.100, 0.022)
-    dark = scale(base, 0.8)
+    dark = scale(base, 0.88)
     for x in (-0.5275, 0.0, 0.5275):  # 9 blocks
         for y in (-0.350, 0.0, 0.350):
             m.box(x, y, 0.022, 0.145, 0.145 if y == 0 else 0.100, 0.078, dark)
@@ -186,12 +340,12 @@ def pallet_goods(rng: np.random.Generator) -> Mesh:
         return m
     lx = float(rng.uniform(0.7, 1.2))
     ly = float(rng.uniform(0.55, 0.8))
-    col = pick(rng, GOODS, 0.15)
+    col, m.mat = pick_goods(rng, 0.15)
     h = float(rng.uniform(0.2, 1.2))
     if style < 0.5:  # single box with a tape strip and labels
         m.box(0, 0, z, lx, ly, h, col)
         tape = scale(col, 0.7)
-        m.box(0, 0, z + h, lx, 0.07, 0.004, tape)
+        m.box(0, 0, z + h, lx, 0.07, 0.004, tape, mat=M_PLASTIC)
         for sx in (-1, 1):
             x = sx * (lx / 2 + 0.002)
             y = float(rng.uniform(-0.2, 0.2))
@@ -202,7 +356,7 @@ def pallet_goods(rng: np.random.Generator) -> Mesh:
                 (x, y + 0.09 * sx, zl + 0.12),
                 (x, y - 0.09 * sx, zl + 0.12),
             ]
-            m.quad(*pts, (225, 228, 230))
+            m.quad(*pts, (225, 228, 230), M_PLAIN)
     elif style < 0.75:  # stacked cartons
         nx, ny, nz = int(rng.integers(1, 4)), int(rng.integers(1, 3)), int(rng.integers(1, 4))
         bx, by, bz = lx / nx, ly / ny, h / nz
@@ -223,6 +377,7 @@ def pallet_goods(rng: np.random.Generator) -> Mesh:
                     )
     else:  # stretch-wrapped load: pale tint with glossy bands
         wrap = tuple(0.45 * np.array(col) + 0.55 * np.array((220, 215, 205)))
+        m.mat = M_WRAP
         m.box(0, 0, z, lx, ly, h, wrap)
         for _ in range(int(rng.integers(2, 7))):
             zb = z + float(rng.uniform(0.02, h - 0.03))
@@ -241,14 +396,14 @@ def pallet_goods(rng: np.random.Generator) -> Mesh:
 
 def cart(rng: np.random.Generator, wild: float = 0.08) -> Mesh:
     """Kitting cart 1.0 x 0.8 x 0.9 m: four legs at the lidar leg positions, frame and shelves."""
-    m = Mesh()
+    m = Mesh(M_PAINT)
     frame = pick(rng, METAL, wild)
     lx, ly = CART_LENGTH / 2 - 0.05, CART_WIDTH / 2 - 0.05
     leg_w = float(rng.uniform(0.04, 0.06))
     for x in (-lx, lx):
         for y in (-ly, ly):
             m.box(x, y, 0.0, leg_w, leg_w, CART_HEIGHT, frame)
-            m.box(x, y, 0.0, leg_w * 1.6, leg_w * 1.1, 0.07, (35, 35, 35))  # castor
+            m.box(x, y, 0.0, leg_w * 1.6, leg_w * 1.1, 0.07, (35, 35, 35), mat=M_RUBBER)  # castor
     shelf_zs = [0.45, 0.70] if rng.random() < 0.7 else [0.55]
     for z in [*shelf_zs, CART_HEIGHT - 0.04]:
         for y in (-ly, ly):
@@ -271,45 +426,141 @@ def cart(rng: np.random.Generator, wild: float = 0.08) -> Mesh:
                 float(rng.uniform(0.07, 0.17)),
                 bin_col if rng.random() < 0.8 else any_color(rng),
                 skip_bottom=True,
+                mat=M_PLASTIC,
             )
     return m
 
 
 # ------------------------------------------------------------------ dynamic actors
+def _leg(
+    hip: np.ndarray, angle: float, bend: float, thigh: float, shin: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """Knee and ankle of a leg swung `angle` forward with the knee bent by `bend` (rad)."""
+    knee = hip + thigh * np.array([math.sin(angle), 0.0, -math.cos(angle)])
+    a2 = angle - bend
+    return knee, knee + shin * np.array([math.sin(a2), 0.0, -math.cos(a2)])
+
+
 def person(rng: np.random.Generator, phase: float) -> Mesh:
-    m = Mesh()
-    k = float(rng.uniform(0.9, 1.08))
+    """Walking person: shaped legs and torso with a gait (knees bend in the swing, arms swing
+    against the legs, the pelvis bobs), round head with hair, hi-vis vest, hard hat or cap."""
+    m = Mesh(M_FABRIC)
+    k = float(rng.uniform(0.9, 1.08))  # height
+    bw = float(rng.uniform(0.92, 1.12))  # build
     pants, shirt = pick(rng, CLOTH, 0.1), pick(rng, CLOTH, 0.2)
-    skin, shoes = pick(rng, SKIN), (30, 30, 30)
+    skin, shoes = pick(rng, SKIN), pick(rng, [(28, 28, 30), (40, 55, 75), (25, 25, 25)])
+    hair = pick(rng, HAIR)
     vest = pick(rng, VEST) if rng.random() < 0.7 else None
-    swing = 0.28 * math.sin(phase)
-    hip_z, sh_z = 0.88 * k, 1.45 * k
-    for side, s in ((1, swing), (-1, -swing)):
-        y = side * 0.11
-        m.beam((0.0, y, hip_z), (s * k, y, 0.08), 0.14, pants)
-        m.box(s * k + 0.04, y, 0.0, 0.24, 0.11, 0.09, shoes)
-        m.beam((0.0, side * 0.27, sh_z - 0.03), (-s * 0.7, side * 0.31, 0.85 * k), 0.085, shirt)
-        m.box(-s * 0.7, side * 0.31, 0.76 * k, 0.06, 0.06, 0.09, skin, skip_bottom=False)
+    gloves = (35, 35, 40) if rng.random() < 0.4 else skin
+    amp = 0.34
+    thigh, shin, ankle_h = 0.42 * k, 0.4 * k, 0.075
+    hip_z = thigh + shin + ankle_h
+    legs = []
+    for side, ph in ((1, phase), (-1, phase + math.pi)):
+        angle = amp * math.sin(ph)
+        bend = 0.1 + 0.6 * max(0.0, math.cos(ph))  # the knee bends while the leg swings forward
+        legs.append((side, angle, *_leg(np.array([0.0, side * 0.095 * bw, hip_z]), angle, bend, thigh, shin)))
+    drop = min(leg[3][2] for leg in legs) - ankle_h  # the stance foot stays on the floor
+    hip_z -= drop
+    sh_z = hip_z + 0.53 * k
+    for side, _angle, knee, ankle in legs:
+        hip = np.array([0.0, side * 0.095 * bw, hip_z])
+        knee, ankle = knee - (0, 0, drop), ankle - (0, 0, drop)
+        calf = knee + 0.4 * (ankle - knee)
+        m.tube(hip, knee, 0.085 * bw, 0.06, pants, sides=10)
+        m.ellipsoid(knee, 0.062, 0.062, 0.062, pants, sides=8, rings=4)
+        m.tube(knee, calf, 0.06, 0.063, pants, sides=10, caps=(False, False))
+        m.tube(calf, ankle, 0.063, 0.047, pants, sides=10)
+        heel, toe = ankle + (-0.07, 0.0, -0.035), ankle + (0.17, 0.0, -0.04)
+        m.tube(heel, toe, 0.042, 0.038, shoes, sides=8, squash=1.25, mat=M_RUBBER)
+    m.ellipsoid((0.0, 0.0, hip_z + 0.01), 0.098, 0.15 * bw, 0.09, pants, sides=10, rings=4)
     torso = vest or shirt
-    m.box(0.0, 0.0, hip_z - 0.03, 0.23, 0.44, sh_z - hip_z + 0.05, torso, skip_bottom=False)
+    z_waist, z_chest = hip_z + 0.1, sh_z - 0.12
+    m.tube(
+        (0.0, 0.0, hip_z + 0.02),
+        (0.0, 0.0, z_waist),
+        0.105,
+        0.102,
+        torso,
+        sides=12,
+        squash=1.55 * bw,
+        caps=(False, False),
+    )
+    m.tube(
+        (0.0, 0.0, z_waist),
+        (0.0, 0.0, z_chest),
+        0.102,
+        0.122,
+        torso,
+        sides=12,
+        squash=1.6 * bw,
+        caps=(False, False),
+    )
+    m.tube(
+        (0.0, 0.0, z_chest),
+        (0.0, 0.0, sh_z + 0.02),
+        0.122,
+        0.085,
+        torso,
+        sides=12,
+        squash=1.85 * bw,
+        caps=(False, True),
+    )
     if vest is not None:  # reflective bands
-        for z in (1.02 * k, 1.17 * k):
-            m.box(0.0, 0.0, z, 0.236, 0.446, 0.04, (215, 220, 220), skip_bottom=True)
-        m.box(0.0, 0.0, sh_z, 0.2, 0.46, 0.06, shirt)
-    m.box(0.0, 0.0, sh_z + 0.05, 0.09, 0.1, 0.07, skin)
-    m.prism(0.0, 0.0, sh_z + 0.11, 0.105, 0.2, skin)
-    if rng.random() < 0.6:  # hard hat
-        m.prism(
-            0.0, 0.0, sh_z + 0.27, 0.13, 0.08, pick(rng, [(40, 210, 245), (230, 230, 230), (40, 40, 200)])
+        for z in (hip_z + 0.17, hip_z + 0.31):
+            t = (z - z_waist) / (z_chest - z_waist)
+            r = 0.102 + 0.02 * t + 0.004
+            m.tube((0.0, 0.0, z), (0.0, 0.0, z + 0.045), r, r + 0.003, (215, 220, 220), sides=12,
+                   squash=1.6 * bw, caps=(False, False), mat=M_REFLECTIVE)  # fmt: skip
+    # arms swing against the legs; shoulders are rounded by a joint cap
+    for side, angle, _knee, _ankle in legs:
+        y = -side * 0.2 * bw  # the arm opposite this leg
+        shoulder = np.array([0.0, y, sh_z - 0.05])
+        fwd = -0.7 * angle
+        bend = 0.25 + 0.35 * max(0.0, fwd / amp)
+        out = math.copysign(0.035, y)
+        elbow = shoulder + 0.29 * k * np.array([math.sin(fwd), 0.0, -math.cos(fwd)]) + (0, out, 0)
+        a2 = fwd + bend
+        wrist = elbow + 0.25 * k * np.array([math.sin(a2), 0.0, -math.cos(a2)]) + (0, out * 0.3, 0)
+        m.ellipsoid(shoulder + (0, 0, 0.01), 0.06, 0.062, 0.065, shirt, sides=8, rings=4)
+        m.tube(shoulder, elbow, 0.052, 0.042, shirt, sides=8)
+        m.ellipsoid(elbow, 0.043, 0.043, 0.043, shirt, sides=8, rings=4)
+        m.tube(elbow, wrist, 0.042, 0.034, shirt, sides=8)
+        hand = wrist + 0.06 * np.array([math.sin(a2), 0.0, -math.cos(a2)])
+        m.ellipsoid(
+            hand, 0.04, 0.028, 0.055, gloves, sides=6, rings=4, mat=M_SKIN if gloves is skin else M_FABRIC
         )
+    m.tube((0.0, 0.0, sh_z - 0.01), (0.005, 0.0, sh_z + 0.1), 0.05, 0.047, skin, sides=8, mat=M_SKIN)
+    head = np.array([0.012, 0.0, sh_z + 0.19])
+    m.ellipsoid(head, 0.1, 0.082, 0.112, skin, sides=12, rings=6, mat=M_SKIN)
+    hat_kind = rng.random()
+    if hat_kind < 0.6:  # hard hat: dome, ridge and a brim with a peak at the front
+        hat = pick(rng, [(40, 210, 245), (230, 230, 230), (40, 40, 200), (40, 140, 245), (180, 120, 30)])
+        base = head + (0.005, 0.0, 0.035)
+        m.ellipsoid(base, 0.13, 0.112, 0.11, hat, sides=12, rings=4, lo=0.0, mat=M_PLASTIC)
+        m.tube(
+            base + (0.02, 0.0, -0.012),
+            base + (0.02, 0.0, 0.0),
+            0.165,
+            0.165,
+            hat,
+            sides=12,
+            squash=0.78,
+            mat=M_PLASTIC,
+        )
+        m.tube(base + (-0.1, 0.0, 0.085), base + (0.1, 0.0, 0.085), 0.018, 0.018, hat, sides=6, mat=M_PLASTIC)
     else:
-        m.prism(0.0, 0.0, sh_z + 0.27, 0.11, 0.06, pick(rng, CLOTH))
+        m.ellipsoid(head + (-0.012, 0.0, 0.0), 0.106, 0.088, 0.118, hair, sides=12, rings=4, lo=0.3)
+        if hat_kind < 0.8:  # cap with a visor
+            cap = pick(rng, CLOTH, 0.3)
+            m.ellipsoid(head + (-0.005, 0.0, 0.03), 0.108, 0.09, 0.1, cap, sides=12, rings=3, lo=0.15)
+            m.box(head[0] + 0.12, 0.0, head[2] + 0.04, 0.1, 0.15, 0.012, cap, skip_bottom=False)
     return m
 
 
 def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15) -> Mesh:
     """Manual counterbalance forklift, forks towards +x."""
-    m = Mesh()
+    m = Mesh(M_PAINT)
     paint = pick(rng, FORKLIFT_PAINT, 0.06)
     black, steel = (30, 30, 30), pick(rng, [(70, 70, 70), (45, 45, 45), (120, 120, 120)])
     back, front = -length / 2, length / 2
@@ -320,20 +571,21 @@ def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15)
     )  # counterweight
     for x, r in ((back + 0.45, 0.2), (mast_x - 0.2, 0.28)):
         for y in (-width / 2 + 0.08, width / 2 - 0.08):
-            m.wheel(x, y, r, 0.2, black)
+            m.wheel(x, y, r, 0.2, black, mat=M_RUBBER)
     for y in (-width / 2 + 0.12, width / 2 - 0.12):  # overhead guard
         m.box(back + 0.5, y, 0.72, 0.07, 0.07, 1.4, black)
         m.box(mast_x - 0.15, y, 0.72, 0.07, 0.07, 1.4, black)
     m.box(
         (back + mast_x) / 2 + 0.15, 0, 2.1, mast_x - back - 0.5, width - 0.15, 0.07, black, skip_bottom=False
     )
-    m.box(back + 0.65, 0, 0.73, 0.4, 0.45, 0.12, black)  # seat
-    m.box(back + 0.5, 0, 0.85, 0.12, 0.45, 0.45, black)
+    m.box(back + 0.65, 0, 0.73, 0.4, 0.45, 0.12, black, mat=M_FABRIC)  # seat
+    m.box(back + 0.5, 0, 0.85, 0.12, 0.45, 0.45, black, mat=M_FABRIC)
     if rng.random() < 0.7:  # driver
         vest = pick(rng, VEST)
-        m.box(back + 0.65, 0, 0.88, 0.24, 0.42, 0.6, vest)
-        m.prism(back + 0.65, 0, 1.52, 0.11, 0.22, pick(rng, SKIN))
-        m.prism(back + 0.65, 0, 1.72, 0.13, 0.07, pick(rng, VEST))
+        m.box(back + 0.65, 0, 0.88, 0.24, 0.42, 0.6, vest, mat=M_FABRIC)
+        m.prism(back + 0.65, 0, 1.52, 0.11, 0.22, pick(rng, SKIN), mat=M_SKIN)
+        m.prism(back + 0.65, 0, 1.72, 0.13, 0.07, pick(rng, VEST), mat=M_PLASTIC)
+    m.mat = M_STEEL
     for y in (-0.38, 0.38):  # mast rails
         m.box(mast_x + 0.08, y, 0.08, 0.1, 0.09, 2.2, steel, skip_bottom=False)
     lift = float(rng.uniform(0.03, 0.35)) if rng.random() < 0.8 else float(rng.uniform(0.35, 1.2))
@@ -351,13 +603,19 @@ def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15)
             (55, 55, 60),
             skip_bottom=False,
         )
-    m.prism(back + 0.7, 0, 2.17, 0.06, 0.1, (20, 150, 250))  # beacon
+    m.prism(back + 0.7, 0, 2.17, 0.06, 0.1, (20, 150, 250), mat=M_EMISSIVE)  # beacon
+    for y in (-width / 2 + 0.12, width / 2 - 0.12):  # work lights, tail lights
+        m.box(mast_x - 0.13, y, 1.95, 0.04, 0.12, 0.1, (235, 245, 250), mat=M_EMISSIVE)
+        m.box(back - 0.005, y * 0.8, 0.75, 0.01, 0.1, 0.06, (40, 40, 220), skip_bottom=False, mat=M_EMISSIVE)
+    for y in (-0.16, 0.16):  # lift chains
+        m.box(mast_x + 0.03, y, 0.3, 0.02, 0.04, 1.9, (40, 40, 40), mat=M_STEEL)
+    m.tube((back + 0.95, 0, 1.05), (back + 0.9, 0, 1.12), 0.15, 0.15, black, sides=10, mat=M_RUBBER)  # wheel
     return m
 
 
 def robot(rng: np.random.Generator, kind: str, length: float, width: float, height: float) -> Mesh:
     """Another fleet robot (pallet: forks + tall rear body; cart: low flat under-ride)."""
-    m = Mesh()
+    m = Mesh(M_PLASTIC)
     body = pick(rng, [(225, 225, 225), (185, 120, 30), (60, 60, 60), (20, 160, 240)], 0.05)
     accent = pick(rng, [(30, 140, 245), (190, 110, 20), (40, 200, 240)])
     dark, light = (35, 35, 35), pick(rng, [(255, 200, 40), (60, 220, 60), (40, 180, 255)])
@@ -368,50 +626,478 @@ def robot(rng: np.random.Generator, kind: str, length: float, width: float, heig
         m.box(cx, 0, 0.05, blen, width, 0.85, body, skip_bottom=False)
         m.box(cx, 0, 0.5, blen + 0.006, width + 0.006, 0.09, accent, skip_bottom=True)
         m.box(cx, 0, 0.9, blen * 0.55, width * 0.7, height - 1.1, scale(body, 0.8))
-        m.prism(cx, 0, height - 0.2, 0.09, 0.12, dark)
-        m.prism(cx, 0, height - 0.08, 0.05, 0.08, light)
+        m.prism(cx, 0, height - 0.2, 0.09, 0.12, dark, mat=M_RUBBER)
+        m.prism(cx, 0, height - 0.08, 0.05, 0.08, light, mat=M_EMISSIVE)
         fork_x0 = back + blen
         for y in (-0.22, 0.22):
             m.box(
-                (fork_x0 + length / 2) / 2, y, 0.03, length / 2 - fork_x0, 0.16, 0.07, dark, skip_bottom=False
+                (fork_x0 + length / 2) / 2,
+                y,
+                0.03,
+                length / 2 - fork_x0,
+                0.16,
+                0.07,
+                dark,
+                skip_bottom=False,
+                mat=M_STEEL,
             )
-        m.box(fork_x0 + 0.04, 0, 0.1, 0.08, width * 0.85, 0.5, dark)
-        m.box(cx, 0, 0.0, blen * 0.8, width * 0.9, 0.05, dark)
+        m.box(fork_x0 + 0.04, 0, 0.1, 0.08, width * 0.85, 0.5, dark, mat=M_STEEL)
+        m.box(cx, 0, 0.0, blen * 0.8, width * 0.9, 0.05, dark, mat=M_RUBBER)
+        m.box(cx, 0, 0.78, blen + 0.008, width + 0.008, 0.025, light, skip_bottom=True, mat=M_EMISSIVE)
+        for y in (-width / 2 + 0.06, width / 2 - 0.06):  # safety scanners at the corners
+            m.tube((back + 0.06, y, 0.1), (back + 0.06, y, 0.22), 0.055, 0.055, dark, mat=M_RUBBER)
+        m.tube((back + 0.1, 0.0, 0.9), (back + 0.1, 0.0, 0.94), 0.03, 0.026, (30, 30, 200), mat=M_PLASTIC)
     else:
         m.box(0, 0, 0.04, length, width, height - 0.1, body, skip_bottom=False)
-        m.box(0, 0, 0.12, length + 0.006, width + 0.006, 0.05, light, skip_bottom=True)
-        m.box(0, 0, height - 0.06, length * 0.92, width * 0.92, 0.03, dark)
-        m.prism(0, 0, height - 0.03, 0.18, 0.03, scale(dark, 2.0))
+        m.box(0, 0, 0.12, length + 0.006, width + 0.006, 0.05, light, skip_bottom=True, mat=M_EMISSIVE)
+        m.box(0, 0, height - 0.06, length * 0.92, width * 0.92, 0.03, dark, mat=M_RUBBER)
+        m.prism(0, 0, height - 0.03, 0.18, 0.03, scale(dark, 2.0), mat=M_STEEL)
         for x in (-length * 0.35, length * 0.35):
-            m.box(x, 0, 0.0, 0.18, width * 0.9, 0.04, dark)
-        m.box(length / 2 + 0.005, 0, 0.18, 0.01, width * 0.5, 0.07, dark, skip_bottom=False)
+            m.box(x, 0, 0.0, 0.18, width * 0.9, 0.04, dark, mat=M_RUBBER)
+        m.box(length / 2 + 0.005, 0, 0.18, 0.01, width * 0.5, 0.07, dark, skip_bottom=False, mat=M_PLASTIC)
+        m.box(-length / 2 - 0.005, 0, 0.18, 0.01, width * 0.5, 0.07, dark, skip_bottom=False, mat=M_PLASTIC)
+        m.box(0, 0, 0.04, length + 0.012, width + 0.012, 0.04, dark, skip_bottom=True, mat=M_RUBBER)  # bumper
     return m
 
 
 # ------------------------------------------------------------------ static plant
+WALL_STYLES = ("precast", "block", "sandwich")
+RED = (40, 40, 190)
+YELLOW = (20, 195, 235)
+STEEL = (165, 165, 160)
+
+
+def wall_look(rng: np.random.Generator, color: Color, band: Color) -> dict:
+    """One finish for every wall of a hall: how the lower wall is built, its colours, and
+    what runs along it (cable tray, sprinkler main, daylight band)."""
+    style = WALL_STYLES[int(rng.integers(len(WALL_STYLES)))]
+    look: dict = {"style": style, "band": band if rng.random() < 0.5 else None}
+    if style == "precast":  # concrete panels up to a few metres, cladding above
+        look.update(base=color, top=float(rng.uniform(3.0, 4.8)), panel=float(rng.uniform(2.4, 4.0)))
+    elif style == "block":  # painted concrete block, often with a darker dado
+        look.update(
+            base=pick(
+                rng, [(215, 220, 220), (200, 205, 205), (215, 205, 190), (185, 210, 220), (175, 178, 178)]
+            ),
+            top=float(rng.uniform(2.6, 4.8)),
+            panel=float(rng.uniform(4.5, 7.0)),  # between pilasters
+        )
+        if rng.random() < 0.6:
+            dado = [(110, 110, 105), (80, 115, 70), (140, 100, 45), (70, 70, 150), (60, 150, 190)]
+            look.update(dado=pick(rng, dado), dado_top=float(rng.uniform(1.0, 1.5)), band=None)
+    else:  # insulated sandwich panels laid horizontally, to the roof
+        look.update(
+            base=pick(
+                rng, [(228, 230, 230), (205, 210, 212), (215, 200, 185), (222, 225, 215), (180, 185, 185)]
+            ),
+            top=1e9,
+            panel=float(rng.uniform(6.0, 9.0)),
+            course=float(rng.uniform(0.9, 1.2)),
+            plinth=float(rng.uniform(0.4, 1.2)) if rng.random() < 0.7 else 0.0,
+        )
+    look["cladding"] = pick(rng, [(200, 205, 205), (180, 185, 185), (215, 220, 222), (165, 172, 180)])
+    look["daylight"] = float(rng.uniform(5.4, 6.6)) if rng.random() < 0.6 else None
+    look["tray"] = float(rng.uniform(4.3, 5.0)) if rng.random() < 0.7 else None
+    look["main"] = float(rng.uniform(5.2, 6.4)) if rng.random() < 0.5 else None
+    look["gap"] = float(rng.uniform(2.0, 5.0))  # mean free wall between fittings
+    return look
+
+
 def wall(
-    rng: np.random.Generator, length: float, width: float, height: float, color: Color, band: Color
+    rng: np.random.Generator,
+    length: float,
+    width: float,
+    height: float,
+    color: Color,
+    band: Color,
+    look: dict | None = None,
+    inner: float = 1.0,
+    keepout: list[tuple[float, float]] | tuple = (),
 ) -> Mesh:
-    m = Mesh()
+    """A hall wall along its longer local axis, finished on the side `inner` (+1: local +y
+    or +x) with panels, joints and fittings: doors, extinguishers, cabinets, pipes, signs.
+
+    `keepout` lists (u0, u1) spans along the wall kept free of fittings (docks, chargers,
+    benches standing against it). Without a `look` the wall draws its own."""
+    if look is None:
+        look = wall_look(rng, color, band)
+    m = Mesh(M_CONCRETE)
     along_x = length >= width
     long, short = (length, width) if along_x else (width, length)
-    n = max(1, int(round(long / 2.5)))
+
+    def at(u: float, n: float) -> tuple[float, float]:
+        """Local (x, y) of a point u along the wall and n out from the finished face."""
+        off = inner * (short / 2 + n)
+        return (u, off) if along_x else (off, u)
+
+    def put(u, n0, z0, lu, ln, lz, col, mat=None, skip_bottom=None) -> None:
+        """Box centred at u along the wall, spanning n0..n0+ln out from the face."""
+        x, y = at(u, n0 + ln / 2)
+        lx, ly = (lu, ln) if along_x else (ln, lu)
+        m.box(x, y, z0, lx, ly, lz, col, skip_bottom=skip_bottom, mat=mat)
+
+    style, base = look["style"], look["base"]
+    top = min(height, look["top"])
+    n = max(1, int(round(long / look["panel"])))
     step = long / n
+    # ---- the wall itself: horizontal bands of one material, panel by panel
+    bands: list[tuple[float, float, Color, int]] = []
+    if style == "sandwich":
+        z = look["plinth"]
+        if z > 0:
+            bands.append((0.0, z, scale(color, 0.9), M_CONCRETE))
+        while z < height - 1e-6:
+            z1 = min(height, z + look["course"])
+            if look["daylight"] and z < look["daylight"] <= z1 and z1 < height:
+                bands.append((z, z1, (215, 222, 228), M_EMISSIVE))  # a course of translucent panel
+            else:
+                bands.append((z, z1, base, M_PANEL))
+            z = z1
+    else:
+        mat = M_CONCRETE if style == "precast" else M_BLOCK
+        z = 0.0
+        if look.get("dado") is not None:
+            bands.append((0.0, look["dado_top"], look["dado"], M_BLOCK))
+            z = look["dado_top"]
+        elif look["band"] is not None and top > 1.3:
+            bands += [(0.0, 1.1, scale(base, 0.93), mat), (1.1, 1.3, look["band"], M_PAINT)]
+            z = 1.3
+        bands.append((z, top, base, mat))
+        day = look["daylight"]
+        if day is not None and top < day < height - 0.7:
+            bands += [(top, day, look["cladding"], M_CLADDING), (day, day + 0.7, (215, 222, 228), M_EMISSIVE)]
+            bands.append((day + 0.7, height, look["cladding"], M_CLADDING))
+        else:
+            bands.append((top, height, look["cladding"], M_CLADDING))
+    spread = {"precast": 0.05, "block": 0.015, "sandwich": 0.02}[style]
     for i in range(n):
         c = -long / 2 + (i + 0.5) * step
-        col = scale(color, float(rng.uniform(0.94, 1.05)))
-        for z0, z1, cc in ((0.0, 1.1, scale(col, 0.92)), (1.1, 1.3, band), (1.3, min(height, 4.5), col)):
-            if along_x:
-                m.box(c, 0, z0, step, short, z1 - z0, cc, skip_bottom=True)
-            else:
-                m.box(0, c, z0, short, step, z1 - z0, cc, skip_bottom=True)
+        tone = float(rng.uniform(1.0 - spread, 1.0 + spread))
+        for z0, z1, cc, mat in bands:
+            if z1 > z0 + 1e-6:
+                k = 1.0 if mat in (M_EMISSIVE, M_PAINT) else tone
+                put(c, -short, z0, step, short, z1 - z0, scale(cc, k), mat, skip_bottom=True)
+    # ---- joints and pilasters
+    seal = scale(base, 0.45)
+    for i in range(1, n):
+        u = -long / 2 + i * step
+        if style == "precast":
+            put(u, 0.0, 0.0, 0.025, 0.004, top, seal, M_RUBBER)  # sealant between panels
+        elif style == "block":
+            put(u, 0.0, 0.0, 0.3, 0.12, top, scale(base, 0.97), M_BLOCK)  # pilaster
+        else:
+            put(u, 0.0, look["plinth"], 0.08, 0.012, height - look["plinth"], scale(base, 0.92), M_PAINT)
+    if style == "precast":
+        put(0.0, 0.0, top - 0.012, long, 0.004, 0.024, seal, M_RUBBER)
+    elif style == "sandwich":
+        z = look["plinth"]
+        while z + look["course"] < height - 1e-6:
+            z += look["course"]
+            put(0.0, 0.0, z - 0.006, long, 0.003, 0.012, scale(base, 0.6), M_RUBBER)
+    # ---- services running along the wall: too thin to shade the wall under them
+    m.shadow = False
+    if look["tray"] is not None:
+        put(0.0, 0.06, look["tray"], long - 1.6, 0.3, 0.07, STEEL, M_STEEL, skip_bottom=False)
+    if look["main"] is not None:
+        p0, p1 = at(-long / 2 + 0.8, 0.25), at(long / 2 - 0.8, 0.25)
+        main = RED if rng.random() < 0.6 else (150, 150, 150)
+        m.tube((*p0, look["main"]), (*p1, look["main"]), 0.07, None, main, mat=M_PAINT)
+    m.shadow = True
+    # ---- fittings, kept off the corners and the keep-out spans
+    end = long / 2 - 0.9
+    spans = [(a - 0.3, b + 0.3) for a, b in keepout]
+
+    def free(u0: float, u1: float) -> bool:
+        return u0 > -end and u1 < end and all(u1 < a or u0 > b for a, b in spans)
+
+    kinds = (
+        "door",
+        "extinguisher",
+        "hose",
+        "cabinet",
+        "pipe",
+        "sign",
+        "barrier",
+        "bin",
+        "ladder",
+        "cones",
+        "drums",
+    )
+    weights = np.array([0.12, 0.2, 0.08, 0.2, 0.14, 0.14, 0.12, 0.1, 0.06, 0.06, 0.06])
+    u = -end + float(rng.exponential(look["gap"]))
+    while u < end:
+        kind = kinds[int(rng.choice(len(kinds), p=weights / weights.sum()))]
+        w = {
+            "door": 1.2 if rng.random() < 0.75 else 2.2,
+            "extinguisher": 0.35,
+            "hose": 0.75,
+            "cabinet": float(rng.uniform(0.5, 1.2)),
+            "pipe": 0.2,
+            "sign": float(rng.uniform(0.4, 1.0)),
+            "barrier": float(rng.uniform(2.0, 5.0)),
+            "bin": 0.7,
+            "ladder": 0.75,
+            "cones": 0.9,
+            "drums": 0.75,
+        }[kind]
+        if free(u, u + w):
+            _fitting(rng, kind, u + w / 2, w, put, at, m, height, look)
+            u += w
+        u += 0.3 + float(rng.exponential(look["gap"]))
+    return m
+
+
+def _fitting(rng, kind, uc, w, put, at, m: Mesh, height: float, look: dict) -> None:
+    """One wall fitting of width w centred at uc (see `wall`)."""
+    if kind == "door":  # personnel door: steel frame, leaf, kick plate, handle, exit sign
+        leaf = w - 0.2
+        frame = pick(rng, [(150, 150, 150), (90, 90, 90), (200, 200, 200)])
+        col = pick(rng, [(160, 160, 155), (130, 80, 40), (60, 60, 140), (70, 110, 60), (200, 200, 200)])
+        for s in (-1, 1):
+            put(uc + s * (leaf / 2 + 0.04), 0.0, 0.0, 0.08, 0.05, 2.16, frame, M_PAINT)
+        put(uc, 0.0, 2.1, leaf + 0.16, 0.05, 0.08, frame, M_PAINT)
+        put(uc, 0.0, 0.0, leaf, 0.025, 2.1, col, M_PAINT)
+        if w > 2.0:
+            put(uc, 0.025, 0.02, 0.012, 0.004, 2.06, scale(col, 0.5), M_RUBBER)  # meeting stiles
+        put(uc, 0.025, 0.03, leaf - 0.06, 0.003, 0.25, STEEL, M_STEEL)
+        hx = uc + (0.04 if w > 2.0 else leaf * 0.38)
+        put(hx, 0.025, 1.0, 0.14, 0.05, 0.03, STEEL, M_STEEL)
+        if rng.random() < 0.3:
+            put(uc - leaf * 0.15, 0.025, 1.35, 0.2, 0.003, 0.5, (70, 62, 55), M_PLASTIC)  # vision panel
+        if rng.random() < 0.75:
+            put(uc, 0.0, 2.3, 0.36, 0.06, 0.15, (70, 190, 40), M_EMISSIVE)  # exit sign
+    elif kind == "extinguisher":
+        x, y = at(uc, 0.1)
+        z0 = float(rng.uniform(0.15, 0.9))
+        m.prism(x, y, z0, 0.08, 0.52, RED, sides=8, mat=M_PAINT)
+        m.box(x, y, z0 + 0.52, 0.06, 0.06, 0.1, (30, 30, 30), mat=M_PLASTIC)
+        put(uc, 0.0, z0 + 0.35, 0.06, 0.03, 0.04, STEEL, M_STEEL)  # bracket
+        put(uc, 0.0, 1.75, 0.25, 0.006, 0.3, RED, M_PAINT)  # sign
+        put(uc, 0.006, 1.8, 0.14, 0.003, 0.16, (225, 230, 230), M_PAINT)
+    elif kind == "hose":  # fire hose reel cabinet with a glazed door
+        put(uc, 0.0, 0.9, w, 0.22, 0.75, RED, M_PAINT, skip_bottom=False)
+        put(uc, 0.22, 1.0, w - 0.15, 0.003, 0.55, (190, 200, 200), M_PLASTIC)
+        put(uc, 0.0, 1.75, 0.3, 0.006, 0.3, RED, M_PAINT)
+    elif kind == "cabinet":  # electrical cabinet, floor-standing or on the wall
+        h = float(rng.uniform(0.5, 2.0))
+        d = float(rng.uniform(0.18, 0.4))
+        z0 = 0.0 if h > 1.4 else float(rng.uniform(0.8, 1.5))
+        col = pick(rng, [(200, 200, 195), (172, 176, 176), (150, 190, 200), (95, 95, 95)])
+        if z0 == 0.0:
+            put(uc, 0.0, 0.0, w, d, 0.1, (40, 40, 40), M_PAINT)  # plinth
+            put(uc, 0.0, 0.1, w, d, h, col, M_PAINT, skip_bottom=False)
+            z0 = 0.1
+        else:
+            put(uc, 0.0, z0, w, d, h, col, M_PAINT, skip_bottom=False)
+        if w > 0.8:
+            put(uc, d, z0 + 0.05, 0.01, 0.003, h - 0.1, scale(col, 0.5), M_RUBBER)  # double door
+        put(uc + w * 0.35, d, z0 + h * 0.5, 0.03, 0.03, 0.12, (40, 40, 40), M_PLASTIC)  # handle
+        put(uc, d, z0 + h - 0.22, 0.12, 0.003, 0.1, YELLOW, M_PAINT)  # warning label
+        tray = look["tray"]
+        if tray is not None and rng.random() < 0.7:  # conduit up to the cable tray
+            put(uc - w * 0.25, 0.03, z0 + h, 0.06, 0.06, tray - z0 - h, STEEL, M_STEEL)
+    elif kind == "pipe":  # riser or downpipe, roof to floor, with brackets
+        x, y = at(uc, 0.12)
+        col = pick(rng, [RED, (150, 150, 150), (215, 215, 215), (60, 60, 60)])
+        m.prism(x, y, 0.0, 0.06, height, col, sides=8, mat=M_PAINT)
+        for z in np.arange(1.0, height, 2.0):
+            put(uc, 0.0, float(z), 0.05, 0.1, 0.04, STEEL, M_STEEL)
+    elif kind == "sign":  # notice board or safety sign
+        col = pick(rng, [(230, 232, 232), YELLOW, (160, 90, 20), (60, 140, 40), (40, 40, 200)])
+        h = float(rng.uniform(0.3, 0.7))
+        put(uc, 0.0, float(rng.uniform(1.4, 2.4)), w, 0.015, h, col, M_PLASTIC)
+    elif kind in ("bin", "ladder", "cones", "drums"):  # loose things standing by the wall
+        x, y = at(uc, 0.45)
+        sub = floor_item(rng, kind)
+        yaw = math.atan2(y - at(uc, 0.0)[1], x - at(uc, 0.0)[0]) + float(rng.normal(0, 0.15))
+        verts, cols = sub.transformed(x, y, yaw)
+        m.quads += list(verts)
+        m.colors += list(cols)
+        m.mats += sub.mats
+        m.smooth += sub.smooth
+        m.casts += sub.casts
+    else:  # steel guard rail along the foot of the wall
+        posts = max(2, int(round(w / 1.2)) + 1)
+        for u in np.linspace(uc - w / 2 + 0.05, uc + w / 2 - 0.05, posts):
+            put(float(u), 0.12, 0.0, 0.08, 0.08, 0.5, YELLOW, M_PAINT)
+        put(uc, 0.1, 0.25, w, 0.1, 0.16, YELLOW, M_PAINT, skip_bottom=False)
+
+
+def floor_item(rng: np.random.Generator, kind: str) -> Mesh:
+    """Loose things on the floor, local x facing out (towards a viewer): a wheelie bin,
+    a step ladder, a few traffic cones or drums."""
+    m = Mesh(M_PLASTIC)
+    if kind == "bin":
+        col = pick(rng, [(60, 120, 40), (150, 90, 30), (60, 60, 60), (30, 140, 230), (40, 40, 170)])
+        m.box(0, 0, 0.05, 0.55, 0.58, 0.95, col)
+        m.box(-0.02, 0, 1.0, 0.6, 0.62, 0.05, scale(col, 0.85), skip_bottom=False)  # lid
+        for y in (-0.22, 0.22):
+            m.tube(
+                (-0.25, y - 0.03, 0.08),
+                (-0.25, y + 0.03, 0.08),
+                0.08,
+                None,
+                (30, 30, 30),
+                sides=6,
+                mat=M_RUBBER,
+            )
+    elif kind == "ladder":  # mobile safety steps
+        col = pick(rng, [(40, 180, 235), (150, 150, 150), (60, 60, 160)])
+        m.mat = M_PAINT
+        for y in (-0.28, 0.28):
+            m.beam((0.3, y, 0.0), (-0.15, y, 1.6), 0.04, col)
+            m.beam((-0.35, y, 0.0), (-0.2, y, 1.6), 0.04, col)
+        for k in range(1, 6):
+            t = k / 6
+            m.box(
+                0.3 - 0.45 * t - 0.05,
+                0,
+                1.6 * t - 0.02,
+                0.18,
+                0.52,
+                0.03,
+                (150, 150, 150),
+                mat=M_STEEL,
+                skip_bottom=False,
+            )
+        m.box(-0.17, 0, 1.6, 0.3, 0.6, 0.04, (150, 150, 150), mat=M_STEEL, skip_bottom=False)
+        m.beam((-0.15, -0.28, 2.3), (-0.15, 0.28, 2.3), 0.035, col)  # handrail
+        for y in (-0.28, 0.28):
+            m.beam((-0.15, y, 1.6), (-0.15, y, 2.3), 0.035, col)
+    elif kind == "cones":
+        for _ in range(int(rng.integers(1, 4))):
+            x, y = float(rng.uniform(-0.15, 0.15)), float(rng.uniform(-0.3, 0.3))
+            col = pick(rng, [(20, 110, 240), (25, 195, 240)])
+            m.box(x, y, 0.0, 0.32, 0.32, 0.035, (30, 30, 30), mat=M_RUBBER)
+            m.tube((x, y, 0.035), (x, y, 0.72), 0.13, 0.025, col, sides=8)
+            m.tube((x, y, 0.3), (x, y, 0.42), 0.085, 0.07, (230, 230, 230), sides=8, mat=M_REFLECTIVE)
+    else:  # drums
+        for _ in range(int(rng.integers(1, 3))):
+            x, y = float(rng.uniform(-0.1, 0.1)), float(rng.uniform(-0.2, 0.2))
+            col = pick(rng, [(40, 40, 170), (150, 90, 30), (60, 60, 60), (40, 140, 40), (30, 170, 230)])
+            m.mat = M_PAINT
+            m.prism(x, y, 0.0, 0.29, 0.88, col, sides=12)
+            for z in (0.29, 0.58):
+                m.prism(x, y, z, 0.295, 0.025, scale(col, 0.8), sides=12)
+    return m
+
+
+def aisle_sign(rng: np.random.Generator, across: float, z0: float, top: float, look: tuple) -> Mesh:
+    """Aisle number board hung from the roof over the entrance of an aisle: it spans local
+    y (across the aisle), faces both ways along x, and hangs on two rods up to `top`."""
+    board, ink = look
+    m = Mesh(M_PLASTIC)
+    m.shadow = False
+    w, h = min(1.4, across * 0.6), 0.55
+    m.box(0, 0, z0, 0.04, w, h, board, skip_bottom=False)
+    n = int(rng.integers(2, 4))  # characters of the aisle number, as blocks
+    cw = 0.16
+    for side in (-1.0, 1.0):
+        x = side * 0.021
+        for k in range(n):
+            yc = (k - (n - 1) / 2) * (cw + 0.06)
+            stroke = (
+                [(yc, 0.12, 0.31), (yc - cw / 2 + 0.025, 0.08, 0.05)]
+                if rng.random() < 0.5
+                else [(yc, 0.12, 0.31)]
+            )
+            for yy, zz, hh in stroke:
+                m.box(x, yy, z0 + zz, 0.004, cw if hh < 0.1 else 0.045, hh, ink, skip_bottom=False)
+            if rng.random() < 0.6:
+                m.box(x, yc, z0 + 0.4, 0.004, cw, 0.035, ink, skip_bottom=False)
+    for y in (-w / 3, w / 3):
+        m.beam((0, y, z0 + h), (0, y, top), 0.015, STEEL, mat=M_STEEL)
+    return m
+
+
+def roof(
+    rng: np.random.Generator,
+    width: float,
+    height: float,
+    top: float,
+    supports: list[float],
+    lamp_x: np.ndarray,
+    lamp_y: np.ndarray,
+) -> Mesh:
+    """Roof structure of a hall in world coordinates, under the roof sheeting at `top`:
+    lattice trusses or I-beam rafters spanning y (on the columns at x = `supports` where
+    there are some), purlins along x, and services kept clear of the lamps at
+    (`lamp_x`, `lamp_y`): sprinkler branch lines, ventilation ducts, cable trays.
+
+    None of it casts baked shadows: it is thin and above the lamps' beams."""
+    m = Mesh(M_PAINT)
+    m.shadow = False
+    steel = pick(rng, [(150, 150, 148), (205, 208, 208), (60, 70, 150), (140, 90, 40), (95, 95, 95)])
+    truss = rng.random() < 0.6
+    depth = float(rng.uniform(1.0, 1.6)) if truss else float(rng.uniform(0.5, 0.8))
+    spacing = float(rng.uniform(6.0, 10.0))
+    # frame lines: on the columns, then filled in so that no bay is wider than `spacing`
+    xs = []
+    for x in sorted(supports):
+        if 1.0 < x < width - 1.0 and all(abs(x - q) > 2.0 for q in xs):
+            xs.append(x)
+    edges = [0.0, *xs, width]
+    for a, b in zip(edges[:-1], edges[1:], strict=False):
+        k = int(math.ceil((b - a) / spacing))
+        xs += [a + (b - a) * i / k for i in range(1, k)]
+    xs = sorted(x for x in xs if np.abs(lamp_x - x).min() > 0.8)  # the lamps hang in the bays
+    z1 = top - 0.25  # underside of the purlins
+    for x in xs:
+        if truss:  # Warren truss: chords and zig-zag diagonals
+            z0 = z1 - depth
+            m.box(x, height / 2, z1 - 0.12, 0.14, height, 0.12, steel, skip_bottom=False)
+            m.box(x, height / 2, z0, 0.12, height, 0.1, steel, skip_bottom=False)
+            n = max(2, int(round(height / 1.6)))
+            for i in range(n):
+                ya, yb = height * i / n, height * (i + 1) / n
+                lo, hi = (z0 + 0.1, z1 - 0.12) if i % 2 == 0 else (z1 - 0.12, z0 + 0.1)
+                m.beam((x, ya, lo), (x, yb, hi), 0.07, steel)
+        else:  # I-beam rafter: web and two flanges
+            m.box(x, height / 2, z1 - depth, 0.014, height, depth, steel, skip_bottom=False)
+            for z in (z1 - depth, z1 - 0.02):
+                m.box(x, height / 2, z, 0.2, height, 0.02, steel, skip_bottom=False)
+    for y in np.arange(1.5, height, float(rng.uniform(1.5, 2.2))):  # purlins, clear of the lamps
+        if np.abs(lamp_y - y).min() > 0.85:
+            m.box(width / 2, float(y), z1, width, 0.07, 0.2, steel, skip_bottom=False)
+    # services, between the lamp columns and rows
+    gaps_x = (lamp_x[:-1] + lamp_x[1:]) / 2 if len(lamp_x) > 1 else np.array([width / 2])
+    gaps_y = (lamp_y[:-1] + lamp_y[1:]) / 2 if len(lamp_y) > 1 else np.array([height / 2])
+    sprinkler = RED if rng.random() < 0.6 else (150, 150, 150)
+    zs = z1 - float(rng.uniform(0.3, 0.6))
+    for x in gaps_x:  # sprinkler branch lines along y
+        m.tube((float(x), 0.3, zs), (float(x), height - 0.3, zs), 0.03, None, sprinkler, sides=6, mat=M_PAINT)
+    ymain = float(gaps_y[int(rng.integers(len(gaps_y)))])
+    m.tube((0.3, ymain, zs - 0.12), (width - 0.3, ymain, zs - 0.12), 0.07, None, sprinkler, mat=M_PAINT)
+    free_y = list(gaps_y)
+    free_y.remove(ymain)
+    rng.shuffle(free_y)
+    for _ in range(int(rng.integers(0, 3))):  # round ventilation ducts along x
+        if not free_y:
+            break
+        y = float(free_y.pop())
+        r = float(rng.uniform(0.25, 0.45))
+        zd = z1 - depth - r - float(rng.uniform(0.0, 0.5)) if truss else z1 - depth - r - 0.2
+        duct = pick(rng, [(170, 172, 172), (200, 200, 200), (120, 160, 190)])
+        m.tube((0.4, y, zd), (width - 0.4, y, zd), r, None, duct, sides=10, mat=M_STEEL)
+        for x in np.arange(2.0, width - 1.0, 3.0):
+            m.beam((float(x), y, zd + r), (float(x), y, z1), 0.02, STEEL, mat=M_STEEL)
+    for _ in range(int(rng.integers(0, 3))):  # cable trays along x on drop rods
+        if not free_y:
+            break
+        y = float(free_y.pop())
+        zt = z1 - float(rng.uniform(0.6, 1.8))
+        m.box(width / 2, y, zt, width - 0.8, 0.4, 0.08, STEEL, skip_bottom=False, mat=M_STEEL)
+        for x in np.arange(1.5, width - 1.0, 2.5):
+            for dy in (-0.21, 0.21):
+                m.beam((float(x), y + dy, zt), (float(x), y + dy, z1), 0.015, STEEL, mat=M_STEEL)
     return m
 
 
 def rack(rng: np.random.Generator, length: float, width: float, height: float) -> Mesh:
     """Pallet racking along local x: uprights, beams and stored goods."""
-    m = Mesh()
+    m = Mesh(M_PAINT)
     upright = pick(rng, [(150, 80, 25), (120, 60, 20), (90, 90, 90)])
+    m.mat = M_PERFORATED
     beam_c = pick(rng, [(30, 130, 240), (40, 180, 235), (140, 80, 30)])
     n = max(1, int(round(length / 2.9)))
     bay = length / n
@@ -422,11 +1108,21 @@ def rack(rng: np.random.Generator, length: float, width: float, height: float) -
         x = min(max(x, -length / 2 + 0.05), length / 2 - 0.05)
         for y in (-hy, hy):
             m.box(x, y, 0.0, 0.09, 0.09, height, upright)
+    m.mat = M_PAINT
+    for x in (-length / 2 - 0.1, length / 2 + 0.1):  # end-of-aisle protectors
+        m.box(x, 0, 0.0, 0.12, width + 0.12, 0.4, YELLOW)
     for i in range(n):
         xc = -length / 2 + (i + 0.5) * bay
         for z in levels:
             for y in (-hy, hy):
                 m.box(xc, y, z - 0.1, bay - 0.09, 0.06, 0.1, beam_c, skip_bottom=False)
+                sy = 1.0 if y > 0 else -1.0
+                yy = y + sy * 0.031
+                for slot in (-0.25, 0.25):  # location labels on the beam faces
+                    lx0 = xc + slot * bay
+                    pts = [(lx0 + 0.07 * sy, yy, z - 0.085), (lx0 - 0.07 * sy, yy, z - 0.085)]
+                    pts += [(lx0 - 0.07 * sy, yy, z - 0.03), (lx0 + 0.07 * sy, yy, z - 0.03)]
+                    m.quad(*pts, (230, 232, 232), M_PLAIN)
         for base in [0.0, *levels[:2]]:
             for slot in (-0.25, 0.25):
                 if rng.random() < 0.18:
@@ -434,25 +1130,29 @@ def rack(rng: np.random.Generator, length: float, width: float, height: float) -
                 x = xc + slot * bay
                 z = base
                 if base > 0:
-                    m.box(x, 0, z, bay * 0.43, width * 0.9, 0.1, pick(rng, WOOD))
+                    m.box(x, 0, z, bay * 0.43, width * 0.9, 0.1, pick(rng, WOOD), mat=M_WOOD)
                     z += 0.1
-                m.box(
-                    x,
-                    float(rng.uniform(-0.05, 0.05)),
-                    z,
-                    bay * float(rng.uniform(0.3, 0.46)),
-                    width * float(rng.uniform(0.65, 0.9)),
-                    float(rng.uniform(0.4, 1.15)),
-                    pick(rng, GOODS, 0.1),
-                    skip_bottom=True,
-                )
+                gy = float(rng.uniform(-0.05, 0.05))
+                glx = bay * float(rng.uniform(0.3, 0.46))
+                gly = width * float(rng.uniform(0.65, 0.9))
+                glz = float(rng.uniform(0.4, 1.15))
+                col, mat = pick_goods(rng, 0.1)
+                m.box(x, gy, z, glx, gly, glz, col, skip_bottom=True, mat=mat)
+                if mat == M_CARDBOARD:  # shipping labels on the aisle faces
+                    for sy in (-1, 1):
+                        lx0 = x + float(rng.uniform(-0.3, 0.3)) * glx
+                        lz0 = z + glz * float(rng.uniform(0.35, 0.7))
+                        yy = gy + sy * (gly / 2 + 0.002)
+                        pts = [(lx0 + 0.08 * sy, yy, lz0), (lx0 - 0.08 * sy, yy, lz0)]
+                        pts += [(lx0 - 0.08 * sy, yy, lz0 + 0.1), (lx0 + 0.08 * sy, yy, lz0 + 0.1)]
+                        m.quad(*pts, (225, 228, 230), M_PLAIN)
     return m
 
 
 def column(rng: np.random.Generator, length: float, width: float, height: float) -> Mesh:
-    m = Mesh()
+    m = Mesh(M_CONCRETE)
     concrete = pick(rng, [(165, 165, 160), (130, 135, 140), (200, 200, 195)])
-    m.box(0, 0, 1.0, length, width, min(height, 4.5) - 1.0, concrete, skip_bottom=True)
+    m.box(0, 0, 1.0, length, width, height - 1.0, concrete, skip_bottom=True)
     for i in range(5):
         m.box(
             0,
@@ -463,12 +1163,13 @@ def column(rng: np.random.Generator, length: float, width: float, height: float)
             0.2,
             (20, 200, 240) if i % 2 == 0 else (30, 30, 30),
             skip_bottom=True,
+            mat=M_PAINT,
         )
     return m
 
 
 def conveyor(rng: np.random.Generator, length: float, width: float, height: float) -> Mesh:
-    m = Mesh()
+    m = Mesh(M_PAINT)
     frame = pick(rng, [(110, 110, 105), (140, 90, 40), (60, 140, 220)])
     roller = (170, 170, 170)
     for y in (-width / 2 + 0.05, width / 2 - 0.05):
@@ -476,23 +1177,17 @@ def conveyor(rng: np.random.Generator, length: float, width: float, height: floa
         for x in np.arange(-length / 2 + 0.1, length / 2, 1.1):
             m.box(float(x), y, 0.0, 0.09, 0.09, height - 0.28, frame)
     for x in np.arange(-length / 2 + 0.12, length / 2 - 0.05, 0.28):
-        m.box(float(x), 0, height - 0.18, 0.11, width - 0.18, 0.07, roller, skip_bottom=False)
+        m.box(float(x), 0, height - 0.18, 0.11, width - 0.18, 0.07, roller, skip_bottom=False, mat=M_STEEL)
     for _ in range(int(rng.integers(1, 5))):
         x = float(rng.uniform(-length / 2 + 0.4, length / 2 - 0.4))
-        m.box(
-            x,
-            0,
-            height - 0.11,
-            float(rng.uniform(0.3, 0.7)),
-            float(rng.uniform(0.4, 0.8)),
-            float(rng.uniform(0.2, 0.55)),
-            pick(rng, GOODS),
-        )
+        glx, gly, glz = (float(rng.uniform(a, b)) for a, b in ((0.3, 0.7), (0.4, 0.8), (0.2, 0.55)))
+        col, mat = pick_goods(rng)
+        m.box(x, 0, height - 0.11, glx, gly, glz, col, mat=mat)
     return m
 
 
 def charger(rng: np.random.Generator, length: float, width: float, height: float) -> Mesh:
-    m = Mesh()
+    m = Mesh(M_PAINT)
     m.box(0, 0, 0.0, length, width, height, pick(rng, [(80, 80, 80), (200, 200, 200), (150, 90, 30)]))
     for sy in (-1, 1):
         y = sy * (width / 2 + 0.003)
@@ -502,18 +1197,18 @@ def charger(rng: np.random.Generator, length: float, width: float, height: float
             (0.15 * sy * -1, y, 0.95),
             (-0.15 * sy * -1, y, 0.95),
         ]
-        m.quad(*pts, (60, 230, 90))
-    m.box(0, 0, 0.2, length * 0.5, width + 0.08, 0.1, (40, 170, 230), skip_bottom=False)
+        m.quad(*pts, (60, 230, 90), M_EMISSIVE)
+    m.box(0, 0, 0.2, length * 0.5, width + 0.08, 0.1, (40, 170, 230), skip_bottom=False, mat=M_PLASTIC)
     return m
 
 
 def kitting(rng: np.random.Generator, length: float, width: float, height: float) -> Mesh:
-    m = Mesh()
+    m = Mesh(M_PAINT)
     frame = pick(rng, METAL)
     for x in (-length / 2 + 0.05, length / 2 - 0.05):
         for y in (-width / 2 + 0.05, width / 2 - 0.05):
             m.box(x, y, 0.0, 0.06, 0.06, height - 0.05, frame)
-    m.box(0, 0, height - 0.05, length, width, 0.05, pick(rng, WOOD), skip_bottom=False)
+    m.box(0, 0, height - 0.05, length, width, 0.05, pick(rng, WOOD), skip_bottom=False, mat=M_WOOD)
     m.box(0, 0, 0.25, length * 0.95, width * 0.9, 0.03, frame, skip_bottom=False)
     for x in np.arange(-length / 2 + 0.25, length / 2 - 0.2, 0.45):
         m.box(
@@ -524,14 +1219,30 @@ def kitting(rng: np.random.Generator, length: float, width: float, height: float
             0.45,
             float(rng.uniform(0.1, 0.25)),
             pick(rng, [(170, 90, 30), (40, 40, 190), (40, 190, 230)]),
+            mat=M_PLASTIC,
         )
-        m.box(float(x), 0, 0.28, 0.35, 0.5, 0.2, pick(rng, GOODS))
+        col, mat = pick_goods(rng)
+        m.box(float(x), 0, 0.28, 0.35, 0.5, 0.2, col, mat=mat)
     return m
 
 
-def dock_door(rng: np.random.Generator, length: float, width: float, height: float) -> Mesh:
-    m = Mesh()
+def dock_door(
+    rng: np.random.Generator, length: float, width: float, height: float, open: bool = False
+) -> Mesh:
+    """Sectional dock door (local y across it; the hall is on either side), closed or
+    rolled up on a bright, overexposed view of the yard."""
+    m = Mesh(M_PAINT)
     col = pick(rng, [(170, 170, 165), (110, 110, 110), (150, 100, 60), (210, 210, 210)])
+    if open:
+        clear = 3.6  # shading.DOOR_OPEN
+        for y in (-width / 2, width / 2):  # the opening, seen from either side
+            m.box(0, y, 0.0, length, 0.002, 0.9, (175, 182, 188), mat=M_EMISSIVE)  # yard and trailer bed
+            m.box(0, y, 0.9, length, 0.002, clear - 0.9, (250, 248, 242), mat=M_EMISSIVE)  # sky
+        top = min(height, 4.0)
+        m.box(0, 0, clear, length, width, top - clear, scale(col, 0.85), skip_bottom=False)  # rolled up
+        for x in (-length / 2 - 0.08, length / 2 + 0.08):
+            m.box(x, 0.05, 0.0, 0.16, width + 0.1, 1.1, (25, 195, 240), mat=M_PLASTIC)
+        return m
     n = 12
     h = min(height, 4.0) / n
     for i in range(n):
@@ -546,7 +1257,7 @@ def dock_door(rng: np.random.Generator, length: float, width: float, height: flo
             skip_bottom=True,
         )
     for x in (-length / 2 - 0.08, length / 2 + 0.08):
-        m.box(x, 0.05, 0.0, 0.16, width + 0.1, 1.1, (25, 195, 240))
+        m.box(x, 0.05, 0.0, 0.16, width + 0.1, 1.1, (25, 195, 240), mat=M_PLASTIC)
     return m
 
 
@@ -563,9 +1274,25 @@ STATIC_BUILDERS = {
 # ------------------------------------------------------------------ distractors
 def distractor(rng: np.random.Generator) -> Mesh:
     """Unlabelled clutter that must not be mistaken for any class."""
-    m = Mesh()
-    kind = int(rng.integers(8))
+    m = Mesh(M_PAINT)
+    kind = int(rng.integers(11))
+    if kind >= 8:  # wheelie bin, step ladder or a stretch of mesh fence
+        if kind < 10:
+            return floor_item(rng, "bin" if kind == 8 else "ladder")
+        col = pick(rng, [(25, 195, 240), (60, 60, 60), (40, 140, 40)])
+        length = float(rng.uniform(1.5, 3.0))
+        for y in np.linspace(-length / 2, length / 2, 3):
+            m.box(0, float(y), 0.0, 0.25, 0.08, 0.06, (60, 60, 60))  # foot
+            m.box(0, float(y), 0.06, 0.05, 0.05, 1.9, col)
+        for z in (0.12, 1.95):
+            m.box(0, 0, z, 0.04, length, 0.04, col, skip_bottom=False)
+        for y in np.arange(-length / 2 + 0.1, length / 2, 0.1):  # wires
+            m.box(0, float(y), 0.12, 0.006, 0.006, 1.83, (150, 150, 150), mat=M_STEEL)
+        for z in np.arange(0.3, 1.9, 0.2):
+            m.box(0, 0, float(z), 0.006, length, 0.006, (150, 150, 150), mat=M_STEEL, skip_bottom=False)
+        return m
     if kind == 0:  # loose cartons
+        m.mat = M_CARDBOARD
         for _ in range(int(rng.integers(1, 5))):
             lx, ly, lz = rng.uniform(0.2, 0.8, 3)
             m.box(
@@ -601,6 +1328,7 @@ def distractor(rng: np.random.Generator) -> Mesh:
             m.box(0, 0, z, 0.85, 0.55, 0.03, col, skip_bottom=False)
             m.box(float(rng.uniform(-0.2, 0.2)), 0, z + 0.03, 0.35, 0.4, 0.25, pick(rng, GOODS, 0.3))
     elif kind == 4:  # long planks / profiles on the floor
+        m.mat = M_WOOD
         for _ in range(int(rng.integers(1, 5))):
             m.box(
                 *rng.uniform(-0.5, 0.5, 2),
@@ -616,6 +1344,7 @@ def distractor(rng: np.random.Generator) -> Mesh:
         m.box(0, 0, 0.0, lx, ly, lz, any_color(rng))
         m.box(lx / 2 + 0.003, 0, lz * 0.4, 0.006, ly * 0.5, lz * 0.3, any_color(rng), skip_bottom=False)
     elif kind == 6:  # traffic cones / bollards
+        m.mat = M_PLASTIC
         for _ in range(int(rng.integers(1, 5))):
             x, y = rng.uniform(-0.8, 0.8, 2)
             col = pick(rng, [(20, 110, 240), (25, 195, 240)])

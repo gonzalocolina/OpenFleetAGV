@@ -68,6 +68,7 @@ dependencies = [
     "jsonschema>=4.25",
     "httpx>=0.28",
     "numba>=0.61",
+    "moderngl>=5.13.0",
 ]
 
 [project.scripts]

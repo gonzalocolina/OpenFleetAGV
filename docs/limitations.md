@@ -10,9 +10,24 @@ should know about, in rough order of importance.
   nothing yet about a real camera, real batteries or a real plant. Closing the gap would need real
   labelled images (or at least domain adaptation and real-image fine-tuning), real telemetry with
   failure labels, and real order logs.
-* **The renderer is flat-shaded.** Domain randomisation (lighting, colours, noise, blur, camera pose
-  jitter) helps, but there is no physically based rendering, no motion blur from vibration, no
-  reflective stretch film, no sun through dock doors.
+* **The renderer is a rasteriser, not a path tracer.** The shaded style has overhead lamps (LED
+  battens or high-bay bells, neutral, cool, warm or sodium, some of them off), daylight from
+  skylights and as a patch of sun through open dock doors, light that fades up the walls and
+  bounces off the floor, overhead shadows from racks and moving actors, ambient occlusion, floors
+  of several finishes (polished, sealed or raw concrete, coloured epoxy, worn coating, puddles, oil)
+  whose reflections are as strong and as sharp as the finish allows, walls of several builds
+  (precast concrete, painted block, sandwich panels) with doors, extinguishers, cabinets, pipes,
+  signs, bins and ladders on them, a roof structure (trusses or rafters, purlins, sprinkler lines,
+  ducts, cable trays, aisle signs), grime and scuffs, and a camera model: auto exposure, shot and
+  read noise, lateral chromatic aberration, bloom and veiling glare, motion blur, vignetting,
+  sharpening, JPEG, residual lens distortion and rolling-shutter skew (randomised, and subtle, in
+  the training data, with the ground truth warped alike; the live view keeps a clean pinhole
+  camera). It still has no real global illumination: light bounces only off the floor, in grey,
+  and daylight takes the colour of the lamps. The sun casts no shadows of its own inside its
+  patch, the overhead services cast none at all, there is no reflective stretch film or
+  transparent material, and the people are simple articulated figures. Without the GPU backend
+  the floor mirrors only the roof, not the racks and vehicles.
+  Domain randomisation covers part of the rest.
 * **Failures are synthetic and gradual.** The degradation simulator produces faults that develop over
   minutes; sudden failures (a cable, a controller) cannot be predicted from telemetry and are not
   modelled. Failure rates are far higher than in a real fleet so that there is something to learn.
@@ -33,7 +48,7 @@ should know about, in rough order of importance.
 * The safety scanner is an **emulation** of the logic (speed-dependent fields, protective stop,
   warning slow-down, muting during docking). It is not a safety function and has none of the
   properties of a certified one (dual channel, diagnostics, PL d). The camera is never used as a safety
-  sensor: person recall within 3 m is ~0.77 (see `src/openfleet/vision/README.md`).
+  sensor: person recall within 3 m is ~0.84 (see `src/openfleet/vision/README.md`).
 * **Contacts with people are rare but not excluded.** In the last 48 simulated fleet-hours (288
   robot-hours) of the full-system benchmark there was one: a robot putting a pallet down at a line
   pushed it into a person standing on the drop spot, because the scanner muted the whole drop

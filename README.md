@@ -94,7 +94,7 @@ There is also an optional, experimental **ROS 2** bridge (`ros2/`, verified with
 
 Better to be upfront about where the system falls short than to overstate benchmark numbers (full details are in [docs/limitations.md](docs/limitations.md) and [docs/benchmarks.md](docs/benchmarks.md)):
 
-- **Synthetic data and flat-shaded camera:** All vision and predictive-maintenance models are trained on synthetic data from this simulator. Closing the sim-to-real gap would require real labelled images, real battery/fault telemetry, and real order logs.
+- **Synthetic data and a rasterised camera:** All vision and predictive-maintenance models are trained on synthetic data from this simulator. Closing the sim-to-real gap would require real labelled images, real battery/fault telemetry, and real order logs.
 - **Emulated safety scanner:** Safety fields emulate the concept of speed-dependent protective/warning zones, not certified safety hardware. Close passes to pedestrians (down to a few centimetres) can still happen in simulation.
 - **Learned dispatcher vs. floor congestion:** Waiting for people and junctions dominates travel time on the full floor, so the learned dispatcher does not meaningfully outperform the *"nearest free robot"* heuristic in full-system runs.
 - **VDA 5050 subset and rare stalls:** Implements the core free-navigation subset (orders with base/horizon and updates, node actions `pick`/`drop`/`startCharging`, instant actions, state, visualization, connection, factsheet), rather than zones, corridors (`edgeRequests`), `responses`, or NURBS trajectories. Rare stalls can still occur around station spurs.
@@ -121,7 +121,7 @@ Better to be upfront about where the system falls short than to overstate benchm
 | --- | --- |
 | [`src/openfleet/sim`](src/openfleet/sim) | Warehouse physics, lidar, pedestrians, forklifts, and plant order emulation |
 | [`src/openfleet/robot`](src/openfleet/robot) | Onboard robot stack: navigation, safety fields, docking, and [SLAM / localisation](src/openfleet/robot/slam) |
-| [`src/openfleet/vision`](src/openfleet/vision) | Synthetic camera renderer, ONNX detector, and pallet/cart pose estimation |
+| [`src/openfleet/vision`](src/openfleet/vision) | Synthetic camera renderer (GPU via OpenGL, CPU fallback), ONNX detector, and pallet/cart pose estimation |
 | [`src/openfleet/fleet`](src/openfleet/fleet) | Fleet manager, traffic control, maintenance policy, and REST/WebSocket API |
 | [`src/openfleet/dispatch`](src/openfleet/dispatch) | Baseline and learned dispatchers, plus the fast plant simulator used for training |
 | [`src/openfleet/predict`](src/openfleet/predict) | Synthetic telemetry/degradation simulator and LightGBM maintenance models |

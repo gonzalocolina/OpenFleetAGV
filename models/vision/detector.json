@@ -145,11 +145,11 @@
  },
  "min_visibility_label": 0.2,
  "naive_baseline_k_m_px": {
-  "pallet": 62.679100000000005,
-  "cart": 252.28359999999998
+  "pallet": 62.2404,
+  "cart": 252.8574
  },
  "training": {
-  "minutes": 108.1,
+  "minutes": 75.2,
   "steps": 7931,
   "images_seen": 190344,
   "epochs": 12.69,

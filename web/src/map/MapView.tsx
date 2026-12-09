@@ -15,6 +15,7 @@ import {
   lerpPose,
   pan,
   pointInFootprint,
+  scaleLimits,
   screenToWorld,
   zoomAt,
   type Size,
@@ -207,9 +208,11 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
   const zoom = useCallback(
     (factor: number, sx?: number, sy?: number) => {
       const view = currentView()
-      if (!view) return
+      const { layout: l } = propsRef.current
+      if (!view || !l) return
       const { width, height } = sizeRef.current
-      viewRef.current = zoomAt(view, sx ?? width / 2, sy ?? height / 2, factor)
+      const limits = scaleLimits(l, sizeRef.current, FIT_PADDING)
+      viewRef.current = zoomAt(view, sx ?? width / 2, sy ?? height / 2, factor, limits)
       dirtyRef.current = true
     },
     [currentView],

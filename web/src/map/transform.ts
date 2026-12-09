@@ -12,8 +12,16 @@ export interface Size {
   height: number
 }
 
-export const MIN_SCALE = 4
 export const MAX_SCALE = 200
+/** How far past "whole hall fits" the user may zoom out (fraction of the fit scale). */
+export const ZOOM_OUT_SLACK = 0.8
+/** Last-resort scale when the canvas has no usable size yet. */
+const FALLBACK_SCALE = 4
+
+export interface ScaleLimits {
+  min: number
+  max: number
+}
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -30,13 +38,20 @@ export function centerOn(scale: number, canvas: Size, x: number, y: number): Vie
   return { scale, offsetX: canvas.width / 2 - x * scale, offsetY: canvas.height / 2 + y * scale }
 }
 
+/** Scale at which the whole hall fits in the canvas with `padding` pixels around it. */
+export function fitScale(world: Size, canvas: Size, padding = 16): number {
+  const s = Math.min((canvas.width - 2 * padding) / world.width, (canvas.height - 2 * padding) / world.height)
+  return Number.isFinite(s) && s > 0 ? Math.min(s, MAX_SCALE) : FALLBACK_SCALE
+}
+
+/** Zoom range for this hall and canvas: zooming out stops just past the fitted hall. */
+export function scaleLimits(world: Size, canvas: Size, padding = 16): ScaleLimits {
+  return { min: fitScale(world, canvas, padding) * ZOOM_OUT_SLACK, max: MAX_SCALE }
+}
+
 /** Centre the whole hall in the canvas, keeping `padding` pixels around it. */
 export function fitView(world: Size, canvas: Size, padding = 16): View {
-  const scale = clamp(
-    Math.min((canvas.width - 2 * padding) / world.width, (canvas.height - 2 * padding) / world.height),
-    MIN_SCALE,
-    MAX_SCALE,
-  )
+  const scale = fitScale(world, canvas, padding)
   return {
     scale,
     offsetX: (canvas.width - world.width * scale) / 2,
@@ -45,8 +60,17 @@ export function fitView(world: Size, canvas: Size, padding = 16): View {
 }
 
 /** Zoom by `factor` keeping the world point under (sx, sy) fixed on screen. */
-export function zoomAt(view: View, sx: number, sy: number, factor: number): View {
-  const scale = clamp(view.scale * factor, MIN_SCALE, MAX_SCALE)
+export function zoomAt(
+  view: View,
+  sx: number,
+  sy: number,
+  factor: number,
+  limits: ScaleLimits = { min: FALLBACK_SCALE, max: MAX_SCALE },
+): View {
+  // A view already outside the range (e.g. the canvas grew) may only move back towards it.
+  const lo = Math.min(limits.min, view.scale)
+  const hi = Math.max(limits.max, view.scale)
+  const scale = clamp(view.scale * factor, lo, hi)
   const [wx, wy] = screenToWorld(view, sx, sy)
   return { scale, offsetX: sx - wx * scale, offsetY: sy + wy * scale }
 }

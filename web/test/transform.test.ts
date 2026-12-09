@@ -6,9 +6,11 @@ import {
   lerpPose,
   MAX_SCALE,
   pointInFootprint,
+  scaleLimits,
   screenToWorld,
   worldToScreen,
   zoomAt,
+  ZOOM_OUT_SLACK,
 } from '../src/map/transform'
 
 const world = { width: 50, height: 30 }
@@ -36,6 +38,21 @@ describe('coordinate transforms', () => {
     expect(after[0]).toBeCloseTo(before[0])
     expect(after[1]).toBeCloseTo(before[1])
     expect(zoomAt(view, 0, 0, 1e6).scale).toBe(MAX_SCALE)
+  })
+
+  it('limits zooming out by the size of the hall', () => {
+    const canvas = { width: 1000, height: 700 }
+    const limits = scaleLimits(world, canvas, 0)
+    expect(limits.min).toBeCloseTo(20 * ZOOM_OUT_SLACK)
+    expect(zoomAt(view, 0, 0, 1e-6, limits).scale).toBeCloseTo(limits.min)
+    // A hall ten times larger may be zoomed out ten times further.
+    const big = { width: 500, height: 300 }
+    expect(scaleLimits(big, canvas, 0).min).toBeCloseTo(limits.min / 10)
+    expect(fitView(big, canvas, 0).scale).toBeCloseTo(2)
+    // An already out-of-range view is never pushed further out.
+    const tiny = { ...view, scale: 1 }
+    expect(zoomAt(tiny, 0, 0, 0.5, limits).scale).toBe(1)
+    expect(zoomAt(tiny, 0, 0, 2, limits).scale).toBe(2)
   })
 
   it('stays usable with a degenerate canvas', () => {

@@ -99,7 +99,7 @@ class RobotAgent:
         self.publish_camera = publish_camera
         x, y = layout.graph.nodes[initial_node]
         self.pose = Pose2D(x, y, hw.odom().theta)
-        self.localizer = make_localizer(self.pose, seed=seed)
+        self.localizer = make_localizer(self.pose, seed=seed, map_name=layout.map_id)
         self._loc_pose = self.pose
         self._loc_odom = hw.odom()
         self.loc_conf = 1.0
@@ -305,7 +305,7 @@ class RobotAgent:
         self._dirty = True
 
     def _reset_localization(self, pose: Pose2D) -> None:
-        self.localizer = make_localizer(pose)
+        self.localizer = make_localizer(pose, map_name=self.layout.map_id)
         self.pose = self._loc_pose = pose
         self._loc_odom = self.hw.odom()
 
@@ -391,7 +391,7 @@ class RobotAgent:
         try:
             from openfleet.robot.localization import load_shared_map
 
-            grid = load_shared_map()
+            grid = load_shared_map(self.layout.map_id)
         except Exception:
             return None
         dist = grid.cache.get("static_dist_m")

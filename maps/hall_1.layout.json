@@ -2120,6 +2120,46 @@
         1.3,
         0.95
       ]
-    }
+    },
+    "initialStock": [
+      "STORE_1",
+      "STORE_2",
+      "LINE_1",
+      "KIT_1",
+      "KIT_2",
+      "SUP_1"
+    ],
+    "robotStarts": [
+      "CHG_1",
+      "CHG_2",
+      "CHG_3",
+      "PARK_1",
+      "PARK_2",
+      "PARK_3"
+    ],
+    "forkliftAisles": [
+      {
+        "y": 16.9,
+        "x": [
+          6.4,
+          15.3
+        ]
+      },
+      {
+        "y": 12.7,
+        "x": [
+          6.4,
+          15.3
+        ]
+      },
+      {
+        "y": 21.1,
+        "x": [
+          6.4,
+          15.3
+        ]
+      }
+    ],
+    "mappingStart": "SW"
   }
 }

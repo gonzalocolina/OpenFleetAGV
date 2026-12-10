@@ -184,7 +184,7 @@ def create_app(manager: FleetManager, static_dir: Path | None = None) -> FastAPI
 
     @app.get("/api/map.png")
     def map_png() -> Response:
-        p = ROOT / "maps" / "hall_1.pgm"
+        p = ROOT / "maps" / f"{manager.layout.map_id}.pgm"
         if not p.exists():
             raise HTTPException(404, "map not built yet")
         mtime = p.stat().st_mtime_ns

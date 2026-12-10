@@ -38,6 +38,7 @@ class SafetyConfig:
         0.3  # sweep the footprint along the arc this much longer than the stopping time (s)
     )
     bend_margin: float = 0.08  # clearance around the footprint swept along the arc (m)
+    side_clearance: float = 0.5  # anything not on the map this close beside the body caps the speed (m)
 
 
 class SafetyScanner:
@@ -109,6 +110,8 @@ class SafetyScanner:
                 # inside). Anything not on the map inside the footprint moved along the arc for the
                 # stopping time stops the robot; racks and walls along a bend do not.
                 in_prot = in_prot or self._swept_by_turn(points, v_cmd, w_cmd, speed, direction, unmapped)
+            if not in_warn and unmapped is not None and c.side_clearance > 0:
+                in_warn = self._beside(points, direction, hl, unmapped)
         if in_prot:
             if self.state != "protective":
                 self.protective_stops += 1
@@ -122,6 +125,23 @@ class SafetyScanner:
             return float(clamp(v_cmd, -c.warning_speed, c.warning_speed)), w_cmd
         self.state = "clear"
         return v_cmd, w_cmd
+
+    def _beside(self, points: np.ndarray, direction: float, hl: float, unmapped: np.ndarray) -> bool:
+        """Something not on the map within `side_clearance` of the sides of the body.
+
+        The warning field looks ahead. Once a person standing beside the lane is level with the
+        robot, nothing slowed it down, and robots passed people who had stepped aside for them at
+        full speed, 15-20 cm away. Sites where people walk keep 0.5 m clear beside a vehicle's
+        path or limit its speed there (the reasoning of ISO 3691-4); here the speed is capped to
+        the warning speed while anything unmapped is that close beside the body.
+        """
+        x = points[:, 0] * direction
+        y = np.abs(points[:, 1])
+        half = self.width / 2
+        side = (
+            unmapped & (x > -self.length / 2) & (x < hl) & (y >= half) & (y < half + self.cfg.side_clearance)
+        )
+        return bool(np.any(side))
 
     def _swept_by_turn(
         self,

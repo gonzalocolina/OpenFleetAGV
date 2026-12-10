@@ -53,7 +53,7 @@ class RobotFleet:
     ) -> RobotFleet:
         layout = layout or default_layout()
         fleet = fleet or DEFAULT_FLEET
-        start_nodes = [layout.stations[s].node for s in DEFAULT_START]
+        start_nodes = [layout.stations[s].node for s in layout.operations.get("robotStarts", DEFAULT_START)]
         perception = _load_perception() if use_vision else None
         agents: dict[str, RobotAgent] = {}
         hardware: dict[str, RemoteHardware] = {}

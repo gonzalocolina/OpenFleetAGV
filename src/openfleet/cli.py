@@ -224,6 +224,11 @@ def main(argv: list[str] | None = None) -> None:
         help="MQTT broker bind/connect address (anonymous; do not use a public interface)",
     )
     ap.add_argument("--mqtt-port", type=int, default=int(os.environ.get("OPENFLEET_MQTT_PORT", 1883)))
+    ap.add_argument(
+        "--layout",
+        default=os.environ.get("OPENFLEET_LAYOUT"),
+        help="hall layout JSON (default: maps/hall_1.layout.json; e.g. maps/hall_2.layout.json)",
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def command(name: str, **kwargs: Any) -> argparse.ArgumentParser:
@@ -275,6 +280,10 @@ def main(argv: list[str] | None = None) -> None:
     d.add_argument("--load", type=float, default=0.7, help=LOAD_HELP)
     d.add_argument("--no-browser", action="store_true")
     a = ap.parse_args(argv)
+    if a.layout:  # every process of the demo inherits it (`default_layout()` reads it)
+        from pathlib import Path
+
+        os.environ["OPENFLEET_LAYOUT"] = str(Path(a.layout).resolve())
     # common flags may also be given after the sub-command
     _setup_logging(a.log_level)
     {

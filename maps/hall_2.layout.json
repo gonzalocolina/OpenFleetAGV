@@ -1,0 +1,1690 @@
+{
+  "mapId": "hall_2",
+  "width": 40.0,
+  "height": 38.0,
+  "boxes": [
+    {
+      "id": "wall_s",
+      "kind": "wall",
+      "x": 20.0,
+      "y": -0.15,
+      "length": 40.6,
+      "width": 0.3,
+      "theta": 0,
+      "height": 8
+    },
+    {
+      "id": "wall_n",
+      "kind": "wall",
+      "x": 20.0,
+      "y": 38.15,
+      "length": 40.6,
+      "width": 0.3,
+      "theta": 0,
+      "height": 8
+    },
+    {
+      "id": "wall_w",
+      "kind": "wall",
+      "x": -0.15,
+      "y": 19.0,
+      "length": 0.3,
+      "width": 38.0,
+      "theta": 0,
+      "height": 8
+    },
+    {
+      "id": "wall_e",
+      "kind": "wall",
+      "x": 40.15,
+      "y": 19.0,
+      "length": 0.3,
+      "width": 38.0,
+      "theta": 0,
+      "height": 8
+    },
+    {
+      "id": "column_1",
+      "kind": "column",
+      "x": 17.0,
+      "y": 7.2,
+      "length": 0.4,
+      "width": 0.4,
+      "theta": 0,
+      "height": 8
+    },
+    {
+      "id": "column_2",
+      "kind": "column",
+      "x": 27.0,
+      "y": 7.2,
+      "length": 0.4,
+      "width": 0.4,
+      "theta": 0,
+      "height": 8
+    },
+    {
+      "id": "column_3",
+      "kind": "column",
+      "x": 27.0,
+      "y": 23.6,
+      "length": 0.4,
+      "width": 0.4,
+      "theta": 0,
+      "height": 8
+    },
+    {
+      "id": "column_4",
+      "kind": "column",
+      "x": 2.5,
+      "y": 30.0,
+      "length": 0.4,
+      "width": 0.4,
+      "theta": 0,
+      "height": 8
+    },
+    {
+      "id": "column_5",
+      "kind": "column",
+      "x": 37.5,
+      "y": 30.0,
+      "length": 0.4,
+      "width": 0.4,
+      "theta": 0,
+      "height": 8
+    },
+    {
+      "id": "column_6",
+      "kind": "column",
+      "x": 8.0,
+      "y": 31.0,
+      "length": 0.4,
+      "width": 0.4,
+      "theta": 0,
+      "height": 8
+    },
+    {
+      "id": "dock_door_1",
+      "kind": "dock_door",
+      "x": 0.1,
+      "y": 10.0,
+      "length": 3.0,
+      "width": 0.2,
+      "theta": 1.5707963267948966,
+      "height": 4
+    },
+    {
+      "id": "dock_door_2",
+      "kind": "dock_door",
+      "x": 0.1,
+      "y": 16.0,
+      "length": 3.0,
+      "width": 0.2,
+      "theta": 1.5707963267948966,
+      "height": 4
+    },
+    {
+      "id": "dock_door_3",
+      "kind": "dock_door",
+      "x": 0.1,
+      "y": 22.0,
+      "length": 3.0,
+      "width": 0.2,
+      "theta": 1.5707963267948966,
+      "height": 4
+    },
+    {
+      "id": "rack_1",
+      "kind": "rack",
+      "x": 17.25,
+      "y": 9.0,
+      "length": 15.5,
+      "width": 1.2,
+      "theta": 0,
+      "height": 6.0
+    },
+    {
+      "id": "rack_2",
+      "kind": "rack",
+      "x": 17.25,
+      "y": 13.2,
+      "length": 15.5,
+      "width": 1.2,
+      "theta": 0,
+      "height": 6.0
+    },
+    {
+      "id": "rack_3",
+      "kind": "rack",
+      "x": 17.25,
+      "y": 17.4,
+      "length": 15.5,
+      "width": 1.2,
+      "theta": 0,
+      "height": 6.0
+    },
+    {
+      "id": "rack_4",
+      "kind": "rack",
+      "x": 17.25,
+      "y": 21.6,
+      "length": 15.5,
+      "width": 1.2,
+      "theta": 0,
+      "height": 6.0
+    },
+    {
+      "id": "conveyor_1",
+      "kind": "conveyor",
+      "x": 12.0,
+      "y": 34.0,
+      "length": 7.0,
+      "width": 1.2,
+      "theta": 1.5707963267948966,
+      "height": 1.0
+    },
+    {
+      "id": "conveyor_2",
+      "kind": "conveyor",
+      "x": 19.0,
+      "y": 34.0,
+      "length": 7.0,
+      "width": 1.2,
+      "theta": 1.5707963267948966,
+      "height": 1.0
+    },
+    {
+      "id": "conveyor_3",
+      "kind": "conveyor",
+      "x": 26.0,
+      "y": 34.0,
+      "length": 7.0,
+      "width": 1.2,
+      "theta": 1.5707963267948966,
+      "height": 1.0
+    },
+    {
+      "id": "charger_1",
+      "kind": "charger",
+      "x": 9.0,
+      "y": 0.3,
+      "length": 0.6,
+      "width": 0.4,
+      "theta": 0,
+      "height": 1.2
+    },
+    {
+      "id": "charger_2",
+      "kind": "charger",
+      "x": 12.0,
+      "y": 0.3,
+      "length": 0.6,
+      "width": 0.4,
+      "theta": 0,
+      "height": 1.2
+    },
+    {
+      "id": "charger_3",
+      "kind": "charger",
+      "x": 15.0,
+      "y": 0.3,
+      "length": 0.6,
+      "width": 0.4,
+      "theta": 0,
+      "height": 1.2
+    },
+    {
+      "id": "kitting_1",
+      "kind": "kitting",
+      "x": 35.0,
+      "y": 0.65,
+      "length": 2.4,
+      "width": 0.9,
+      "theta": 0,
+      "height": 1.0
+    },
+    {
+      "id": "kitting_2",
+      "kind": "kitting",
+      "x": 38.0,
+      "y": 0.65,
+      "length": 2.4,
+      "width": 0.9,
+      "theta": 0,
+      "height": 1.0
+    }
+  ],
+  "stations": {
+    "DOCK_1": {
+      "id": "DOCK_1",
+      "kind": "dock",
+      "node": "DOCK_1",
+      "label_es": "Muelle 1",
+      "label_en": "Dock 1",
+      "aliases": [
+        "muelle 1",
+        "muelle uno",
+        "muelle one",
+        "dock 1",
+        "dock uno",
+        "dock one",
+        "loading dock 1",
+        "loading dock uno",
+        "loading dock one",
+        "muelle de carga 1",
+        "muelle de carga uno",
+        "muelle de carga one"
+      ],
+      "load_kind": "pallet",
+      "load_pose": [
+        1.6,
+        10.0,
+        3.141592653589793
+      ]
+    },
+    "DOCK_2": {
+      "id": "DOCK_2",
+      "kind": "dock",
+      "node": "DOCK_2",
+      "label_es": "Muelle 2",
+      "label_en": "Dock 2",
+      "aliases": [
+        "muelle 2",
+        "muelle dos",
+        "muelle two",
+        "dock 2",
+        "dock dos",
+        "dock two",
+        "loading dock 2",
+        "loading dock dos",
+        "loading dock two",
+        "muelle de carga 2",
+        "muelle de carga dos",
+        "muelle de carga two"
+      ],
+      "load_kind": "pallet",
+      "load_pose": [
+        1.6,
+        16.0,
+        3.141592653589793
+      ]
+    },
+    "DOCK_3": {
+      "id": "DOCK_3",
+      "kind": "dock",
+      "node": "DOCK_3",
+      "label_es": "Muelle 3",
+      "label_en": "Dock 3",
+      "aliases": [
+        "muelle 3",
+        "muelle tres",
+        "muelle three",
+        "dock 3",
+        "dock tres",
+        "dock three",
+        "loading dock 3",
+        "loading dock tres",
+        "loading dock three",
+        "muelle de carga 3",
+        "muelle de carga tres",
+        "muelle de carga three"
+      ],
+      "load_kind": "pallet",
+      "load_pose": [
+        1.6,
+        22.0,
+        3.141592653589793
+      ]
+    },
+    "LINE_1": {
+      "id": "LINE_1",
+      "kind": "line",
+      "node": "LINE_1",
+      "label_es": "L\u00ednea 1",
+      "label_en": "Line 1",
+      "aliases": [
+        "linea 1",
+        "linea uno",
+        "linea one",
+        "l\u00ednea 1",
+        "l\u00ednea uno",
+        "l\u00ednea one",
+        "line 1",
+        "line uno",
+        "line one",
+        "production line 1",
+        "production line uno",
+        "production line one"
+      ],
+      "load_kind": "pallet",
+      "load_pose": [
+        12.0,
+        29.400000000000002,
+        1.5707963267948966
+      ]
+    },
+    "LINE_2": {
+      "id": "LINE_2",
+      "kind": "line",
+      "node": "LINE_2",
+      "label_es": "L\u00ednea 2",
+      "label_en": "Line 2",
+      "aliases": [
+        "linea 2",
+        "linea dos",
+        "linea two",
+        "l\u00ednea 2",
+        "l\u00ednea dos",
+        "l\u00ednea two",
+        "line 2",
+        "line dos",
+        "line two",
+        "production line 2",
+        "production line dos",
+        "production line two"
+      ],
+      "load_kind": "pallet",
+      "load_pose": [
+        19.0,
+        29.400000000000002,
+        1.5707963267948966
+      ]
+    },
+    "LINE_3": {
+      "id": "LINE_3",
+      "kind": "line",
+      "node": "LINE_3",
+      "label_es": "L\u00ednea 3",
+      "label_en": "Line 3",
+      "aliases": [
+        "linea 3",
+        "linea tres",
+        "linea three",
+        "l\u00ednea 3",
+        "l\u00ednea tres",
+        "l\u00ednea three",
+        "line 3",
+        "line tres",
+        "line three",
+        "production line 3",
+        "production line tres",
+        "production line three"
+      ],
+      "load_kind": "pallet",
+      "load_pose": [
+        26.0,
+        29.400000000000002,
+        1.5707963267948966
+      ]
+    },
+    "STORE_1": {
+      "id": "STORE_1",
+      "kind": "store",
+      "node": "STORE_1",
+      "label_es": "Almac\u00e9n 1",
+      "label_en": "Storage 1",
+      "aliases": [
+        "almacen 1",
+        "almacen uno",
+        "almacen one",
+        "almac\u00e9n 1",
+        "almac\u00e9n uno",
+        "almac\u00e9n one",
+        "storage 1",
+        "storage uno",
+        "storage one",
+        "store 1",
+        "store uno",
+        "store one",
+        "buffer 1",
+        "buffer uno",
+        "buffer one"
+      ],
+      "load_kind": "pallet",
+      "load_pose": [
+        36.8,
+        9.0,
+        0.0
+      ]
+    },
+    "STORE_2": {
+      "id": "STORE_2",
+      "kind": "store",
+      "node": "STORE_2",
+      "label_es": "Almac\u00e9n 2",
+      "label_en": "Storage 2",
+      "aliases": [
+        "almacen 2",
+        "almacen dos",
+        "almacen two",
+        "almac\u00e9n 2",
+        "almac\u00e9n dos",
+        "almac\u00e9n two",
+        "storage 2",
+        "storage dos",
+        "storage two",
+        "store 2",
+        "store dos",
+        "store two",
+        "buffer 2",
+        "buffer dos",
+        "buffer two"
+      ],
+      "load_kind": "pallet",
+      "load_pose": [
+        36.8,
+        12.5,
+        0.0
+      ]
+    },
+    "STORE_3": {
+      "id": "STORE_3",
+      "kind": "store",
+      "node": "STORE_3",
+      "label_es": "Almac\u00e9n 3",
+      "label_en": "Storage 3",
+      "aliases": [
+        "almacen 3",
+        "almacen tres",
+        "almacen three",
+        "almac\u00e9n 3",
+        "almac\u00e9n tres",
+        "almac\u00e9n three",
+        "storage 3",
+        "storage tres",
+        "storage three",
+        "store 3",
+        "store tres",
+        "store three",
+        "buffer 3",
+        "buffer tres",
+        "buffer three"
+      ],
+      "load_kind": "pallet",
+      "load_pose": [
+        36.8,
+        16.0,
+        0.0
+      ]
+    },
+    "STORE_4": {
+      "id": "STORE_4",
+      "kind": "store",
+      "node": "STORE_4",
+      "label_es": "Almac\u00e9n 4",
+      "label_en": "Storage 4",
+      "aliases": [
+        "almacen 4",
+        "almacen cuatro",
+        "almacen four",
+        "almac\u00e9n 4",
+        "almac\u00e9n cuatro",
+        "almac\u00e9n four",
+        "storage 4",
+        "storage cuatro",
+        "storage four",
+        "store 4",
+        "store cuatro",
+        "store four",
+        "buffer 4",
+        "buffer cuatro",
+        "buffer four"
+      ],
+      "load_kind": "pallet",
+      "load_pose": [
+        36.8,
+        19.5,
+        0.0
+      ]
+    },
+    "CHG_1": {
+      "id": "CHG_1",
+      "kind": "charger",
+      "node": "CHG_1",
+      "label_es": "Cargador 1",
+      "label_en": "Charger 1",
+      "aliases": [
+        "cargador 1",
+        "cargador uno",
+        "cargador one",
+        "charger 1",
+        "charger uno",
+        "charger one",
+        "charging station 1",
+        "charging station uno",
+        "charging station one"
+      ],
+      "load_kind": "none",
+      "load_pose": [
+        9.0,
+        0.5,
+        -1.5707963267948966
+      ]
+    },
+    "CHG_2": {
+      "id": "CHG_2",
+      "kind": "charger",
+      "node": "CHG_2",
+      "label_es": "Cargador 2",
+      "label_en": "Charger 2",
+      "aliases": [
+        "cargador 2",
+        "cargador dos",
+        "cargador two",
+        "charger 2",
+        "charger dos",
+        "charger two",
+        "charging station 2",
+        "charging station dos",
+        "charging station two"
+      ],
+      "load_kind": "none",
+      "load_pose": [
+        12.0,
+        0.5,
+        -1.5707963267948966
+      ]
+    },
+    "CHG_3": {
+      "id": "CHG_3",
+      "kind": "charger",
+      "node": "CHG_3",
+      "label_es": "Cargador 3",
+      "label_en": "Charger 3",
+      "aliases": [
+        "cargador 3",
+        "cargador tres",
+        "cargador three",
+        "charger 3",
+        "charger tres",
+        "charger three",
+        "charging station 3",
+        "charging station tres",
+        "charging station three"
+      ],
+      "load_kind": "none",
+      "load_pose": [
+        15.0,
+        0.5,
+        -1.5707963267948966
+      ]
+    },
+    "KIT_1": {
+      "id": "KIT_1",
+      "kind": "kit",
+      "node": "KIT_1",
+      "label_es": "Kitting 1",
+      "label_en": "Kitting 1",
+      "aliases": [
+        "kitting 1",
+        "kitting uno",
+        "kitting one",
+        "puesto de kitting 1",
+        "puesto de kitting uno",
+        "puesto de kitting one",
+        "workstation 1",
+        "workstation uno",
+        "workstation one"
+      ],
+      "load_kind": "cart",
+      "load_pose": [
+        35.0,
+        2.0,
+        -1.5707963267948966
+      ]
+    },
+    "KIT_2": {
+      "id": "KIT_2",
+      "kind": "kit",
+      "node": "KIT_2",
+      "label_es": "Kitting 2",
+      "label_en": "Kitting 2",
+      "aliases": [
+        "kitting 2",
+        "kitting dos",
+        "kitting two",
+        "puesto de kitting 2",
+        "puesto de kitting dos",
+        "puesto de kitting two",
+        "workstation 2",
+        "workstation dos",
+        "workstation two"
+      ],
+      "load_kind": "cart",
+      "load_pose": [
+        38.0,
+        2.0,
+        -1.5707963267948966
+      ]
+    },
+    "PARK_1": {
+      "id": "PARK_1",
+      "kind": "park",
+      "node": "PARK_1",
+      "label_es": "Parking 1",
+      "label_en": "Parking 1",
+      "aliases": [
+        "parking 1",
+        "parking uno",
+        "parking one",
+        "aparcamiento 1",
+        "aparcamiento uno",
+        "aparcamiento one",
+        "park 1",
+        "park uno",
+        "park one"
+      ],
+      "load_kind": "none",
+      "load_pose": null
+    },
+    "PARK_2": {
+      "id": "PARK_2",
+      "kind": "park",
+      "node": "PARK_2",
+      "label_es": "Parking 2",
+      "label_en": "Parking 2",
+      "aliases": [
+        "parking 2",
+        "parking dos",
+        "parking two",
+        "aparcamiento 2",
+        "aparcamiento dos",
+        "aparcamiento two",
+        "park 2",
+        "park dos",
+        "park two"
+      ],
+      "load_kind": "none",
+      "load_pose": null
+    },
+    "PARK_3": {
+      "id": "PARK_3",
+      "kind": "park",
+      "node": "PARK_3",
+      "label_es": "Parking 3",
+      "label_en": "Parking 3",
+      "aliases": [
+        "parking 3",
+        "parking tres",
+        "parking three",
+        "aparcamiento 3",
+        "aparcamiento tres",
+        "aparcamiento three",
+        "park 3",
+        "park tres",
+        "park three"
+      ],
+      "load_kind": "none",
+      "load_pose": null
+    },
+    "SUP_1": {
+      "id": "SUP_1",
+      "kind": "lineside",
+      "node": "LS1",
+      "label_es": "Supermercado 1",
+      "label_en": "Line-side supermarket 1",
+      "aliases": [
+        "supermercado 1",
+        "supermercado uno",
+        "supermercado one",
+        "supermarket 1",
+        "supermarket uno",
+        "supermarket one",
+        "lineside 1",
+        "lineside uno",
+        "lineside one",
+        "line side 1",
+        "line side uno",
+        "line side one"
+      ],
+      "load_kind": "cart",
+      "load_pose": [
+        15.5,
+        27.0,
+        1.5707963267948966
+      ]
+    },
+    "SUP_2": {
+      "id": "SUP_2",
+      "kind": "lineside",
+      "node": "LS2",
+      "label_es": "Supermercado 2",
+      "label_en": "Line-side supermarket 2",
+      "aliases": [
+        "supermercado 2",
+        "supermercado dos",
+        "supermercado two",
+        "supermarket 2",
+        "supermarket dos",
+        "supermarket two",
+        "lineside 2",
+        "lineside dos",
+        "lineside two",
+        "line side 2",
+        "line side dos",
+        "line side two"
+      ],
+      "load_kind": "cart",
+      "load_pose": [
+        22.5,
+        27.0,
+        1.5707963267948966
+      ]
+    }
+  },
+  "nodes": {
+    "SW": [
+      5.9,
+      5.0
+    ],
+    "SC": [
+      29.0,
+      5.0
+    ],
+    "SE": [
+      33.0,
+      5.0
+    ],
+    "NW": [
+      5.9,
+      25.0
+    ],
+    "NC": [
+      29.0,
+      25.0
+    ],
+    "NE": [
+      33.0,
+      25.0
+    ],
+    "W1": [
+      5.9,
+      10.0
+    ],
+    "W2": [
+      5.9,
+      16.0
+    ],
+    "W3": [
+      5.9,
+      22.0
+    ],
+    "E1": [
+      33.0,
+      9.0
+    ],
+    "E2": [
+      33.0,
+      12.5
+    ],
+    "E3": [
+      33.0,
+      16.0
+    ],
+    "E4": [
+      33.0,
+      19.5
+    ],
+    "NL1": [
+      12.0,
+      25.0
+    ],
+    "NL2": [
+      19.0,
+      25.0
+    ],
+    "NL3": [
+      26.0,
+      25.0
+    ],
+    "SCH1": [
+      9.0,
+      5.0
+    ],
+    "SCH2": [
+      12.0,
+      5.0
+    ],
+    "SCH3": [
+      15.0,
+      5.0
+    ],
+    "SP1": [
+      19.0,
+      5.0
+    ],
+    "SP2": [
+      22.0,
+      5.0
+    ],
+    "SP3": [
+      25.0,
+      5.0
+    ],
+    "SK1": [
+      35.0,
+      5.0
+    ],
+    "SK2": [
+      38.0,
+      5.0
+    ],
+    "LS1": [
+      15.5,
+      25.0
+    ],
+    "LS2": [
+      22.5,
+      25.0
+    ],
+    "DOCK_1": [
+      4.2,
+      10.0
+    ],
+    "DOCK_2": [
+      4.2,
+      16.0
+    ],
+    "DOCK_3": [
+      4.2,
+      22.0
+    ],
+    "LINE_1": [
+      12.0,
+      26.8
+    ],
+    "LINE_2": [
+      19.0,
+      26.8
+    ],
+    "LINE_3": [
+      26.0,
+      26.8
+    ],
+    "STORE_1": [
+      34.7,
+      9.0
+    ],
+    "STORE_2": [
+      34.7,
+      12.5
+    ],
+    "STORE_3": [
+      34.7,
+      16.0
+    ],
+    "STORE_4": [
+      34.7,
+      19.5
+    ],
+    "CHG_1": [
+      9.0,
+      2.8
+    ],
+    "CHG_2": [
+      12.0,
+      2.8
+    ],
+    "CHG_3": [
+      15.0,
+      2.8
+    ],
+    "KIT_1": [
+      35.0,
+      3.6
+    ],
+    "KIT_2": [
+      38.0,
+      3.6
+    ],
+    "PARK_1": [
+      19.0,
+      3.0
+    ],
+    "PARK_2": [
+      22.0,
+      3.0
+    ],
+    "PARK_3": [
+      25.0,
+      3.0
+    ],
+    "E4_NE_1": [
+      33.0,
+      22.25
+    ],
+    "NL1_NW_1": [
+      8.95,
+      25.0
+    ],
+    "W3_W2_1": [
+      5.9,
+      19.0
+    ],
+    "W2_W1_1": [
+      5.9,
+      13.0
+    ],
+    "W1_SW_1": [
+      5.9,
+      7.5
+    ],
+    "NC_SC_1": [
+      29.0,
+      21.0
+    ],
+    "NC_SC_2": [
+      29.0,
+      17.0
+    ],
+    "NC_SC_3": [
+      29.0,
+      13.0
+    ],
+    "NC_SC_4": [
+      29.0,
+      9.0
+    ]
+  },
+  "edges": [
+    [
+      "SW",
+      "SCH1"
+    ],
+    [
+      "SCH1",
+      "SCH2"
+    ],
+    [
+      "SCH2",
+      "SCH3"
+    ],
+    [
+      "SCH3",
+      "SP1"
+    ],
+    [
+      "SP1",
+      "SP2"
+    ],
+    [
+      "SP2",
+      "SP3"
+    ],
+    [
+      "SP3",
+      "SC"
+    ],
+    [
+      "SC",
+      "SE"
+    ],
+    [
+      "SE",
+      "SK1"
+    ],
+    [
+      "SK1",
+      "SK2"
+    ],
+    [
+      "SE",
+      "E1"
+    ],
+    [
+      "E1",
+      "E2"
+    ],
+    [
+      "E2",
+      "E3"
+    ],
+    [
+      "E3",
+      "E4"
+    ],
+    [
+      "E4",
+      "E4_NE_1"
+    ],
+    [
+      "E4_NE_1",
+      "NE"
+    ],
+    [
+      "NE",
+      "NC"
+    ],
+    [
+      "NC",
+      "NL3"
+    ],
+    [
+      "NL3",
+      "LS2"
+    ],
+    [
+      "LS2",
+      "NL2"
+    ],
+    [
+      "NL2",
+      "LS1"
+    ],
+    [
+      "LS1",
+      "NL1"
+    ],
+    [
+      "NL1",
+      "NL1_NW_1"
+    ],
+    [
+      "NL1_NW_1",
+      "NW"
+    ],
+    [
+      "NW",
+      "W3"
+    ],
+    [
+      "W3",
+      "W3_W2_1"
+    ],
+    [
+      "W3_W2_1",
+      "W2"
+    ],
+    [
+      "W2",
+      "W2_W1_1"
+    ],
+    [
+      "W2_W1_1",
+      "W1"
+    ],
+    [
+      "W1",
+      "W1_SW_1"
+    ],
+    [
+      "W1_SW_1",
+      "SW"
+    ],
+    [
+      "NC",
+      "NC_SC_1"
+    ],
+    [
+      "NC_SC_1",
+      "NC_SC_2"
+    ],
+    [
+      "NC_SC_2",
+      "NC_SC_3"
+    ],
+    [
+      "NC_SC_3",
+      "NC_SC_4"
+    ],
+    [
+      "NC_SC_4",
+      "SC"
+    ],
+    [
+      "W1",
+      "DOCK_1"
+    ],
+    [
+      "W2",
+      "DOCK_2"
+    ],
+    [
+      "W3",
+      "DOCK_3"
+    ],
+    [
+      "NL1",
+      "LINE_1"
+    ],
+    [
+      "NL2",
+      "LINE_2"
+    ],
+    [
+      "NL3",
+      "LINE_3"
+    ],
+    [
+      "E1",
+      "STORE_1"
+    ],
+    [
+      "E2",
+      "STORE_2"
+    ],
+    [
+      "E3",
+      "STORE_3"
+    ],
+    [
+      "E4",
+      "STORE_4"
+    ],
+    [
+      "SCH1",
+      "CHG_1"
+    ],
+    [
+      "SCH2",
+      "CHG_2"
+    ],
+    [
+      "SCH3",
+      "CHG_3"
+    ],
+    [
+      "SK1",
+      "KIT_1"
+    ],
+    [
+      "SK2",
+      "KIT_2"
+    ],
+    [
+      "SP1",
+      "PARK_1"
+    ],
+    [
+      "SP2",
+      "PARK_2"
+    ],
+    [
+      "SP3",
+      "PARK_3"
+    ]
+  ],
+  "oneway": [
+    [
+      "E1",
+      "E2"
+    ],
+    [
+      "E2",
+      "E3"
+    ],
+    [
+      "E3",
+      "E4"
+    ],
+    [
+      "E4",
+      "E4_NE_1"
+    ],
+    [
+      "E4_NE_1",
+      "NE"
+    ],
+    [
+      "LS1",
+      "NL1"
+    ],
+    [
+      "LS2",
+      "NL2"
+    ],
+    [
+      "NC",
+      "NC_SC_1"
+    ],
+    [
+      "NC",
+      "NL3"
+    ],
+    [
+      "NC_SC_1",
+      "NC_SC_2"
+    ],
+    [
+      "NC_SC_2",
+      "NC_SC_3"
+    ],
+    [
+      "NC_SC_3",
+      "NC_SC_4"
+    ],
+    [
+      "NC_SC_4",
+      "SC"
+    ],
+    [
+      "NE",
+      "NC"
+    ],
+    [
+      "NL1",
+      "NL1_NW_1"
+    ],
+    [
+      "NL1_NW_1",
+      "NW"
+    ],
+    [
+      "NL2",
+      "LS1"
+    ],
+    [
+      "NL3",
+      "LS2"
+    ],
+    [
+      "NW",
+      "W3"
+    ],
+    [
+      "SC",
+      "SE"
+    ],
+    [
+      "SCH1",
+      "SCH2"
+    ],
+    [
+      "SCH2",
+      "SCH3"
+    ],
+    [
+      "SCH3",
+      "SP1"
+    ],
+    [
+      "SE",
+      "E1"
+    ],
+    [
+      "SP1",
+      "SP2"
+    ],
+    [
+      "SP2",
+      "SP3"
+    ],
+    [
+      "SP3",
+      "SC"
+    ],
+    [
+      "SW",
+      "SCH1"
+    ],
+    [
+      "W1",
+      "W1_SW_1"
+    ],
+    [
+      "W1_SW_1",
+      "SW"
+    ],
+    [
+      "W2",
+      "W2_W1_1"
+    ],
+    [
+      "W2_W1_1",
+      "W1"
+    ],
+    [
+      "W3",
+      "W3_W2_1"
+    ],
+    [
+      "W3_W2_1",
+      "W2"
+    ]
+  ],
+  "zones": [
+    {
+      "id": "dock_area",
+      "kind": "speed_limit",
+      "polygon": [
+        [
+          0,
+          7.5
+        ],
+        [
+          5.0,
+          7.5
+        ],
+        [
+          5.0,
+          24.5
+        ],
+        [
+          0,
+          24.5
+        ]
+      ],
+      "max_speed": 0.6
+    },
+    {
+      "id": "line_area",
+      "kind": "pedestrian",
+      "polygon": [
+        [
+          8.0,
+          26.0
+        ],
+        [
+          32.0,
+          26.0
+        ],
+        [
+          32.0,
+          38.0
+        ],
+        [
+          8.0,
+          38.0
+        ]
+      ],
+      "max_speed": 0.5
+    },
+    {
+      "id": "kitting_area",
+      "kind": "pedestrian",
+      "polygon": [
+        [
+          33.5,
+          0
+        ],
+        [
+          40,
+          0
+        ],
+        [
+          40,
+          4.4
+        ],
+        [
+          33.5,
+          4.4
+        ]
+      ],
+      "max_speed": 0.5
+    }
+  ],
+  "pedNodes": {
+    "P_dock_s": [
+      3.0,
+      7.0
+    ],
+    "P_dock1": [
+      3.0,
+      13.0
+    ],
+    "P_dock2": [
+      3.0,
+      19.0
+    ],
+    "P_dock_n": [
+      3.0,
+      28.3
+    ],
+    "P_rack_s": [
+      8.0,
+      7.0
+    ],
+    "P_rack_a1": [
+      8.0,
+      11.1
+    ],
+    "P_rack_a2": [
+      8.0,
+      15.3
+    ],
+    "P_rack_a3": [
+      8.0,
+      19.5
+    ],
+    "P_aisle1": [
+      12.0,
+      11.1
+    ],
+    "P_aisle2": [
+      12.0,
+      15.3
+    ],
+    "P_aisle3": [
+      12.0,
+      19.5
+    ],
+    "P_walk_w": [
+      9.0,
+      28.3
+    ],
+    "P_walk_1": [
+      13.6,
+      28.3
+    ],
+    "P_walk_2": [
+      20.6,
+      28.3
+    ],
+    "P_walk_3": [
+      27.6,
+      28.3
+    ],
+    "P_walk_e": [
+      31.0,
+      28.3
+    ],
+    "P_line1": [
+      13.6,
+      33.0
+    ],
+    "P_line2": [
+      20.6,
+      33.0
+    ],
+    "P_line3": [
+      27.6,
+      33.0
+    ],
+    "P_east_n": [
+      38.8,
+      28.3
+    ],
+    "P_east_m": [
+      38.8,
+      17.0
+    ],
+    "P_east_s": [
+      38.8,
+      7.0
+    ],
+    "P_kit_x": [
+      36.5,
+      7.0
+    ],
+    "P_kit": [
+      36.5,
+      2.2
+    ]
+  },
+  "pedEdges": [
+    [
+      "P_dock_s",
+      "P_dock1"
+    ],
+    [
+      "P_dock1",
+      "P_dock2"
+    ],
+    [
+      "P_dock2",
+      "P_dock_n"
+    ],
+    [
+      "P_dock_s",
+      "P_rack_s"
+    ],
+    [
+      "P_rack_s",
+      "P_rack_a1"
+    ],
+    [
+      "P_rack_a1",
+      "P_rack_a2"
+    ],
+    [
+      "P_rack_a2",
+      "P_rack_a3"
+    ],
+    [
+      "P_rack_a1",
+      "P_aisle1"
+    ],
+    [
+      "P_rack_a2",
+      "P_aisle2"
+    ],
+    [
+      "P_rack_a3",
+      "P_aisle3"
+    ],
+    [
+      "P_dock_n",
+      "P_walk_w"
+    ],
+    [
+      "P_walk_w",
+      "P_walk_1"
+    ],
+    [
+      "P_walk_1",
+      "P_walk_2"
+    ],
+    [
+      "P_walk_2",
+      "P_walk_3"
+    ],
+    [
+      "P_walk_3",
+      "P_walk_e"
+    ],
+    [
+      "P_walk_1",
+      "P_line1"
+    ],
+    [
+      "P_walk_2",
+      "P_line2"
+    ],
+    [
+      "P_walk_3",
+      "P_line3"
+    ],
+    [
+      "P_walk_e",
+      "P_east_n"
+    ],
+    [
+      "P_east_n",
+      "P_east_m"
+    ],
+    [
+      "P_east_m",
+      "P_east_s"
+    ],
+    [
+      "P_east_s",
+      "P_kit_x"
+    ],
+    [
+      "P_kit_x",
+      "P_kit"
+    ]
+  ],
+  "operations": {
+    "conflictRadius": 2.6,
+    "demand": {
+      "flows": [
+        {
+          "source": "dock",
+          "destination": "store",
+          "perHour": 20.0
+        },
+        {
+          "source": "dock",
+          "destination": "line",
+          "perHour": 10.0
+        },
+        {
+          "source": "store",
+          "destination": "line",
+          "perHour": 24.0
+        },
+        {
+          "source": "kit",
+          "destination": "lineside",
+          "perHour": 20.0
+        },
+        {
+          "source": "lineside",
+          "destination": "kit",
+          "perHour": 20.0
+        }
+      ],
+      "hourlyProfile": [
+        0.85,
+        1.2,
+        1.15,
+        0.8,
+        0.7,
+        1.05,
+        1.3,
+        0.95
+      ]
+    },
+    "initialStock": [
+      "STORE_1",
+      "STORE_2",
+      "LINE_1",
+      "KIT_1",
+      "KIT_2",
+      "SUP_1"
+    ],
+    "robotStarts": [
+      "CHG_1",
+      "CHG_2",
+      "CHG_3",
+      "PARK_1",
+      "PARK_2",
+      "PARK_3"
+    ],
+    "forkliftAisles": [
+      {
+        "y": 11.1,
+        "x": [
+          11.0,
+          23.5
+        ]
+      },
+      {
+        "y": 15.3,
+        "x": [
+          11.0,
+          23.5
+        ]
+      },
+      {
+        "y": 19.5,
+        "x": [
+          11.0,
+          23.5
+        ]
+      }
+    ],
+    "mappingStart": "SW"
+  }
+}

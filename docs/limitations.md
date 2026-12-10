@@ -56,7 +56,11 @@ should know about, in rough order of importance.
   yet been through a full 16-seed run. The bend geometry that caused the earlier contacts (a robot's
   front corner on the inside of a tight turn) is covered by sweeping the footprint along the arc for
   the stopping time; real scanners do this with field sets per steering angle, tuned per site.
-  Closest passes are still 4–14 cm, below the lateral clearance a real site would enforce to people.
+  Anything not on the map within 0.5 m beside the body now caps the speed at 0.3 m/s, which cut
+  the time robots drive faster than that within 0.5 m of a person from 16.8 to 2.8 s/h, 83 %
+  (`docs/decisions.md` §22); what is left is mostly people walking towards the side of a robot
+  that is already braking. Slow passes still come down to 12 cm, mostly while docking at a line
+  beside its operator.
 * "No contact" in a benchmark means none in the scenarios that were run, with the pedestrian and
   forklift behaviour described above.
 
@@ -71,12 +75,15 @@ should know about, in rough order of importance.
   known cause of earlier ones: a robot standing at a STORE pre-dock node sticks out 0.8 m towards
   the north lane, and a robot coming round the NE corner at a slight angle sees it in its
   straight-ahead corridor and waits, while the robot in the spur waits for the lane node the other
-  holds. Moving the pre-dock nodes off the lane, or checking the corridor along the path rather
-  than the heading, would remove it. Reserving the spur's access node for as long as a robot is in
-  the spur cost ~10 % of deliveries and was reverted.
+  holds. Turning in place towards the lane (`docs/decisions.md` §19) handles it unless a person stands within the
+  robot's turning circle. Checking the corridor along the path instead of the heading was tried
+  and made no measurable difference in 8 paired seeds (`docs/decisions.md` §21), so it is an option, not the default.
+  Reserving the spur's access node for as long as a robot is in the spur cost ~10 % of deliveries
+  and was reverted.
 * **The learned dispatcher does not matter in the full simulation**: −1.0 deliveries/h [−2.6, +0.6]
   at the nominal load and 0.0/h [−2.1, +2.4] at the higher load on paired seeds, although it
-  halves the lead time in the plant model it was trained on. On the floor, waiting for people and
+  halves the lead time in the plant model it was trained on. With a fleet short of robots
+  (2 + 1 robots at load 1.0, busy 85–89 %) it delivers 2.5/h fewer [−4.4, −0.8] (`docs/decisions.md` §24). On the floor, waiting for people and
   for other robots dominates the cost the dispatcher can influence.
 * The dispatch plant has two fidelities of the **same** order lifecycle. `abstract` is travel on the
   lane graph plus a flat congestion penalty — the plant the checked-in policy was trained on.
@@ -104,6 +111,9 @@ should know about, in rough order of importance.
 
 ## Engineering
 
+* Two halls have been run (`hall_1`, and `hall_2` laid out differently to check that nothing is
+  tuned to the first, `docs/decisions.md` §23), each with 8 people and 2 forklifts. Other layouts, more people or
+  forklifts sharing robot lanes have not been tried.
 * Single process per role, Python everywhere: fine for 6–10 robots at real time on a laptop, not a
   design for hundreds of robots. The fleet manager keeps its state in memory (no database, no HA).
 * The dashboard, the HTTP API and the MQTT broker have no authentication. They listen on

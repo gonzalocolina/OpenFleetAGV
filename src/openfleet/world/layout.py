@@ -335,6 +335,12 @@ def hall_operations() -> dict:
             ],
             "hourlyProfile": [0.85, 1.20, 1.15, 0.80, 0.70, 1.05, 1.30, 0.95],
         },
+        # stations that hold a load at the start, stations the fleet boots on (in fleet order),
+        # the aisles the manual forklifts work, and the node the commissioning (mapping) run starts on
+        "initialStock": ["STORE_1", "STORE_2", "LINE_1", "KIT_1", "KIT_2", "SUP_1"],
+        "robotStarts": ["CHG_1", "CHG_2", "CHG_3", "PARK_1", "PARK_2", "PARK_3"],
+        "forkliftAisles": [{"y": y, "x": [6.4, 15.3]} for y in (16.9, 12.7, 21.1)],
+        "mappingStart": "SW",
     }
 
 
@@ -660,8 +666,20 @@ def default_layout() -> Layout:
 
 def export_default_layout(path: Path | None = None) -> Path:
     """Write `build_hall_1()` to the layout file the rest of the system loads."""
-    path = path or Path(__file__).resolve().parents[3] / "maps" / "hall_1.layout.json"
+    return export_layout("hall_1", path)
+
+
+def hall_builders() -> dict:
+    """Editors of the committed halls, by map id. `OPENFLEET_LAYOUT=maps/<id>.layout.json` runs one."""
+    from openfleet.world.hall_2 import build_hall_2
+
+    return {"hall_1": build_hall_1, "hall_2": build_hall_2}
+
+
+def export_layout(name: str, path: Path | None = None) -> Path:
+    """Write a hall's builder output to `maps/<name>.layout.json`."""
+    path = path or Path(__file__).resolve().parents[3] / "maps" / f"{name}.layout.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(build_hall_1().to_dict(), indent=2) + "\n")
+    path.write_text(json.dumps(hall_builders()[name]().to_dict(), indent=2) + "\n")
     default_layout.cache_clear()
     return path

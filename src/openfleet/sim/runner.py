@@ -59,7 +59,7 @@ class SimRunner:
         self.onboard = onboard
         self.layout = layout or default_layout()
         fleet = fleet or DEFAULT_FLEET
-        starts = [s for s in DEFAULT_START]
+        starts = list(self.layout.operations.get("robotStarts", DEFAULT_START))
         start_nodes = [self.layout.stations[s].node for s in starts]
         self.world = World(
             self.layout, fleet, seed=seed, n_humans=n_humans, n_forklifts=n_forklifts, start_nodes=start_nodes

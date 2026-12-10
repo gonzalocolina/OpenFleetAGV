@@ -461,7 +461,10 @@ def shaded_floor_textures(
     for _ in range(int(rng.integers(0, 4))):
         if doors and rng.random() < 0.7:  # rain blown in at a dock door
             d = doors[int(rng.integers(len(doors)))]
-            cx, cy = d.x + float(rng.normal(0, 1.0)), d.y + float(rng.uniform(0.5, 3.0))
+            ox, oy = shading._outward(d, layout)
+            along, inward = float(rng.normal(0, 1.0)), float(rng.uniform(0.5, 3.0))
+            cx = d.x + along * abs(oy) - inward * ox  # inside the hall, in front of the door
+            cy = d.y + along * abs(ox) - inward * oy
         else:
             cx, cy = float(rng.uniform(0, layout.width)), float(rng.uniform(0, layout.height))
         r = float(rng.uniform(0.3, 1.5))

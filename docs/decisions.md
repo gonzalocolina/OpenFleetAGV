@@ -412,3 +412,89 @@ mapped structure (the end of a line) is muted now (`pallet_target_mute`).
   the fleet there. Without the camera, where they were, 8 seeds: pick-ups 63 % → 98.5 %,
   deliveries 36.1 → 48.5 /h (+12.4 [+7.2, +17.0]), robot time stuck halved. A fleet running on lidar
   alone now matches the camera fleet.
+
+## 21. Checking the corridor along the path: tried, not adopted
+
+* **Problem:** the path follower checks a straight band along the robot's heading. A robot that
+  brakes half-way through a corner points at whatever stands beside the lane it is turning onto
+  (the rear of a robot at a STORE pre-dock node, 0.75 m off the lane centre), and stops for it.
+  §19 handles that by turning in place towards the lane, but only when nothing is inside the
+  circle the footprint sweeps; with a person standing there, the robot would wait.
+* **Tried:** `NavConfig(corridor="path")` checks the band the footprint sweeps along the commanded
+  arc for the first metre, then the band along the remaining path, widened by the robot's
+  offset from the path on the side it is off. A first version widened both sides: on seed 4 a
+  loaded robot 10 cm south of its path stopped for a robot in a spur 0.7 m north of it, and the
+  fleet stood for 29 minutes (regression test in `tests/robot/test_navigation.py`).
+* **Outcome:** `scripts/ab_nav_safety.py`, 8 paired seeds × 1 h at load 0.7, lidar-only docking,
+  baseline dispatcher (`results/nav_safety_ab.json`; path corridor minus heading corridor, both
+  with clearance off): no measurable effect. Deliveries +1.4/h [−1.5, +4.2], robot time stuck
+  +198 s [−120, +490], no run with a stall over 5 minutes either way. The stall it was meant to
+  remove did not occur in those runs with the heading corridor, so there was nothing for it to
+  win. It stays in the code as an option with unit tests, and the heading corridor stays the
+  default.
+
+## 22. Clearance beside the body, and a KPI for it
+
+* **Problem:** closest passes to people were 4–14 cm. A diagnosis over 4 seeds × 30 min found two
+  kinds. Most were at walking pace or less while docking at a line, beside a line operator, which
+  a site accepts at reduced speed. The others were robots passing at up to 1 m/s people who had
+  stepped aside for them: the warning field looks ahead, so once a person was level with the
+  robot nothing slowed it down.
+* **Choice:** anything not on the map within 0.5 m beside the body caps the speed at the warning
+  speed, 0.3 m/s (`SafetyConfig.side_clearance`, `SafetyScanner._beside`). Sites where people walk
+  keep that clearance beside a vehicle's path or limit its speed there; that is the reasoning of
+  ISO 3691-4, not a claim of conformity. Racks and walls (mapped) do not count.
+* **KPI.** The closest pass alone cannot show this, since a robot creeping past an operator at a
+  line is also close. `bench_fullsim.py` now also reports the seconds per hour a robot drives
+  faster than 0.3 m/s within 0.5 m of a person, and the closest pass above that speed. People
+  crossing right behind a robot that drives away from them are not counted: the robot cannot
+  slow down for them.
+* **Outcome** (same A/B as §21, `results/nav_safety_ab.json`): on the heading corridor that
+  ships, that time fell from 16.8 to 2.8 s/h (−14.0 s/h [−17.1, −10.9], 83 %). Deliveries did not
+  change measurably (−0.9/h [−2.8, +0.6]) and neither did the longest stall (+7 s [−20, +35]).
+  Robot time stuck was +205 s [−35, +373]. What is left is mostly people walking towards the side
+  of a robot that is already braking. The closest pass in those runs is still 12 cm, below
+  0.3 m/s; above that speed the closest is 20 cm. The same clearance on the path corridor cut the
+  time from 13.4 to 2.5 s/h (−10.9 [−14.0, −8.1]) and lengthened the longest stall by 42 s
+  [+21, +63], with deliveries −2.4/h [−5.8, +0.9]. Kept, on by default.
+
+## 23. A second hall, to check that nothing is tuned to the first
+
+* **Problem:** every fix in §14–§20 was found and tuned on `hall_1`. Some of the code also named
+  it: the SLAM map file, the stations the fleet boots on, the loads in place at the start, the
+  aisles the manual forklifts work and the node the mapping run starts from.
+* **Choice:** those now travel with the layout (`operations.robotStarts`, `initialStock`,
+  `forkliftAisles`, `mappingStart`; the map is `maps/<mapId>.yaml`), and `hall_2`
+  (`openfleet.world.hall_2`, 40 × 38 m) is laid out differently on purpose: docks on the west
+  wall approached heading west, one rack block worked by forklifts only with no AMR lane through
+  it, a one-way spine joining the north and south lanes at two T-junctions, lines on the north
+  wall, storage on the east wall, chargers, parking and a two-way dead end to kitting on the
+  south wall. Station kinds and names are the same, so the plant, the dispatchers and the
+  default fleet run unchanged. Its commissioning map was built with the same SLAM run
+  (`scripts/run_mapping.py --layout maps/hall_2.layout.json`: 54 of 54 lanes, 0.7 cm RMSE).
+  `openfleet --layout maps/hall_2.layout.json demo` runs it; `bench_fullsim.py --layout` benchmarks it.
+* **Outcome** (8 seeds × 1 h, load 0.7, lidar-only docking, baseline dispatcher,
+  `results/fullsim_hall_2.json`): 48.3 deliveries/h [42.4, 54.1], no contact with people or
+  other collisions, no stall over 5 minutes (longest 3.6 min), 1.5 cm mean localisation error,
+  97.3 % of pick-ups succeeded (400 of 411; hall_1 lidar-only: ~98.5 %). Nothing had to be
+  changed for it but the hall-specific constants above and the direction of the rain puddles in
+  front of dock doors in the camera renderer. One hall is still a small sample of layouts.
+
+## 24. The learned dispatcher with a fleet that is short of robots
+
+* **Question:** §6 and §11 put the learned dispatcher's gains where the fleet has a choice to
+  make: a fleet that is short at peak times. On the full floor at the nominal load it ties. Does
+  it win on the full floor once the fleet is short?
+* **Run:** 2 pallet robots and 1 cart robot instead of 4 + 2, load 1.0, 8 paired seeds × 1 h,
+  lidar-only docking (`bench_fullsim.py --fleet 2+1 --rate-scales 1.0 --no-vision`,
+  `results/fullsim_short_fleet.json`). The fleet is short there: robots busy 85–89 % of the
+  time, ~9 pallets waiting at the gate at the end, lines standing empty for about 1.6 line-hours
+  per hour.
+* **Outcome:** it does not win. The paired difference AI − baseline is −2.5 deliveries/h
+  [−4.4, −0.8], +7 s [−8, +21] mean lead time, +30 s [−15, +72] p95 lead time including open
+  orders. Its robots were busy less of the time (84.5 % vs 88.9 %) with the same share of empty
+  travel. Why is not established; one candidate is the battery-margin term of its prior sending
+  robots to charge earlier than "nearest free robot" does, which costs more when there are
+  only three. The gains in the abstract plant (§6) do not carry over to this floor, short of
+  robots or not, so the honest statement is narrower than before: the learned dispatcher wins in
+  the plant it was trained on, and nowhere in the full simulation tried so far.

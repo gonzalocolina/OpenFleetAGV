@@ -1,8 +1,10 @@
 """Whole-system test: plant → fleet manager → VDA 5050 → robots → physics, headless."""
 
 import math
+from pathlib import Path
 
 from openfleet.sim.headless import build, run
+from openfleet.world.layout import load_layout
 
 
 def test_short_shift_runs_safely():
@@ -16,6 +18,24 @@ def test_short_shift_runs_safely():
     assert moved, "no robot moved"
     assert w.human_contacts == 0
     # localisation on the SLAM map stays accurate while driving
+    errs = [
+        math.hypot(w.robots[rid].pose.x - a.pose.x, w.robots[rid].pose.y - a.pose.y)
+        for rid, a in runner.agents.items()
+    ]
+    assert max(errs) < 0.5, errs
+
+
+def test_the_second_hall_runs_unchanged():
+    """Nothing in the stack is tied to hall_1: a differently laid out hall (docks on the west wall,
+    no AMR lanes through the racks, T-junctions) runs with the same code and its own SLAM map."""
+    layout = load_layout(Path(__file__).resolve().parents[1] / "maps" / "hall_2.layout.json")
+    runner, fm, _ = build(dispatcher="baseline", seed=3, use_vision=False, layout=layout)
+    assert runner.agents["AMR-01"].localizer.name == "mcl"  # on hall_2's map, not a fallback
+    run(runner, fm, 300.0)
+    w = runner.world
+    assert all(r.connection == "ONLINE" for r in fm.robots.values())
+    assert any(o.status == "done" for o in fm.orders.values()), "no delivery in 5 minutes"
+    assert w.human_contacts == 0 and w.collisions == 0
     errs = [
         math.hypot(w.robots[rid].pose.x - a.pose.x, w.robots[rid].pose.y - a.pose.y)
         for rid, a in runner.agents.items()

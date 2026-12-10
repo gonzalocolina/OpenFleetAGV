@@ -1,0 +1,6715 @@
+{
+ "duration_s": 3600.0,
+ "rate": 0.7,
+ "dispatcher": "baseline",
+ "vision": false,
+ "summary": {
+  "configs": [
+   {
+    "mode": "heading",
+    "traffic": "timed",
+    "rate": 0.7,
+    "n": 8,
+    "metrics": {
+     "deliveriesPerHour": {
+      "mean": 48.5,
+      "lo": 45.71,
+      "hi": 51.29
+     },
+     "meanLeadTime": {
+      "mean": 203.64,
+      "lo": 190.62,
+      "hi": 216.66
+     },
+     "p95LeadTime": {
+      "mean": 291.71,
+      "lo": 259.98,
+      "hi": 323.45
+     },
+     "meanLeadTimeInclOpen": {
+      "mean": 204.85,
+      "lo": 191.23,
+      "hi": 218.47
+     },
+     "p95LeadTimeInclOpen": {
+      "mean": 296.95,
+      "lo": 263.5,
+      "hi": 330.4
+     },
+     "oldestOpen": {
+      "mean": 178.01,
+      "lo": 127.54,
+      "hi": 228.49
+     },
+     "inboundBacklog": {
+      "mean": 1.62,
+      "lo": 0.63,
+      "hi": 2.62
+     },
+     "inboundWaitP95": {
+      "mean": 508.47,
+      "lo": 77.88,
+      "hi": 939.05
+     },
+     "stuckSeconds": {
+      "mean": 397.49,
+      "lo": 142.39,
+      "hi": 652.59
+     },
+     "longestStuck": {
+      "mean": 96.83,
+      "lo": 60.02,
+      "hi": 133.63
+     },
+     "longestNoDelivery": {
+      "mean": 218.47,
+      "lo": 205.69,
+      "hi": 231.26
+     }
+    },
+    "runsWithStallOver5min": 0,
+    "stuckEpisodes": 39,
+    "stallCauses": {
+     "waiting for a robot": 34,
+     "other": 4,
+     "object in driving corridor": 1
+    },
+    "collisions_moving": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.13,
+    "min_human_clearance_fast_m": 0.147,
+    "fast_near_human_s_per_h": 16.8,
+    "docking": {
+     "attempts": 408,
+     "success": 402
+    },
+    "loc_error_mean_m": 0.0176,
+    "loc_error_p95_m": 0.0282
+   },
+   {
+    "mode": "heading+clearance",
+    "traffic": "timed",
+    "rate": 0.7,
+    "n": 8,
+    "metrics": {
+     "deliveriesPerHour": {
+      "mean": 47.62,
+      "lo": 44.95,
+      "hi": 50.3
+     },
+     "meanLeadTime": {
+      "mean": 201.29,
+      "lo": 190.75,
+      "hi": 211.82
+     },
+     "p95LeadTime": {
+      "mean": 296.85,
+      "lo": 264.68,
+      "hi": 329.02
+     },
+     "meanLeadTimeInclOpen": {
+      "mean": 202.3,
+      "lo": 191.01,
+      "hi": 213.59
+     },
+     "p95LeadTimeInclOpen": {
+      "mean": 300.26,
+      "lo": 268.18,
+      "hi": 332.34
+     },
+     "oldestOpen": {
+      "mean": 165.49,
+      "lo": 86.35,
+      "hi": 244.63
+     },
+     "inboundBacklog": {
+      "mean": 2.0,
+      "lo": 0.45,
+      "hi": 3.55
+     },
+     "inboundWaitP95": {
+      "mean": 489.83,
+      "lo": 118.01,
+      "hi": 861.65
+     },
+     "stuckSeconds": {
+      "mean": 602.92,
+      "lo": 386.31,
+      "hi": 819.54
+     },
+     "longestStuck": {
+      "mean": 103.85,
+      "lo": 84.85,
+      "hi": 122.85
+     },
+     "longestNoDelivery": {
+      "mean": 223.82,
+      "lo": 213.21,
+      "hi": 234.44
+     }
+    },
+    "runsWithStallOver5min": 0,
+    "stuckEpisodes": 60,
+    "stallCauses": {
+     "waiting for a robot": 49,
+     "other": 8,
+     "person in protective field": 2
+    },
+    "collisions_moving": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.116,
+    "min_human_clearance_fast_m": 0.2,
+    "fast_near_human_s_per_h": 2.8,
+    "docking": {
+     "attempts": 395,
+     "success": 390
+    },
+    "loc_error_mean_m": 0.0174,
+    "loc_error_p95_m": 0.0281
+   },
+   {
+    "mode": "path",
+    "traffic": "timed",
+    "rate": 0.7,
+    "n": 8,
+    "metrics": {
+     "deliveriesPerHour": {
+      "mean": 49.88,
+      "lo": 46.96,
+      "hi": 52.79
+     },
+     "meanLeadTime": {
+      "mean": 211.85,
+      "lo": 202.82,
+      "hi": 220.88
+     },
+     "p95LeadTime": {
+      "mean": 325.52,
+      "lo": 290.24,
+      "hi": 360.81
+     },
+     "meanLeadTimeInclOpen": {
+      "mean": 212.25,
+      "lo": 203.41,
+      "hi": 221.09
+     },
+     "p95LeadTimeInclOpen": {
+      "mean": 330.54,
+      "lo": 291.89,
+      "hi": 369.18
+     },
+     "oldestOpen": {
+      "mean": 143.82,
+      "lo": 87.86,
+      "hi": 199.79
+     },
+     "inboundBacklog": {
+      "mean": 1.38,
+      "lo": -0.03,
+      "hi": 2.78
+     },
+     "inboundWaitP95": {
+      "mean": 435.01,
+      "lo": 95.21,
+      "hi": 774.8
+     },
+     "stuckSeconds": {
+      "mean": 595.6,
+      "lo": 398.03,
+      "hi": 793.17
+     },
+     "longestStuck": {
+      "mean": 119.19,
+      "lo": 87.99,
+      "hi": 150.38
+     },
+     "longestNoDelivery": {
+      "mean": 218.51,
+      "lo": 205.53,
+      "hi": 231.5
+     }
+    },
+    "runsWithStallOver5min": 0,
+    "stuckEpisodes": 57,
+    "stallCauses": {
+     "waiting for a robot": 47,
+     "other": 7,
+     "docking blocked": 1
+    },
+    "collisions_moving": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.126,
+    "min_human_clearance_fast_m": 0.199,
+    "fast_near_human_s_per_h": 13.4,
+    "docking": {
+     "attempts": 412,
+     "success": 409
+    },
+    "loc_error_mean_m": 0.0174,
+    "loc_error_p95_m": 0.0279
+   },
+   {
+    "mode": "path+clearance",
+    "traffic": "timed",
+    "rate": 0.7,
+    "n": 8,
+    "metrics": {
+     "deliveriesPerHour": {
+      "mean": 47.5,
+      "lo": 45.27,
+      "hi": 49.73
+     },
+     "meanLeadTime": {
+      "mean": 206.24,
+      "lo": 200.14,
+      "hi": 212.34
+     },
+     "p95LeadTime": {
+      "mean": 310.12,
+      "lo": 284.13,
+      "hi": 336.12
+     },
+     "meanLeadTimeInclOpen": {
+      "mean": 206.72,
+      "lo": 200.72,
+      "hi": 212.73
+     },
+     "p95LeadTimeInclOpen": {
+      "mean": 313.45,
+      "lo": 286.99,
+      "hi": 339.91
+     },
+     "oldestOpen": {
+      "mean": 150.31,
+      "lo": 104.42,
+      "hi": 196.2
+     },
+     "inboundBacklog": {
+      "mean": 2.25,
+      "lo": -0.27,
+      "hi": 4.77
+     },
+     "inboundWaitP95": {
+      "mean": 485.05,
+      "lo": 249.7,
+      "hi": 720.41
+     },
+     "stuckSeconds": {
+      "mean": 704.33,
+      "lo": 462.87,
+      "hi": 945.78
+     },
+     "longestStuck": {
+      "mean": 161.62,
+      "lo": 128.12,
+      "hi": 195.13
+     },
+     "longestNoDelivery": {
+      "mean": 226.29,
+      "lo": 212.53,
+      "hi": 240.05
+     }
+    },
+    "runsWithStallOver5min": 0,
+    "stuckEpisodes": 60,
+    "stallCauses": {
+     "waiting for a robot": 56,
+     "other": 3
+    },
+    "collisions_moving": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.109,
+    "min_human_clearance_fast_m": 0.204,
+    "fast_near_human_s_per_h": 2.5,
+    "docking": {
+     "attempts": 397,
+     "success": 390
+    },
+    "loc_error_mean_m": 0.0172,
+    "loc_error_p95_m": 0.0283
+   }
+  ],
+  "paired": [
+   {
+    "a": {
+     "mode": "heading",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "b": {
+     "mode": "heading+clearance",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "n": 8,
+    "diff": {
+     "deliveriesPerHour": {
+      "mean": -0.88,
+      "lo": -2.75,
+      "hi": 0.62
+     },
+     "meanLeadTime": {
+      "mean": -2.35,
+      "lo": -12.42,
+      "hi": 7.24
+     },
+     "p95LeadTime": {
+      "mean": 5.14,
+      "lo": -18.76,
+      "hi": 32.17
+     },
+     "meanLeadTimeInclOpen": {
+      "mean": -2.55,
+      "lo": -14.28,
+      "hi": 7.9
+     },
+     "p95LeadTimeInclOpen": {
+      "mean": 3.31,
+      "lo": -22.4,
+      "hi": 29.65
+     },
+     "oldestOpen": {
+      "mean": -12.52,
+      "lo": -105.49,
+      "hi": 63.02
+     },
+     "inboundBacklog": {
+      "mean": 0.38,
+      "lo": -0.75,
+      "hi": 1.62
+     },
+     "inboundWaitP95": {
+      "mean": -18.64,
+      "lo": -203.56,
+      "hi": 160.42
+     },
+     "stuckSeconds": {
+      "mean": 205.44,
+      "lo": -35.39,
+      "hi": 373.4
+     },
+     "longestStuck": {
+      "mean": 7.03,
+      "lo": -20.18,
+      "hi": 34.91
+     },
+     "longestNoDelivery": {
+      "mean": 5.35,
+      "lo": 0.21,
+      "hi": 12.88
+     }
+    }
+   },
+   {
+    "a": {
+     "mode": "heading",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "b": {
+     "mode": "path",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "n": 8,
+    "diff": {
+     "deliveriesPerHour": {
+      "mean": 1.38,
+      "lo": -1.5,
+      "hi": 4.25
+     },
+     "meanLeadTime": {
+      "mean": 8.21,
+      "lo": -3.79,
+      "hi": 20.31
+     },
+     "p95LeadTime": {
+      "mean": 33.81,
+      "lo": 3.73,
+      "hi": 62.84
+     },
+     "meanLeadTimeInclOpen": {
+      "mean": 7.4,
+      "lo": -4.11,
+      "hi": 19.4
+     },
+     "p95LeadTimeInclOpen": {
+      "mean": 33.59,
+      "lo": 3.83,
+      "hi": 62.09
+     },
+     "oldestOpen": {
+      "mean": -34.19,
+      "lo": -107.38,
+      "hi": 32.99
+     },
+     "inboundBacklog": {
+      "mean": -0.25,
+      "lo": -1.75,
+      "hi": 1.38
+     },
+     "inboundWaitP95": {
+      "mean": -73.46,
+      "lo": -573.23,
+      "hi": 347.16
+     },
+     "stuckSeconds": {
+      "mean": 198.11,
+      "lo": -119.61,
+      "hi": 489.93
+     },
+     "longestStuck": {
+      "mean": 22.36,
+      "lo": -19.44,
+      "hi": 67.7
+     },
+     "longestNoDelivery": {
+      "mean": 0.04,
+      "lo": -2.55,
+      "hi": 2.21
+     }
+    }
+   },
+   {
+    "a": {
+     "mode": "heading",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "b": {
+     "mode": "path+clearance",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "n": 8,
+    "diff": {
+     "deliveriesPerHour": {
+      "mean": -1.0,
+      "lo": -4.75,
+      "hi": 2.12
+     },
+     "meanLeadTime": {
+      "mean": 2.6,
+      "lo": -5.42,
+      "hi": 10.95
+     },
+     "p95LeadTime": {
+      "mean": 18.41,
+      "lo": -0.23,
+      "hi": 38.79
+     },
+     "meanLeadTimeInclOpen": {
+      "mean": 1.88,
+      "lo": -6.74,
+      "hi": 10.65
+     },
+     "p95LeadTimeInclOpen": {
+      "mean": 16.5,
+      "lo": -5.91,
+      "hi": 39.45
+     },
+     "oldestOpen": {
+      "mean": -27.7,
+      "lo": -59.49,
+      "hi": 10.63
+     },
+     "inboundBacklog": {
+      "mean": 0.62,
+      "lo": -1.38,
+      "hi": 3.12
+     },
+     "inboundWaitP95": {
+      "mean": -23.42,
+      "lo": -451.26,
+      "hi": 302.56
+     },
+     "stuckSeconds": {
+      "mean": 306.84,
+      "lo": 110.11,
+      "hi": 499.75
+     },
+     "longestStuck": {
+      "mean": 64.8,
+      "lo": 32.61,
+      "hi": 98.36
+     },
+     "longestNoDelivery": {
+      "mean": 7.81,
+      "lo": -0.28,
+      "hi": 21.81
+     }
+    }
+   },
+   {
+    "a": {
+     "mode": "heading+clearance",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "b": {
+     "mode": "path",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "n": 8,
+    "diff": {
+     "deliveriesPerHour": {
+      "mean": 2.25,
+      "lo": -1.25,
+      "hi": 6.12
+     },
+     "meanLeadTime": {
+      "mean": 10.56,
+      "lo": 0.87,
+      "hi": 20.83
+     },
+     "p95LeadTime": {
+      "mean": 28.67,
+      "lo": -1.85,
+      "hi": 65.46
+     },
+     "meanLeadTimeInclOpen": {
+      "mean": 9.95,
+      "lo": 0.09,
+      "hi": 20.5
+     },
+     "p95LeadTimeInclOpen": {
+      "mean": 30.28,
+      "lo": -1.24,
+      "hi": 69.39
+     },
+     "oldestOpen": {
+      "mean": -21.66,
+      "lo": -71.9,
+      "hi": 30.1
+     },
+     "inboundBacklog": {
+      "mean": -0.62,
+      "lo": -2.25,
+      "hi": 0.88
+     },
+     "inboundWaitP95": {
+      "mean": -54.82,
+      "lo": -438.73,
+      "hi": 277.13
+     },
+     "stuckSeconds": {
+      "mean": -7.33,
+      "lo": -232.41,
+      "hi": 195.44
+     },
+     "longestStuck": {
+      "mean": 15.34,
+      "lo": -14.06,
+      "hi": 45.23
+     },
+     "longestNoDelivery": {
+      "mean": -5.31,
+      "lo": -12.9,
+      "hi": 0.34
+     }
+    }
+   },
+   {
+    "a": {
+     "mode": "heading+clearance",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "b": {
+     "mode": "path+clearance",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "n": 8,
+    "diff": {
+     "deliveriesPerHour": {
+      "mean": -0.12,
+      "lo": -3.25,
+      "hi": 2.75
+     },
+     "meanLeadTime": {
+      "mean": 4.95,
+      "lo": -3.93,
+      "hi": 12.43
+     },
+     "p95LeadTime": {
+      "mean": 13.27,
+      "lo": -15.44,
+      "hi": 35.11
+     },
+     "meanLeadTimeInclOpen": {
+      "mean": 4.43,
+      "lo": -5.26,
+      "hi": 12.69
+     },
+     "p95LeadTimeInclOpen": {
+      "mean": 13.19,
+      "lo": -16.18,
+      "hi": 34.35
+     },
+     "oldestOpen": {
+      "mean": -15.18,
+      "lo": -89.39,
+      "hi": 70.07
+     },
+     "inboundBacklog": {
+      "mean": 0.25,
+      "lo": -2.0,
+      "hi": 2.75
+     },
+     "inboundWaitP95": {
+      "mean": -4.78,
+      "lo": -341.53,
+      "hi": 275.27
+     },
+     "stuckSeconds": {
+      "mean": 101.4,
+      "lo": -146.75,
+      "hi": 352.08
+     },
+     "longestStuck": {
+      "mean": 57.78,
+      "lo": 25.05,
+      "hi": 85.29
+     },
+     "longestNoDelivery": {
+      "mean": 2.46,
+      "lo": -3.26,
+      "hi": 9.82
+     }
+    }
+   },
+   {
+    "a": {
+     "mode": "path",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "b": {
+     "mode": "path+clearance",
+     "traffic": "timed",
+     "rate": 0.7
+    },
+    "n": 8,
+    "diff": {
+     "deliveriesPerHour": {
+      "mean": -2.38,
+      "lo": -5.75,
+      "hi": 0.88
+     },
+     "meanLeadTime": {
+      "mean": -5.61,
+      "lo": -16.97,
+      "hi": 4.61
+     },
+     "p95LeadTime": {
+      "mean": -15.4,
+      "lo": -49.24,
+      "hi": 13.98
+     },
+     "meanLeadTimeInclOpen": {
+      "mean": -5.53,
+      "lo": -16.64,
+      "hi": 4.35
+     },
+     "p95LeadTimeInclOpen": {
+      "mean": -17.09,
+      "lo": -55.19,
+      "hi": 15.71
+     },
+     "oldestOpen": {
+      "mean": 6.49,
+      "lo": -53.51,
+      "hi": 73.28
+     },
+     "inboundBacklog": {
+      "mean": 0.88,
+      "lo": 0.0,
+      "hi": 2.0
+     },
+     "inboundWaitP95": {
+      "mean": 50.05,
+      "lo": -88.65,
+      "hi": 175.99
+     },
+     "stuckSeconds": {
+      "mean": 108.73,
+      "lo": -110.38,
+      "hi": 338.15
+     },
+     "longestStuck": {
+      "mean": 42.44,
+      "lo": 21.38,
+      "hi": 63.29
+     },
+     "longestNoDelivery": {
+      "mean": 7.77,
+      "lo": -0.64,
+      "hi": 21.71
+     }
+    }
+   }
+  ]
+ },
+ "runs": [
+  {
+   "mode": "heading",
+   "traffic": "timed",
+   "seed": 0,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 244.6,
+   "kpis": {
+    "throughputPerHour": 43.0,
+    "completed": 43,
+    "failed": 0,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 207.5,
+    "p95LeadTime": 277.0,
+    "meanLeadTimeInclOpen": 207.8,
+    "p95LeadTimeInclOpen": 278.0,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 163.1,
+    "utilization": 0.42,
+    "emptyTravelRatio": 0.49,
+    "protectiveStops": 54,
+    "collisions": 0,
+    "meanLocalizationError": 0.016,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 11,
+    "stuckSeconds": 913.7,
+    "longestStuck": 137.9,
+    "stuckNow": 0,
+    "longestNoDelivery": 226.7,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 43.0,
+    "meanLeadTime": 207.5,
+    "p95LeadTime": 277.0,
+    "meanLeadTimeInclOpen": 207.8,
+    "p95LeadTimeInclOpen": 278.0,
+    "oldestOpen": 163.1,
+    "inboundBacklog": 4,
+    "inboundWaitP95": 1748.55,
+    "stuckSeconds": 913.7,
+    "longestStuck": 137.9,
+    "longestNoDelivery": 226.7
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.137,
+    "min_human_clearance_fast_m": 0.221,
+    "fast_near_human_s": 10.0,
+    "protective_stops": 54
+   },
+   "localization": {
+    "mean_m": 0.018,
+    "p95_m": 0.0262,
+    "max_m": 0.12
+   },
+   "docking": {
+    "attempts": 46,
+    "success": 45,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 46,
+    "consumed": 18,
+    "lineStarvedSeconds": 4097.4,
+    "inbound": {
+     "arrived": 26,
+     "pickedUp": 22,
+     "onTrucks": 2,
+     "onTrucksMax": 4,
+     "onDocks": 2,
+     "oldestWaiting": 2776.8
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 522.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 5.36,
+     "duration": 94.7
+    },
+    {
+     "t": 679.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 70.5
+    },
+    {
+     "t": 939.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "STORE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.94,
+     "duration": 137.9
+    },
+    {
+     "t": 952.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 2,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.55,
+     "duration": 92.8
+    },
+    {
+     "t": 1109.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 92.6
+    },
+    {
+     "t": 1753.0,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 80.7
+    },
+    {
+     "t": 2518.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.92,
+     "duration": 69.8
+    },
+    {
+     "t": 2536.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 62.4
+    },
+    {
+     "t": 2780.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 91.2
+    },
+    {
+     "t": 2789.1,
+     "robot": "AMR-03",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": null,
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 4.94,
+     "duration": 60.6
+    },
+    {
+     "t": 3291.1,
+     "robot": "AMR-03",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": null,
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 61.6
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading+clearance",
+   "traffic": "timed",
+   "seed": 0,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 243.7,
+   "kpis": {
+    "throughputPerHour": 43.0,
+    "completed": 43,
+    "failed": 0,
+    "pending": 0,
+    "open": 1,
+    "meanLeadTime": 197.6,
+    "p95LeadTime": 283.7,
+    "meanLeadTimeInclOpen": 198.9,
+    "p95LeadTimeInclOpen": 286.2,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 196.4,
+    "utilization": 0.401,
+    "emptyTravelRatio": 0.472,
+    "protectiveStops": 67,
+    "collisions": 0,
+    "meanLocalizationError": 0.017,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 4,
+    "stuckSeconds": 365.6,
+    "longestStuck": 100.5,
+    "stuckNow": 0,
+    "longestNoDelivery": 226.7,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 43.0,
+    "meanLeadTime": 197.6,
+    "p95LeadTime": 283.7,
+    "meanLeadTimeInclOpen": 198.9,
+    "p95LeadTimeInclOpen": 286.2,
+    "oldestOpen": 196.4,
+    "inboundBacklog": 5,
+    "inboundWaitP95": 1268.9599999999998,
+    "stuckSeconds": 365.6,
+    "longestStuck": 100.5,
+    "longestNoDelivery": 226.7
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 1,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.139,
+    "min_human_clearance_fast_m": 0.22,
+    "fast_near_human_s": 3.0,
+    "protective_stops": 67
+   },
+   "localization": {
+    "mean_m": 0.0183,
+    "p95_m": 0.0279,
+    "max_m": 0.145
+   },
+   "docking": {
+    "attempts": 45,
+    "success": 44,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 44,
+    "consumed": 18,
+    "lineStarvedSeconds": 3868.3,
+    "inbound": {
+     "arrived": 27,
+     "pickedUp": 22,
+     "onTrucks": 2,
+     "onTrucksMax": 4,
+     "onDocks": 3,
+     "oldestWaiting": 2811.5
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 521.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 100.5
+    },
+    {
+     "t": 853.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 98.5
+    },
+    {
+     "t": 1849.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 96.1
+    },
+    {
+     "t": 2323.0,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-03"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.63,
+     "duration": 70.9
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path",
+   "traffic": "timed",
+   "seed": 0,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 298.9,
+   "kpis": {
+    "throughputPerHour": 51.0,
+    "completed": 51,
+    "failed": 0,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 196.1,
+    "p95LeadTime": 276.5,
+    "meanLeadTimeInclOpen": 197.9,
+    "p95LeadTimeInclOpen": 281.1,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 265.9,
+    "utilization": 0.477,
+    "emptyTravelRatio": 0.46,
+    "protectiveStops": 65,
+    "collisions": 0,
+    "meanLocalizationError": 0.018,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 4,
+    "stuckSeconds": 303.9,
+    "longestStuck": 96.2,
+    "stuckNow": 0,
+    "longestNoDelivery": 231.9,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 51.0,
+    "meanLeadTime": 196.1,
+    "p95LeadTime": 276.5,
+    "meanLeadTimeInclOpen": 197.9,
+    "p95LeadTimeInclOpen": 281.1,
+    "oldestOpen": 265.9,
+    "inboundBacklog": 0,
+    "inboundWaitP95": 179.73,
+    "stuckSeconds": 303.9,
+    "longestStuck": 96.2,
+    "longestNoDelivery": 231.9
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.126,
+    "min_human_clearance_fast_m": 0.201,
+    "fast_near_human_s": 20.0,
+    "protective_stops": 65
+   },
+   "localization": {
+    "mean_m": 0.0172,
+    "p95_m": 0.0274,
+    "max_m": 0.074
+   },
+   "docking": {
+    "attempts": 54,
+    "success": 53,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 54,
+    "consumed": 18,
+    "lineStarvedSeconds": 3705.5,
+    "inbound": {
+     "arrived": 18,
+     "pickedUp": 18,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 0,
+     "oldestWaiting": 0.0
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 522.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 96.2
+    },
+    {
+     "t": 873.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 67.7
+    },
+    {
+     "t": 3350.1,
+     "robot": "AMR-02",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": null,
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.93,
+     "duration": 61.6
+    },
+    {
+     "t": 3557.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.55,
+     "duration": 78.8
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path+clearance",
+   "traffic": "timed",
+   "seed": 0,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 294.0,
+   "kpis": {
+    "throughputPerHour": 49.0,
+    "completed": 49,
+    "failed": 0,
+    "pending": 0,
+    "open": 4,
+    "meanLeadTime": 209.1,
+    "p95LeadTime": 295.5,
+    "meanLeadTimeInclOpen": 209.5,
+    "p95LeadTimeInclOpen": 301.2,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 144.2,
+    "utilization": 0.484,
+    "emptyTravelRatio": 0.464,
+    "protectiveStops": 70,
+    "collisions": 0,
+    "meanLocalizationError": 0.015,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 10,
+    "stuckSeconds": 1035.6,
+    "longestStuck": 185.1,
+    "stuckNow": 0,
+    "longestNoDelivery": 231.9,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 49.0,
+    "meanLeadTime": 209.1,
+    "p95LeadTime": 295.5,
+    "meanLeadTimeInclOpen": 209.5,
+    "p95LeadTimeInclOpen": 301.2,
+    "oldestOpen": 144.2,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 394.6599999999999,
+    "stuckSeconds": 1035.6,
+    "longestStuck": 185.1,
+    "longestNoDelivery": 231.9
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.109,
+    "min_human_clearance_fast_m": 0.221,
+    "fast_near_human_s": 3.5,
+    "protective_stops": 70
+   },
+   "localization": {
+    "mean_m": 0.0157,
+    "p95_m": 0.0258,
+    "max_m": 0.102
+   },
+   "docking": {
+    "attempts": 52,
+    "success": 51,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 53,
+    "consumed": 19,
+    "lineStarvedSeconds": 4140.8,
+    "inbound": {
+     "arrived": 22,
+     "pickedUp": 21,
+     "onTrucks": 0,
+     "onTrucksMax": 2,
+     "onDocks": 1,
+     "oldestWaiting": 38.4
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 522.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 95.7
+    },
+    {
+     "t": 684.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_1",
+     "humansNear": 2,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 160.0
+    },
+    {
+     "t": 880.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.62,
+     "duration": 82.9
+    },
+    {
+     "t": 889.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 185.1
+    },
+    {
+     "t": 905.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.35,
+     "duration": 76.5
+    },
+    {
+     "t": 989.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 5.53,
+     "duration": 94.5
+    },
+    {
+     "t": 1253.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 120.5
+    },
+    {
+     "t": 1335.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_2",
+     "humansNear": 2,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 68.3
+    },
+    {
+     "t": 1677.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.61,
+     "duration": 68.3
+    },
+    {
+     "t": 3347.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.92,
+     "duration": 84.8
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading",
+   "traffic": "timed",
+   "seed": 1,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 273.9,
+   "kpis": {
+    "throughputPerHour": 49.0,
+    "completed": 49,
+    "failed": 0,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 225.9,
+    "p95LeadTime": 343.4,
+    "meanLeadTimeInclOpen": 226.3,
+    "p95LeadTimeInclOpen": 345.7,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 174.3,
+    "utilization": 0.503,
+    "emptyTravelRatio": 0.481,
+    "protectiveStops": 64,
+    "collisions": 0,
+    "meanLocalizationError": 0.016,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 9,
+    "stuckSeconds": 759.5,
+    "longestStuck": 125.4,
+    "stuckNow": 0,
+    "longestNoDelivery": 247.0,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 49.0,
+    "meanLeadTime": 225.9,
+    "p95LeadTime": 343.4,
+    "meanLeadTimeInclOpen": 226.3,
+    "p95LeadTimeInclOpen": 345.7,
+    "oldestOpen": 174.3,
+    "inboundBacklog": 0,
+    "inboundWaitP95": 407.9,
+    "stuckSeconds": 759.5,
+    "longestStuck": 125.4,
+    "longestNoDelivery": 247.0
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.156,
+    "min_human_clearance_fast_m": 0.202,
+    "fast_near_human_s": 23.0,
+    "protective_stops": 64
+   },
+   "localization": {
+    "mean_m": 0.0152,
+    "p95_m": 0.0262,
+    "max_m": 0.135
+   },
+   "docking": {
+    "attempts": 50,
+    "success": 50,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 52,
+    "consumed": 19,
+    "lineStarvedSeconds": 4554.4,
+    "inbound": {
+     "arrived": 21,
+     "pickedUp": 21,
+     "onTrucks": 0,
+     "onTrucksMax": 2,
+     "onDocks": 0,
+     "oldestWaiting": 0.0
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 137.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 64.0
+    },
+    {
+     "t": 144.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "A2E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.45,
+     "duration": 61.8
+    },
+    {
+     "t": 391.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 101.7
+    },
+    {
+     "t": 636.0,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 118.3
+    },
+    {
+     "t": 1070.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.59,
+     "duration": 84.8
+    },
+    {
+     "t": 2301.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "S2",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 73.0
+    },
+    {
+     "t": 2420.1,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 64.0
+    },
+    {
+     "t": 2428.1,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-03",
+     "lastNode": "STORE_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-03"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 125.4
+    },
+    {
+     "t": 2812.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-02",
+     "lastNode": "STORE_4",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.95,
+     "duration": 67.4
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading+clearance",
+   "traffic": "timed",
+   "seed": 1,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 270.6,
+   "kpis": {
+    "throughputPerHour": 49.0,
+    "completed": 49,
+    "failed": 0,
+    "pending": 0,
+    "open": 2,
+    "meanLeadTime": 218.8,
+    "p95LeadTime": 322.5,
+    "meanLeadTimeInclOpen": 220.3,
+    "p95LeadTimeInclOpen": 326.5,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 236.8,
+    "utilization": 0.501,
+    "emptyTravelRatio": 0.475,
+    "protectiveStops": 70,
+    "collisions": 0,
+    "meanLocalizationError": 0.016,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 14,
+    "stuckSeconds": 1130.4,
+    "longestStuck": 129.8,
+    "stuckNow": 0,
+    "longestNoDelivery": 247.7,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 49.0,
+    "meanLeadTime": 218.8,
+    "p95LeadTime": 322.5,
+    "meanLeadTimeInclOpen": 220.3,
+    "p95LeadTimeInclOpen": 326.5,
+    "oldestOpen": 236.8,
+    "inboundBacklog": 3,
+    "inboundWaitP95": 751.9399999999995,
+    "stuckSeconds": 1130.4,
+    "longestStuck": 129.8,
+    "longestNoDelivery": 247.7
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.153,
+    "min_human_clearance_fast_m": 0.208,
+    "fast_near_human_s": 4.5,
+    "protective_stops": 70
+   },
+   "localization": {
+    "mean_m": 0.0152,
+    "p95_m": 0.0269,
+    "max_m": 0.13
+   },
+   "docking": {
+    "attempts": 51,
+    "success": 51,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 51,
+    "consumed": 18,
+    "lineStarvedSeconds": 4521.8,
+    "inbound": {
+     "arrived": 25,
+     "pickedUp": 22,
+     "onTrucks": 0,
+     "onTrucksMax": 2,
+     "onDocks": 3,
+     "oldestWaiting": 920.9
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 138.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 63.0
+    },
+    {
+     "t": 145.0,
+     "robot": "AMR-02",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "A2E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 60.9
+    },
+    {
+     "t": 396.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 3,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.6,
+     "duration": 94.4
+    },
+    {
+     "t": 633.0,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 129.8
+    },
+    {
+     "t": 761.0,
+     "robot": "AMR-03",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "STORE_2",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.97,
+     "duration": 63.7
+    },
+    {
+     "t": 1081.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.59,
+     "duration": 82.4
+    },
+    {
+     "t": 1827.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "STORE_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-04"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.95,
+     "duration": 106.2
+    },
+    {
+     "t": 2085.0,
+     "robot": "AMR-02",
+     "cause": "person in protective field",
+     "mode": "MOVING",
+     "safety": "protective",
+     "waitingFor": null,
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 64.1
+    },
+    {
+     "t": 2159.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.92,
+     "duration": 84.4
+    },
+    {
+     "t": 2578.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.32,
+     "duration": 64.0
+    },
+    {
+     "t": 2673.1,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "STORE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.95,
+     "duration": 115.9
+    },
+    {
+     "t": 2690.1,
+     "robot": "AMR-01",
+     "cause": "person in protective field",
+     "mode": "MOVING",
+     "safety": "protective",
+     "waitingFor": null,
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 63.2
+    },
+    {
+     "t": 2733.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.92,
+     "duration": 67.2
+    },
+    {
+     "t": 2942.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 72.6
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path",
+   "traffic": "timed",
+   "seed": 1,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 251.6,
+   "kpis": {
+    "throughputPerHour": 45.0,
+    "completed": 45,
+    "failed": 0,
+    "pending": 0,
+    "open": 2,
+    "meanLeadTime": 208.7,
+    "p95LeadTime": 315.8,
+    "meanLeadTimeInclOpen": 208.8,
+    "p95LeadTimeInclOpen": 318.3,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 141.4,
+    "utilization": 0.425,
+    "emptyTravelRatio": 0.492,
+    "protectiveStops": 58,
+    "collisions": 0,
+    "meanLocalizationError": 0.018,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 9,
+    "stuckSeconds": 635.5,
+    "longestStuck": 94.7,
+    "stuckNow": 0,
+    "longestNoDelivery": 246.2,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 45.0,
+    "meanLeadTime": 208.7,
+    "p95LeadTime": 315.8,
+    "meanLeadTimeInclOpen": 208.8,
+    "p95LeadTimeInclOpen": 318.3,
+    "oldestOpen": 141.4,
+    "inboundBacklog": 4,
+    "inboundWaitP95": 1417.7099999999996,
+    "stuckSeconds": 635.5,
+    "longestStuck": 94.7,
+    "longestNoDelivery": 246.2
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.156,
+    "min_human_clearance_fast_m": 0.208,
+    "fast_near_human_s": 12.0,
+    "protective_stops": 58
+   },
+   "localization": {
+    "mean_m": 0.0158,
+    "p95_m": 0.0259,
+    "max_m": 0.149
+   },
+   "docking": {
+    "attempts": 46,
+    "success": 46,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 47,
+    "consumed": 19,
+    "lineStarvedSeconds": 4144.3,
+    "inbound": {
+     "arrived": 27,
+     "pickedUp": 23,
+     "onTrucks": 1,
+     "onTrucksMax": 4,
+     "onDocks": 3,
+     "oldestWaiting": 1682.1
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 137.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 63.0
+    },
+    {
+     "t": 144.0,
+     "robot": "AMR-02",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "A2E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 61.0
+    },
+    {
+     "t": 415.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.6,
+     "duration": 85.9
+    },
+    {
+     "t": 642.0,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 94.7
+    },
+    {
+     "t": 874.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-03",
+     "lastNode": "LINE_1",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.54,
+     "duration": 65.7
+    },
+    {
+     "t": 1054.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 70.9
+    },
+    {
+     "t": 1181.0,
+     "robot": "AMR-01",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": null,
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.95,
+     "duration": 63.0
+    },
+    {
+     "t": 2654.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 61.6
+    },
+    {
+     "t": 3522.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 70.6
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path+clearance",
+   "traffic": "timed",
+   "seed": 1,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 270.0,
+   "kpis": {
+    "throughputPerHour": 49.0,
+    "completed": 49,
+    "failed": 0,
+    "pending": 0,
+    "open": 2,
+    "meanLeadTime": 217.4,
+    "p95LeadTime": 324.9,
+    "meanLeadTimeInclOpen": 217.4,
+    "p95LeadTimeInclOpen": 325.1,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 90.5,
+    "utilization": 0.484,
+    "emptyTravelRatio": 0.466,
+    "protectiveStops": 58,
+    "collisions": 0,
+    "meanLocalizationError": 0.016,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 10,
+    "stuckSeconds": 944.7,
+    "longestStuck": 146.8,
+    "stuckNow": 0,
+    "longestNoDelivery": 246.3,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 49.0,
+    "meanLeadTime": 217.4,
+    "p95LeadTime": 324.9,
+    "meanLeadTimeInclOpen": 217.4,
+    "p95LeadTimeInclOpen": 325.1,
+    "oldestOpen": 90.5,
+    "inboundBacklog": 6,
+    "inboundWaitP95": 1090.699999999999,
+    "stuckSeconds": 944.7,
+    "longestStuck": 146.8,
+    "longestNoDelivery": 246.3
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.134,
+    "min_human_clearance_fast_m": 0.238,
+    "fast_near_human_s": 3.0,
+    "protective_stops": 58
+   },
+   "localization": {
+    "mean_m": 0.017,
+    "p95_m": 0.0263,
+    "max_m": 0.051
+   },
+   "docking": {
+    "attempts": 50,
+    "success": 50,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 51,
+    "consumed": 19,
+    "lineStarvedSeconds": 4581.7,
+    "inbound": {
+     "arrived": 29,
+     "pickedUp": 23,
+     "onTrucks": 3,
+     "onTrucksMax": 4,
+     "onDocks": 3,
+     "oldestWaiting": 1408.7
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 138.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 61.8
+    },
+    {
+     "t": 394.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.6,
+     "duration": 99.5
+    },
+    {
+     "t": 620.0,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 127.0
+    },
+    {
+     "t": 1788.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "STORE_4",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 146.8
+    },
+    {
+     "t": 1849.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 104.5
+    },
+    {
+     "t": 2204.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 81.4
+    },
+    {
+     "t": 2220.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.91,
+     "duration": 89.2
+    },
+    {
+     "t": 2515.1,
+     "robot": "AMR-01",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": null,
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 60.8
+    },
+    {
+     "t": 2598.1,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 107.8
+    },
+    {
+     "t": 3292.1,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 66.9
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading",
+   "traffic": "timed",
+   "seed": 2,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 207.4,
+   "kpis": {
+    "throughputPerHour": 49.0,
+    "completed": 49,
+    "failed": 0,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 189.6,
+    "p95LeadTime": 252.2,
+    "meanLeadTimeInclOpen": 189.8,
+    "p95LeadTimeInclOpen": 253.1,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 145.2,
+    "utilization": 0.441,
+    "emptyTravelRatio": 0.461,
+    "protectiveStops": 70,
+    "collisions": 0,
+    "meanLocalizationError": 0.016,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 3,
+    "stuckSeconds": 281.2,
+    "longestStuck": 127.0,
+    "stuckNow": 0,
+    "longestNoDelivery": 217.7,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 49.0,
+    "meanLeadTime": 189.6,
+    "p95LeadTime": 252.2,
+    "meanLeadTimeInclOpen": 189.8,
+    "p95LeadTimeInclOpen": 253.1,
+    "oldestOpen": 145.2,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 576.85,
+    "stuckSeconds": 281.2,
+    "longestStuck": 127.0,
+    "longestNoDelivery": 217.7
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.13,
+    "min_human_clearance_fast_m": 0.211,
+    "fast_near_human_s": 12.5,
+    "protective_stops": 70
+   },
+   "localization": {
+    "mean_m": 0.0169,
+    "p95_m": 0.0313,
+    "max_m": 0.102
+   },
+   "docking": {
+    "attempts": 51,
+    "success": 51,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 52,
+    "consumed": 19,
+    "lineStarvedSeconds": 3979.5,
+    "inbound": {
+     "arrived": 23,
+     "pickedUp": 22,
+     "onTrucks": 0,
+     "onTrucksMax": 1,
+     "onDocks": 1,
+     "oldestWaiting": 566.5
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 312.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 2,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 72.7
+    },
+    {
+     "t": 837.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 81.8
+    },
+    {
+     "t": 3025.1,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 127.0
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading+clearance",
+   "traffic": "timed",
+   "seed": 2,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 204.1,
+   "kpis": {
+    "throughputPerHour": 43.0,
+    "completed": 43,
+    "failed": 0,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 192.8,
+    "p95LeadTime": 255.0,
+    "meanLeadTimeInclOpen": 193.0,
+    "p95LeadTimeInclOpen": 255.5,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 125.6,
+    "utilization": 0.39,
+    "emptyTravelRatio": 0.501,
+    "protectiveStops": 55,
+    "collisions": 0,
+    "meanLocalizationError": 0.016,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 8,
+    "stuckSeconds": 575.5,
+    "longestStuck": 86.1,
+    "stuckNow": 0,
+    "longestNoDelivery": 227.0,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 43.0,
+    "meanLeadTime": 192.8,
+    "p95LeadTime": 255.0,
+    "meanLeadTimeInclOpen": 193.0,
+    "p95LeadTimeInclOpen": 255.5,
+    "oldestOpen": 125.6,
+    "inboundBacklog": 4,
+    "inboundWaitP95": 965.2499999999999,
+    "stuckSeconds": 575.5,
+    "longestStuck": 86.1,
+    "longestNoDelivery": 227.0
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.186,
+    "min_human_clearance_fast_m": 0.268,
+    "fast_near_human_s": 2.0,
+    "protective_stops": 55
+   },
+   "localization": {
+    "mean_m": 0.0191,
+    "p95_m": 0.0294,
+    "max_m": 0.13
+   },
+   "docking": {
+    "attempts": 44,
+    "success": 44,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 46,
+    "consumed": 20,
+    "lineStarvedSeconds": 3875.5,
+    "inbound": {
+     "arrived": 27,
+     "pickedUp": 23,
+     "onTrucks": 1,
+     "onTrucksMax": 2,
+     "onDocks": 3,
+     "oldestWaiting": 1760.5
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 310.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 86.1
+    },
+    {
+     "t": 534.1,
+     "robot": "AMR-03",
+     "cause": "other",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-04",
+     "lastNode": "STORE_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-04"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.93,
+     "duration": 64.9
+    },
+    {
+     "t": 540.1,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "PARK_2",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 76.4
+    },
+    {
+     "t": 710.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "STORE_4",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.94,
+     "duration": 78.8
+    },
+    {
+     "t": 733.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 67.5
+    },
+    {
+     "t": 811.0,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.51,
+     "duration": 66.7
+    },
+    {
+     "t": 1404.0,
+     "robot": "AMR-01",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "warning",
+     "waitingFor": null,
+     "lastNode": "LINE_3",
+     "humansNear": 3,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.6,
+     "duration": 62.7
+    },
+    {
+     "t": 2125.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-03",
+     "lastNode": "LINE_2",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-03"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.61,
+     "duration": 73.2
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path",
+   "traffic": "timed",
+   "seed": 2,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 281.5,
+   "kpis": {
+    "throughputPerHour": 55.0,
+    "completed": 55,
+    "failed": 0,
+    "pending": 0,
+    "open": 2,
+    "meanLeadTime": 201.7,
+    "p95LeadTime": 278.0,
+    "meanLeadTimeInclOpen": 201.7,
+    "p95LeadTimeInclOpen": 278.2,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 72.2,
+    "utilization": 0.509,
+    "emptyTravelRatio": 0.461,
+    "protectiveStops": 54,
+    "collisions": 0,
+    "meanLocalizationError": 0.018,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 6,
+    "stuckSeconds": 449.9,
+    "longestStuck": 88.0,
+    "stuckNow": 0,
+    "longestNoDelivery": 218.8,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 55.0,
+    "meanLeadTime": 201.7,
+    "p95LeadTime": 278.0,
+    "meanLeadTimeInclOpen": 201.7,
+    "p95LeadTimeInclOpen": 278.2,
+    "oldestOpen": 72.2,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 291.4,
+    "stuckSeconds": 449.9,
+    "longestStuck": 88.0,
+    "longestNoDelivery": 218.8
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.136,
+    "min_human_clearance_fast_m": 0.199,
+    "fast_near_human_s": 7.0,
+    "protective_stops": 54
+   },
+   "localization": {
+    "mean_m": 0.017,
+    "p95_m": 0.0255,
+    "max_m": 0.094
+   },
+   "docking": {
+    "attempts": 56,
+    "success": 56,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 57,
+    "consumed": 19,
+    "lineStarvedSeconds": 4184.2,
+    "inbound": {
+     "arrived": 21,
+     "pickedUp": 20,
+     "onTrucks": 0,
+     "onTrucksMax": 1,
+     "onDocks": 1,
+     "oldestWaiting": 28.5
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 311.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.59,
+     "duration": 79.9
+    },
+    {
+     "t": 1311.0,
+     "robot": "AMR-02",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": null,
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 63.0
+    },
+    {
+     "t": 1553.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 84.2
+    },
+    {
+     "t": 2529.1,
+     "robot": "AMR-04",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "warning",
+     "waitingFor": null,
+     "lastNode": "LINE_3",
+     "humansNear": 2,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 64.4
+    },
+    {
+     "t": 2557.1,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.92,
+     "duration": 71.0
+    },
+    {
+     "t": 3389.1,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 88.0
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path+clearance",
+   "traffic": "timed",
+   "seed": 2,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 296.7,
+   "kpis": {
+    "throughputPerHour": 48.0,
+    "completed": 48,
+    "failed": 0,
+    "pending": 1,
+    "open": 4,
+    "meanLeadTime": 208.4,
+    "p95LeadTime": 283.7,
+    "meanLeadTimeInclOpen": 209.1,
+    "p95LeadTimeInclOpen": 288.0,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 190.9,
+    "utilization": 0.482,
+    "emptyTravelRatio": 0.502,
+    "protectiveStops": 67,
+    "collisions": 0,
+    "meanLocalizationError": 0.015,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 7,
+    "stuckSeconds": 644.6,
+    "longestStuck": 163.6,
+    "stuckNow": 0,
+    "longestNoDelivery": 217.0,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 48.0,
+    "meanLeadTime": 208.4,
+    "p95LeadTime": 283.7,
+    "meanLeadTimeInclOpen": 209.1,
+    "p95LeadTimeInclOpen": 288.0,
+    "oldestOpen": 190.9,
+    "inboundBacklog": 0,
+    "inboundWaitP95": 376.06499999999994,
+    "stuckSeconds": 644.6,
+    "longestStuck": 163.6,
+    "longestNoDelivery": 217.0
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.14,
+    "min_human_clearance_fast_m": 0.204,
+    "fast_near_human_s": 2.0,
+    "protective_stops": 67
+   },
+   "localization": {
+    "mean_m": 0.0172,
+    "p95_m": 0.0255,
+    "max_m": 0.116
+   },
+   "docking": {
+    "attempts": 50,
+    "success": 50,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 52,
+    "consumed": 19,
+    "lineStarvedSeconds": 4214.7,
+    "inbound": {
+     "arrived": 22,
+     "pickedUp": 22,
+     "onTrucks": 0,
+     "onTrucksMax": 1,
+     "onDocks": 0,
+     "oldestWaiting": 0.0
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 312.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 2,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 80.9
+    },
+    {
+     "t": 834.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.93,
+     "duration": 91.4
+    },
+    {
+     "t": 1110.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_2",
+     "humansNear": 2,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 84.0
+    },
+    {
+     "t": 1547.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.59,
+     "duration": 91.0
+    },
+    {
+     "t": 1648.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 64.0
+    },
+    {
+     "t": 2442.1,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 5.03,
+     "duration": 70.4
+    },
+    {
+     "t": 3471.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 2,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 163.6
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading",
+   "traffic": "timed",
+   "seed": 3,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 215.7,
+   "kpis": {
+    "throughputPerHour": 54.0,
+    "completed": 54,
+    "failed": 0,
+    "pending": 0,
+    "open": 4,
+    "meanLeadTime": 192.7,
+    "p95LeadTime": 268.1,
+    "meanLeadTimeInclOpen": 193.7,
+    "p95LeadTimeInclOpen": 279.1,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 202.4,
+    "utilization": 0.48,
+    "emptyTravelRatio": 0.4,
+    "protectiveStops": 58,
+    "collisions": 0,
+    "meanLocalizationError": 0.02,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 4,
+    "stuckSeconds": 271.9,
+    "longestStuck": 84.2,
+    "stuckNow": 0,
+    "longestNoDelivery": 220.8,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 54.0,
+    "meanLeadTime": 192.7,
+    "p95LeadTime": 268.1,
+    "meanLeadTimeInclOpen": 193.7,
+    "p95LeadTimeInclOpen": 279.1,
+    "oldestOpen": 202.4,
+    "inboundBacklog": 2,
+    "inboundWaitP95": 171.475,
+    "stuckSeconds": 271.9,
+    "longestStuck": 84.2,
+    "longestNoDelivery": 220.8
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.177,
+    "min_human_clearance_fast_m": 0.205,
+    "fast_near_human_s": 19.0,
+    "protective_stops": 58
+   },
+   "localization": {
+    "mean_m": 0.0187,
+    "p95_m": 0.0279,
+    "max_m": 0.16
+   },
+   "docking": {
+    "attempts": 56,
+    "success": 56,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 58,
+    "consumed": 18,
+    "lineStarvedSeconds": 3018.2,
+    "inbound": {
+     "arrived": 22,
+     "pickedUp": 20,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 2,
+     "oldestWaiting": 94.4
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 317.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 84.2
+    },
+    {
+     "t": 1223.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 66.7
+    },
+    {
+     "t": 2527.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 61.2
+    },
+    {
+     "t": 3458.1,
+     "robot": "AMR-04",
+     "cause": "object in driving corridor",
+     "mode": "MOVING",
+     "safety": "warning",
+     "waitingFor": null,
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 0.57,
+     "duration": 60.2
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading+clearance",
+   "traffic": "timed",
+   "seed": 3,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 222.9,
+   "kpis": {
+    "throughputPerHour": 50.0,
+    "completed": 50,
+    "failed": 0,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 212.1,
+    "p95LeadTime": 349.1,
+    "meanLeadTimeInclOpen": 214.6,
+    "p95LeadTimeInclOpen": 352.7,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 277.8,
+    "utilization": 0.488,
+    "emptyTravelRatio": 0.474,
+    "protectiveStops": 52,
+    "collisions": 0,
+    "meanLocalizationError": 0.016,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 7,
+    "stuckSeconds": 641.3,
+    "longestStuck": 118.5,
+    "stuckNow": 0,
+    "longestNoDelivery": 219.0,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 50.0,
+    "meanLeadTime": 212.1,
+    "p95LeadTime": 349.1,
+    "meanLeadTimeInclOpen": 214.6,
+    "p95LeadTimeInclOpen": 352.7,
+    "oldestOpen": 277.8,
+    "inboundBacklog": 2,
+    "inboundWaitP95": 225.3,
+    "stuckSeconds": 641.3,
+    "longestStuck": 118.5,
+    "longestNoDelivery": 219.0
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.129,
+    "min_human_clearance_fast_m": 0.22,
+    "fast_near_human_s": 0.5,
+    "protective_stops": 52
+   },
+   "localization": {
+    "mean_m": 0.0181,
+    "p95_m": 0.0285,
+    "max_m": 0.1
+   },
+   "docking": {
+    "attempts": 51,
+    "success": 51,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 53,
+    "consumed": 16,
+    "lineStarvedSeconds": 4174.2,
+    "inbound": {
+     "arrived": 21,
+     "pickedUp": 19,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 2,
+     "oldestWaiting": 115.5
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 318.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 87.1
+    },
+    {
+     "t": 1057.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 79.3
+    },
+    {
+     "t": 1212.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_1",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 75.2
+    },
+    {
+     "t": 1360.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-02",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.6,
+     "duration": 118.5
+    },
+    {
+     "t": 2383.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 107.3
+    },
+    {
+     "t": 3394.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 110.4
+    },
+    {
+     "t": 3420.1,
+     "robot": "AMR-01",
+     "cause": "other",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": null,
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 64.2
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path",
+   "traffic": "timed",
+   "seed": 3,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 267.9,
+   "kpis": {
+    "throughputPerHour": 52.0,
+    "completed": 52,
+    "failed": 0,
+    "pending": 0,
+    "open": 2,
+    "meanLeadTime": 226.8,
+    "p95LeadTime": 352.5,
+    "meanLeadTimeInclOpen": 227.3,
+    "p95LeadTimeInclOpen": 357.5,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 155.5,
+    "utilization": 0.493,
+    "emptyTravelRatio": 0.476,
+    "protectiveStops": 70,
+    "collisions": 0,
+    "meanLocalizationError": 0.018,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 9,
+    "stuckSeconds": 850.9,
+    "longestStuck": 157.4,
+    "stuckNow": 0,
+    "longestNoDelivery": 213.3,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 52.0,
+    "meanLeadTime": 226.8,
+    "p95LeadTime": 352.5,
+    "meanLeadTimeInclOpen": 227.3,
+    "p95LeadTimeInclOpen": 357.5,
+    "oldestOpen": 155.5,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 323.7699999999999,
+    "stuckSeconds": 850.9,
+    "longestStuck": 157.4,
+    "longestNoDelivery": 213.3
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.142,
+    "min_human_clearance_fast_m": 0.202,
+    "fast_near_human_s": 16.5,
+    "protective_stops": 70
+   },
+   "localization": {
+    "mean_m": 0.0181,
+    "p95_m": 0.0284,
+    "max_m": 0.119
+   },
+   "docking": {
+    "attempts": 54,
+    "success": 53,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 54,
+    "consumed": 17,
+    "lineStarvedSeconds": 3906.1,
+    "inbound": {
+     "arrived": 22,
+     "pickedUp": 21,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 1,
+     "oldestWaiting": 29.8
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 317.1,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-03",
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.56,
+     "duration": 110.7
+    },
+    {
+     "t": 320.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 2,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 157.4
+    },
+    {
+     "t": 342.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "L2",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 0.94,
+     "duration": 92.6
+    },
+    {
+     "t": 610.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 64.4
+    },
+    {
+     "t": 1043.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "STORE_4",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.93,
+     "duration": 91.6
+    },
+    {
+     "t": 1444.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 96.0
+    },
+    {
+     "t": 1460.0,
+     "robot": "CRT-02",
+     "cause": "docking blocked",
+     "mode": "DOCKING",
+     "safety": "protective",
+     "waitingFor": null,
+     "lastNode": "KIT_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": "INSERT",
+     "obstacleAhead": 0.67,
+     "duration": 79.6
+    },
+    {
+     "t": 3511.1,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 98.8
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path+clearance",
+   "traffic": "timed",
+   "seed": 3,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 252.1,
+   "kpis": {
+    "throughputPerHour": 42.0,
+    "completed": 42,
+    "failed": 0,
+    "pending": 0,
+    "open": 2,
+    "meanLeadTime": 192.5,
+    "p95LeadTime": 273.6,
+    "meanLeadTimeInclOpen": 192.8,
+    "p95LeadTimeInclOpen": 274.1,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 142.2,
+    "utilization": 0.369,
+    "emptyTravelRatio": 0.423,
+    "protectiveStops": 43,
+    "collisions": 0,
+    "meanLocalizationError": 0.019,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 4,
+    "stuckSeconds": 423.7,
+    "longestStuck": 216.5,
+    "stuckNow": 0,
+    "longestNoDelivery": 221.7,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 42.0,
+    "meanLeadTime": 192.5,
+    "p95LeadTime": 273.6,
+    "meanLeadTimeInclOpen": 192.8,
+    "p95LeadTimeInclOpen": 274.1,
+    "oldestOpen": 142.2,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 195.71499999999997,
+    "stuckSeconds": 423.7,
+    "longestStuck": 216.5,
+    "longestNoDelivery": 221.7
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.132,
+    "min_human_clearance_fast_m": 0.361,
+    "fast_near_human_s": 0.5,
+    "protective_stops": 43
+   },
+   "localization": {
+    "mean_m": 0.0182,
+    "p95_m": 0.0297,
+    "max_m": 0.101
+   },
+   "docking": {
+    "attempts": 43,
+    "success": 42,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 44,
+    "consumed": 14,
+    "lineStarvedSeconds": 3131.7,
+    "inbound": {
+     "arrived": 14,
+     "pickedUp": 13,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 1,
+     "oldestWaiting": 142.3
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 321.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 2,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.6,
+     "duration": 216.5
+    },
+    {
+     "t": 327.1,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.33,
+     "duration": 70.8
+    },
+    {
+     "t": 749.0,
+     "robot": "AMR-01",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-03"
+     ],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 60.7
+    },
+    {
+     "t": 1092.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "STORE_4",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 76.1
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading",
+   "traffic": "timed",
+   "seed": 4,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 228.3,
+   "kpis": {
+    "throughputPerHour": 48.0,
+    "completed": 48,
+    "failed": 1,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 218.7,
+    "p95LeadTime": 342.6,
+    "meanLeadTimeInclOpen": 219.0,
+    "p95LeadTimeInclOpen": 346.1,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 111.6,
+    "utilization": 0.472,
+    "emptyTravelRatio": 0.475,
+    "protectiveStops": 54,
+    "collisions": 0,
+    "meanLocalizationError": 0.019,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 6,
+    "stuckSeconds": 464.3,
+    "longestStuck": 110.8,
+    "stuckNow": 0,
+    "longestNoDelivery": 204.6,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 48.0,
+    "meanLeadTime": 218.7,
+    "p95LeadTime": 342.6,
+    "meanLeadTimeInclOpen": 219.0,
+    "p95LeadTimeInclOpen": 346.1,
+    "oldestOpen": 111.6,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 301.53999999999996,
+    "stuckSeconds": 464.3,
+    "longestStuck": 110.8,
+    "longestNoDelivery": 204.6
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.187,
+    "min_human_clearance_fast_m": 0.208,
+    "fast_near_human_s": 22.0,
+    "protective_stops": 54
+   },
+   "localization": {
+    "mean_m": 0.0186,
+    "p95_m": 0.0285,
+    "max_m": 0.145
+   },
+   "docking": {
+    "attempts": 51,
+    "success": 49,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 52,
+    "consumed": 16,
+    "lineStarvedSeconds": 4310.3,
+    "inbound": {
+     "arrived": 19,
+     "pickedUp": 18,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 1,
+     "oldestWaiting": 108.2
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 407.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 91.7
+    },
+    {
+     "t": 1456.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 110.8
+    },
+    {
+     "t": 1583.0,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.3,
+     "duration": 71.5
+    },
+    {
+     "t": 1716.0,
+     "robot": "AMR-03",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_1",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.61,
+     "duration": 62.4
+    },
+    {
+     "t": 2017.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-02",
+     "lastNode": "STORE_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 66.8
+    },
+    {
+     "t": 3508.1,
+     "robot": "AMR-03",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_1",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.55,
+     "duration": 61.7
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading+clearance",
+   "traffic": "timed",
+   "seed": 4,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 245.8,
+   "kpis": {
+    "throughputPerHour": 49.0,
+    "completed": 49,
+    "failed": 1,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 216.5,
+    "p95LeadTime": 349.2,
+    "meanLeadTimeInclOpen": 218.8,
+    "p95LeadTimeInclOpen": 349.7,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 255.9,
+    "utilization": 0.495,
+    "emptyTravelRatio": 0.472,
+    "protectiveStops": 68,
+    "collisions": 0,
+    "meanLocalizationError": 0.018,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 9,
+    "stuckSeconds": 750.8,
+    "longestStuck": 137.0,
+    "stuckNow": 1,
+    "longestNoDelivery": 207.5,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 49.0,
+    "meanLeadTime": 216.5,
+    "p95LeadTime": 349.2,
+    "meanLeadTimeInclOpen": 218.8,
+    "p95LeadTimeInclOpen": 349.7,
+    "oldestOpen": 255.9,
+    "inboundBacklog": 0,
+    "inboundWaitP95": 293.38,
+    "stuckSeconds": 750.8,
+    "longestStuck": 137.0,
+    "longestNoDelivery": 207.5
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.116,
+    "min_human_clearance_fast_m": 0.243,
+    "fast_near_human_s": 2.0,
+    "protective_stops": 68
+   },
+   "localization": {
+    "mean_m": 0.0175,
+    "p95_m": 0.0312,
+    "max_m": 0.138
+   },
+   "docking": {
+    "attempts": 53,
+    "success": 51,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 53,
+    "consumed": 17,
+    "lineStarvedSeconds": 4563.1,
+    "inbound": {
+     "arrived": 19,
+     "pickedUp": 19,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 0,
+     "oldestWaiting": 0.0
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 410.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 91.2
+    },
+    {
+     "t": 726.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.93,
+     "duration": 70.4
+    },
+    {
+     "t": 1464.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 137.0
+    },
+    {
+     "t": 1804.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 89.9
+    },
+    {
+     "t": 2051.0,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "NK",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 65.6
+    },
+    {
+     "t": 2061.0,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.29,
+     "duration": 67.5
+    },
+    {
+     "t": 2383.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.9,
+     "duration": 79.2
+    },
+    {
+     "t": 3440.1,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 4.82,
+     "duration": 78.8
+    },
+    {
+     "t": 3588.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "STORE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.95,
+     "duration": 71.9
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path",
+   "traffic": "timed",
+   "seed": 4,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 296.0,
+   "kpis": {
+    "throughputPerHour": 46.0,
+    "completed": 46,
+    "failed": 0,
+    "pending": 0,
+    "open": 5,
+    "meanLeadTime": 214.6,
+    "p95LeadTime": 322.6,
+    "meanLeadTimeInclOpen": 215.3,
+    "p95LeadTimeInclOpen": 323.5,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 201.9,
+    "utilization": 0.464,
+    "emptyTravelRatio": 0.5,
+    "protectiveStops": 57,
+    "collisions": 0,
+    "meanLocalizationError": 0.018,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 4,
+    "stuckSeconds": 303.8,
+    "longestStuck": 87.0,
+    "stuckNow": 0,
+    "longestNoDelivery": 203.1,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 46.0,
+    "meanLeadTime": 214.6,
+    "p95LeadTime": 322.6,
+    "meanLeadTimeInclOpen": 215.3,
+    "p95LeadTimeInclOpen": 323.5,
+    "oldestOpen": 201.9,
+    "inboundBacklog": 0,
+    "inboundWaitP95": 268.795,
+    "stuckSeconds": 303.8,
+    "longestStuck": 87.0,
+    "longestNoDelivery": 203.1
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.176,
+    "min_human_clearance_fast_m": 0.212,
+    "fast_near_human_s": 14.5,
+    "protective_stops": 57
+   },
+   "localization": {
+    "mean_m": 0.0179,
+    "p95_m": 0.0283,
+    "max_m": 0.088
+   },
+   "docking": {
+    "attempts": 49,
+    "success": 49,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 51,
+    "consumed": 18,
+    "lineStarvedSeconds": 4368.3,
+    "inbound": {
+     "arrived": 20,
+     "pickedUp": 20,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 0,
+     "oldestWaiting": 0.0
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 544.1,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 63.0
+    },
+    {
+     "t": 1475.0,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "S2",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 87.0
+    },
+    {
+     "t": 2148.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-02",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 85.8
+    },
+    {
+     "t": 3434.1,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 68.4
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path+clearance",
+   "traffic": "timed",
+   "seed": 4,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 274.8,
+   "kpis": {
+    "throughputPerHour": 47.0,
+    "completed": 47,
+    "failed": 0,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 210.4,
+    "p95LeadTime": 360.5,
+    "meanLeadTimeInclOpen": 210.9,
+    "p95LeadTimeInclOpen": 367.3,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 176.2,
+    "utilization": 0.441,
+    "emptyTravelRatio": 0.475,
+    "protectiveStops": 54,
+    "collisions": 0,
+    "meanLocalizationError": 0.017,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 3,
+    "stuckSeconds": 271.1,
+    "longestStuck": 110.1,
+    "stuckNow": 0,
+    "longestNoDelivery": 206.5,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 47.0,
+    "meanLeadTime": 210.4,
+    "p95LeadTime": 360.5,
+    "meanLeadTimeInclOpen": 210.9,
+    "p95LeadTimeInclOpen": 367.3,
+    "oldestOpen": 176.2,
+    "inboundBacklog": 0,
+    "inboundWaitP95": 471.2,
+    "stuckSeconds": 271.1,
+    "longestStuck": 110.1,
+    "longestNoDelivery": 206.5
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.117,
+    "min_human_clearance_fast_m": 0.233,
+    "fast_near_human_s": 4.0,
+    "protective_stops": 54
+   },
+   "localization": {
+    "mean_m": 0.0175,
+    "p95_m": 0.0287,
+    "max_m": 0.105
+   },
+   "docking": {
+    "attempts": 51,
+    "success": 49,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 50,
+    "consumed": 19,
+    "lineStarvedSeconds": 4244.1,
+    "inbound": {
+     "arrived": 21,
+     "pickedUp": 21,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 0,
+     "oldestWaiting": 0.0
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 1062.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 3,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 110.1
+    },
+    {
+     "t": 1219.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 65.3
+    },
+    {
+     "t": 1720.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.44,
+     "duration": 96.0
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading",
+   "traffic": "timed",
+   "seed": 5,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 245.4,
+   "kpis": {
+    "throughputPerHour": 50.0,
+    "completed": 50,
+    "failed": 0,
+    "pending": 0,
+    "open": 4,
+    "meanLeadTime": 183.1,
+    "p95LeadTime": 272.9,
+    "meanLeadTimeInclOpen": 183.7,
+    "p95LeadTimeInclOpen": 276.2,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 141.8,
+    "utilization": 0.436,
+    "emptyTravelRatio": 0.418,
+    "protectiveStops": 57,
+    "collisions": 0,
+    "meanLocalizationError": 0.016,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 2,
+    "stuckSeconds": 155.9,
+    "longestStuck": 80.3,
+    "stuckNow": 0,
+    "longestNoDelivery": 198.1,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 50.0,
+    "meanLeadTime": 183.1,
+    "p95LeadTime": 272.9,
+    "meanLeadTimeInclOpen": 183.7,
+    "p95LeadTimeInclOpen": 276.2,
+    "oldestOpen": 141.8,
+    "inboundBacklog": 2,
+    "inboundWaitP95": 289.14999999999986,
+    "stuckSeconds": 155.9,
+    "longestStuck": 80.3,
+    "longestNoDelivery": 198.1
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.147,
+    "min_human_clearance_fast_m": 0.147,
+    "fast_near_human_s": 13.0,
+    "protective_stops": 57
+   },
+   "localization": {
+    "mean_m": 0.017,
+    "p95_m": 0.0264,
+    "max_m": 0.055
+   },
+   "docking": {
+    "attempts": 52,
+    "success": 52,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 54,
+    "consumed": 19,
+    "lineStarvedSeconds": 2889.1,
+    "inbound": {
+     "arrived": 23,
+     "pickedUp": 21,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 2,
+     "oldestWaiting": 191.5
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 384.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 80.3
+    },
+    {
+     "t": 1101.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 75.8
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading+clearance",
+   "traffic": "timed",
+   "seed": 5,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 275.1,
+   "kpis": {
+    "throughputPerHour": 50.0,
+    "completed": 50,
+    "failed": 0,
+    "pending": 0,
+    "open": 1,
+    "meanLeadTime": 194.5,
+    "p95LeadTime": 288.3,
+    "meanLeadTimeInclOpen": 194.5,
+    "p95LeadTimeInclOpen": 296.4,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 48.2,
+    "utilization": 0.446,
+    "emptyTravelRatio": 0.436,
+    "protectiveStops": 66,
+    "collisions": 0,
+    "meanLocalizationError": 0.017,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 8,
+    "stuckSeconds": 624.7,
+    "longestStuck": 101.9,
+    "stuckNow": 0,
+    "longestNoDelivery": 228.4,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 50.0,
+    "meanLeadTime": 194.5,
+    "p95LeadTime": 288.3,
+    "meanLeadTimeInclOpen": 194.5,
+    "p95LeadTimeInclOpen": 296.4,
+    "oldestOpen": 48.2,
+    "inboundBacklog": 0,
+    "inboundWaitP95": 154.78,
+    "stuckSeconds": 624.7,
+    "longestStuck": 101.9,
+    "longestNoDelivery": 228.4
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.15,
+    "min_human_clearance_fast_m": 0.204,
+    "fast_near_human_s": 3.0,
+    "protective_stops": 66
+   },
+   "localization": {
+    "mean_m": 0.0167,
+    "p95_m": 0.0271,
+    "max_m": 0.053
+   },
+   "docking": {
+    "attempts": 51,
+    "success": 51,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 51,
+    "consumed": 19,
+    "lineStarvedSeconds": 2877.5,
+    "inbound": {
+     "arrived": 17,
+     "pickedUp": 17,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 0,
+     "oldestWaiting": 0.0
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 384.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 80.9
+    },
+    {
+     "t": 1364.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.59,
+     "duration": 101.9
+    },
+    {
+     "t": 2000.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 3,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.59,
+     "duration": 99.1
+    },
+    {
+     "t": 2223.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_1",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 85.2
+    },
+    {
+     "t": 2324.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.63,
+     "duration": 71.6
+    },
+    {
+     "t": 2374.0,
+     "robot": "AMR-02",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "warning",
+     "waitingFor": "AMR-04",
+     "lastNode": "STORE_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 62.9
+    },
+    {
+     "t": 2828.1,
+     "robot": "AMR-04",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": null,
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.91,
+     "duration": 63.4
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path",
+   "traffic": "timed",
+   "seed": 5,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 326.3,
+   "kpis": {
+    "throughputPerHour": 53.0,
+    "completed": 53,
+    "failed": 0,
+    "pending": 0,
+    "open": 1,
+    "meanLeadTime": 213.7,
+    "p95LeadTime": 340.9,
+    "meanLeadTimeInclOpen": 213.8,
+    "p95LeadTimeInclOpen": 342.7,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 144.7,
+    "utilization": 0.505,
+    "emptyTravelRatio": 0.459,
+    "protectiveStops": 71,
+    "collisions": 0,
+    "meanLocalizationError": 0.017,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 10,
+    "stuckSeconds": 942.8,
+    "longestStuck": 190.9,
+    "stuckNow": 0,
+    "longestNoDelivery": 199.3,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 53.0,
+    "meanLeadTime": 213.7,
+    "p95LeadTime": 340.9,
+    "meanLeadTimeInclOpen": 213.8,
+    "p95LeadTimeInclOpen": 342.7,
+    "oldestOpen": 144.7,
+    "inboundBacklog": 0,
+    "inboundWaitP95": 235.515,
+    "stuckSeconds": 942.8,
+    "longestStuck": 190.9,
+    "longestNoDelivery": 199.3
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.158,
+    "min_human_clearance_fast_m": 0.2,
+    "fast_near_human_s": 7.5,
+    "protective_stops": 71
+   },
+   "localization": {
+    "mean_m": 0.0172,
+    "p95_m": 0.0297,
+    "max_m": 0.096
+   },
+   "docking": {
+    "attempts": 55,
+    "success": 54,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 54,
+    "consumed": 18,
+    "lineStarvedSeconds": 4164.1,
+    "inbound": {
+     "arrived": 18,
+     "pickedUp": 18,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 0,
+     "oldestWaiting": 0.0
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 296.1,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-03"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.34,
+     "duration": 77.4
+    },
+    {
+     "t": 404.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.94,
+     "duration": 76.3
+    },
+    {
+     "t": 944.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.93,
+     "duration": 73.4
+    },
+    {
+     "t": 1038.0,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 83.0
+    },
+    {
+     "t": 1430.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 64.9
+    },
+    {
+     "t": 1688.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.61,
+     "duration": 190.9
+    },
+    {
+     "t": 1711.0,
+     "robot": "AMR-01",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": null,
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 63.1
+    },
+    {
+     "t": 1959.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.29,
+     "duration": 124.7
+    },
+    {
+     "t": 2789.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-02",
+     "lastNode": "LINE_1",
+     "humansNear": 2,
+     "robotsNear": [
+      "AMR-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.59,
+     "duration": 77.8
+    },
+    {
+     "t": 2906.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 112.3
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path+clearance",
+   "traffic": "timed",
+   "seed": 5,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 313.0,
+   "kpis": {
+    "throughputPerHour": 46.0,
+    "completed": 46,
+    "failed": 0,
+    "pending": 0,
+    "open": 4,
+    "meanLeadTime": 203.1,
+    "p95LeadTime": 347.6,
+    "meanLeadTimeInclOpen": 203.1,
+    "p95LeadTimeInclOpen": 349.6,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 89.5,
+    "utilization": 0.432,
+    "emptyTravelRatio": 0.489,
+    "protectiveStops": 70,
+    "collisions": 0,
+    "meanLocalizationError": 0.019,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 11,
+    "stuckSeconds": 938.5,
+    "longestStuck": 205.9,
+    "stuckNow": 0,
+    "longestNoDelivery": 253.4,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 46.0,
+    "meanLeadTime": 203.1,
+    "p95LeadTime": 347.6,
+    "meanLeadTimeInclOpen": 203.1,
+    "p95LeadTimeInclOpen": 349.6,
+    "oldestOpen": 89.5,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 546.33,
+    "stuckSeconds": 938.5,
+    "longestStuck": 205.9,
+    "longestNoDelivery": 253.4
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.125,
+    "min_human_clearance_fast_m": 0.254,
+    "fast_near_human_s": 2.0,
+    "protective_stops": 70
+   },
+   "localization": {
+    "mean_m": 0.0171,
+    "p95_m": 0.0306,
+    "max_m": 0.095
+   },
+   "docking": {
+    "attempts": 47,
+    "success": 47,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 50,
+    "consumed": 20,
+    "lineStarvedSeconds": 3670.3,
+    "inbound": {
+     "arrived": 23,
+     "pickedUp": 22,
+     "onTrucks": 0,
+     "onTrucksMax": 2,
+     "onDocks": 1,
+     "oldestWaiting": 405.5
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 296.1,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-03"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.34,
+     "duration": 77.4
+    },
+    {
+     "t": 404.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.94,
+     "duration": 76.3
+    },
+    {
+     "t": 1030.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 77.9
+    },
+    {
+     "t": 1045.0,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-04"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 67.3
+    },
+    {
+     "t": 1259.0,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "S3_S4_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 63.5
+    },
+    {
+     "t": 2803.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "LINE_3",
+     "humansNear": 2,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.55,
+     "duration": 205.9
+    },
+    {
+     "t": 2889.1,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.3,
+     "duration": 78.4
+    },
+    {
+     "t": 2907.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.87,
+     "duration": 70.9
+    },
+    {
+     "t": 3146.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 74.0
+    },
+    {
+     "t": 3416.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 3,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 87.6
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading",
+   "traffic": "timed",
+   "seed": 6,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 251.0,
+   "kpis": {
+    "throughputPerHour": 50.0,
+    "completed": 50,
+    "failed": 0,
+    "pending": 0,
+    "open": 2,
+    "meanLeadTime": 195.5,
+    "p95LeadTime": 256.2,
+    "meanLeadTimeInclOpen": 196.0,
+    "p95LeadTimeInclOpen": 257.6,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 174.0,
+    "utilization": 0.46,
+    "emptyTravelRatio": 0.454,
+    "protectiveStops": 67,
+    "collisions": 0,
+    "meanLocalizationError": 0.018,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 4,
+    "stuckSeconds": 333.4,
+    "longestStuck": 109.0,
+    "stuckNow": 0,
+    "longestNoDelivery": 224.6,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 50.0,
+    "meanLeadTime": 195.5,
+    "p95LeadTime": 256.2,
+    "meanLeadTimeInclOpen": 196.0,
+    "p95LeadTimeInclOpen": 257.6,
+    "oldestOpen": 174.0,
+    "inboundBacklog": 2,
+    "inboundWaitP95": 307.9599999999998,
+    "stuckSeconds": 333.4,
+    "longestStuck": 109.0,
+    "longestNoDelivery": 224.6
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.132,
+    "min_human_clearance_fast_m": 0.213,
+    "fast_near_human_s": 17.5,
+    "protective_stops": 67
+   },
+   "localization": {
+    "mean_m": 0.0185,
+    "p95_m": 0.0294,
+    "max_m": 0.059
+   },
+   "docking": {
+    "attempts": 51,
+    "success": 51,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 52,
+    "consumed": 19,
+    "lineStarvedSeconds": 3943.8,
+    "inbound": {
+     "arrived": 25,
+     "pickedUp": 23,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 2,
+     "oldestWaiting": 56.0
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 319.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.58,
+     "duration": 71.5
+    },
+    {
+     "t": 917.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-02",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 71.8
+    },
+    {
+     "t": 1960.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.6,
+     "duration": 81.5
+    },
+    {
+     "t": 3535.1,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 109.0
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading+clearance",
+   "traffic": "timed",
+   "seed": 6,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 263.4,
+   "kpis": {
+    "throughputPerHour": 51.0,
+    "completed": 51,
+    "failed": 0,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 192.4,
+    "p95LeadTime": 260.9,
+    "meanLeadTimeInclOpen": 192.7,
+    "p95LeadTimeInclOpen": 261.7,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 161.0,
+    "utilization": 0.461,
+    "emptyTravelRatio": 0.452,
+    "protectiveStops": 55,
+    "collisions": 0,
+    "meanLocalizationError": 0.016,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 5,
+    "stuckSeconds": 371.2,
+    "longestStuck": 76.0,
+    "stuckNow": 0,
+    "longestNoDelivery": 225.5,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 51.0,
+    "meanLeadTime": 192.4,
+    "p95LeadTime": 260.9,
+    "meanLeadTimeInclOpen": 192.7,
+    "p95LeadTimeInclOpen": 261.7,
+    "oldestOpen": 161.0,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 163.82,
+    "stuckSeconds": 371.2,
+    "longestStuck": 76.0,
+    "longestNoDelivery": 225.5
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.172,
+    "min_human_clearance_fast_m": 0.2,
+    "fast_near_human_s": 6.0,
+    "protective_stops": 55
+   },
+   "localization": {
+    "mean_m": 0.0171,
+    "p95_m": 0.0277,
+    "max_m": 0.058
+   },
+   "docking": {
+    "attempts": 52,
+    "success": 52,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 54,
+    "consumed": 18,
+    "lineStarvedSeconds": 3133.2,
+    "inbound": {
+     "arrived": 22,
+     "pickedUp": 21,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 1,
+     "oldestWaiting": 65.8
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 321.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 3,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.61,
+     "duration": 75.5
+    },
+    {
+     "t": 678.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 75.5
+    },
+    {
+     "t": 2078.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "A3E",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 74.1
+    },
+    {
+     "t": 2504.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-01",
+     "lastNode": "STORE_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.94,
+     "duration": 76.0
+    },
+    {
+     "t": 3471.1,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.57,
+     "duration": 70.6
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path",
+   "traffic": "timed",
+   "seed": 6,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 325.7,
+   "kpis": {
+    "throughputPerHour": 48.0,
+    "completed": 48,
+    "failed": 0,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 207.2,
+    "p95LeadTime": 311.5,
+    "meanLeadTimeInclOpen": 207.2,
+    "p95LeadTimeInclOpen": 319.8,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 104.2,
+    "utilization": 0.453,
+    "emptyTravelRatio": 0.473,
+    "protectiveStops": 54,
+    "collisions": 0,
+    "meanLocalizationError": 0.021,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 8,
+    "stuckSeconds": 703.8,
+    "longestStuck": 121.2,
+    "stuckNow": 0,
+    "longestNoDelivery": 225.1,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 48.0,
+    "meanLeadTime": 207.2,
+    "p95LeadTime": 311.5,
+    "meanLeadTimeInclOpen": 207.2,
+    "p95LeadTimeInclOpen": 319.8,
+    "oldestOpen": 104.2,
+    "inboundBacklog": 4,
+    "inboundWaitP95": 480.025,
+    "stuckSeconds": 703.8,
+    "longestStuck": 121.2,
+    "longestNoDelivery": 225.1
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 1,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.163,
+    "min_human_clearance_fast_m": 0.206,
+    "fast_near_human_s": 18.5,
+    "protective_stops": 54
+   },
+   "localization": {
+    "mean_m": 0.0186,
+    "p95_m": 0.029,
+    "max_m": 0.061
+   },
+   "docking": {
+    "attempts": 49,
+    "success": 49,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 51,
+    "consumed": 19,
+    "lineStarvedSeconds": 3600.4,
+    "inbound": {
+     "arrived": 26,
+     "pickedUp": 22,
+     "onTrucks": 1,
+     "onTrucksMax": 1,
+     "onDocks": 3,
+     "oldestWaiting": 1079.3
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 318.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 2,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 72.7
+    },
+    {
+     "t": 689.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 85.8
+    },
+    {
+     "t": 1301.0,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-02",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 68.3
+    },
+    {
+     "t": 1761.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "STORE_4",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.93,
+     "duration": 117.6
+    },
+    {
+     "t": 2121.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 89.0
+    },
+    {
+     "t": 2272.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-03",
+     "lastNode": "STORE_4",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-03"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.93,
+     "duration": 89.6
+    },
+    {
+     "t": 3119.1,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 121.2
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path+clearance",
+   "traffic": "timed",
+   "seed": 6,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 329.4,
+   "kpis": {
+    "throughputPerHour": 51.0,
+    "completed": 51,
+    "failed": 0,
+    "pending": 0,
+    "open": 1,
+    "meanLeadTime": 207.1,
+    "p95LeadTime": 292.8,
+    "meanLeadTimeInclOpen": 207.2,
+    "p95LeadTimeInclOpen": 298.0,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 117.2,
+    "utilization": 0.488,
+    "emptyTravelRatio": 0.466,
+    "protectiveStops": 70,
+    "collisions": 0,
+    "meanLocalizationError": 0.019,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 10,
+    "stuckSeconds": 901.5,
+    "longestStuck": 156.4,
+    "stuckNow": 0,
+    "longestNoDelivery": 221.7,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 51.0,
+    "meanLeadTime": 207.1,
+    "p95LeadTime": 292.8,
+    "meanLeadTimeInclOpen": 207.2,
+    "p95LeadTimeInclOpen": 298.0,
+    "oldestOpen": 117.2,
+    "inboundBacklog": 8,
+    "inboundWaitP95": 585.5549999999997,
+    "stuckSeconds": 901.5,
+    "longestStuck": 156.4,
+    "longestNoDelivery": 221.7
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.128,
+    "min_human_clearance_fast_m": 0.214,
+    "fast_near_human_s": 3.0,
+    "protective_stops": 70
+   },
+   "localization": {
+    "mean_m": 0.0181,
+    "p95_m": 0.0312,
+    "max_m": 0.066
+   },
+   "docking": {
+    "attempts": 52,
+    "success": 52,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 52,
+    "consumed": 18,
+    "lineStarvedSeconds": 3992.4,
+    "inbound": {
+     "arrived": 30,
+     "pickedUp": 22,
+     "onTrucks": 4,
+     "onTrucksMax": 5,
+     "onDocks": 4,
+     "oldestWaiting": 890.5
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 322.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 73.0
+    },
+    {
+     "t": 916.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-03",
+     "lastNode": "LINE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 68.9
+    },
+    {
+     "t": 1275.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.95,
+     "duration": 75.3
+    },
+    {
+     "t": 1584.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-02",
+     "lastNode": "STORE_4",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.94,
+     "duration": 156.4
+    },
+    {
+     "t": 1847.0,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-01"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.33,
+     "duration": 113.3
+    },
+    {
+     "t": 1851.0,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "NK",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 3.25,
+     "duration": 97.1
+    },
+    {
+     "t": 2101.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-02",
+     "lastNode": "STORE_2",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 72.7
+    },
+    {
+     "t": 2261.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_2",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.57,
+     "duration": 76.6
+    },
+    {
+     "t": 2369.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "STORE_4",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.92,
+     "duration": 106.0
+    },
+    {
+     "t": 2786.1,
+     "robot": "AMR-04",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "warning",
+     "waitingFor": "AMR-01",
+     "lastNode": "STORE_2",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.94,
+     "duration": 63.2
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "heading",
+   "traffic": "timed",
+   "seed": 7,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 253.0,
+   "kpis": {
+    "throughputPerHour": 45.0,
+    "completed": 45,
+    "failed": 1,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 216.1,
+    "p95LeadTime": 321.3,
+    "meanLeadTimeInclOpen": 222.5,
+    "p95LeadTimeInclOpen": 339.8,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 311.7,
+    "utilization": 0.461,
+    "emptyTravelRatio": 0.509,
+    "protectiveStops": 58,
+    "collisions": 0,
+    "meanLocalizationError": 0.019,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 0,
+    "stuckSeconds": 0.0,
+    "longestStuck": 0.0,
+    "stuckNow": 0,
+    "longestNoDelivery": 208.3,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 45.0,
+    "meanLeadTime": 216.1,
+    "p95LeadTime": 321.3,
+    "meanLeadTimeInclOpen": 222.5,
+    "p95LeadTimeInclOpen": 339.8,
+    "oldestOpen": 311.7,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 264.315,
+    "stuckSeconds": 0.0,
+    "longestStuck": 0.0,
+    "longestNoDelivery": 208.3
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.14,
+    "min_human_clearance_fast_m": 0.201,
+    "fast_near_human_s": 17.5,
+    "protective_stops": 58
+   },
+   "localization": {
+    "mean_m": 0.0177,
+    "p95_m": 0.0299,
+    "max_m": 0.13
+   },
+   "docking": {
+    "attempts": 51,
+    "success": 48,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 49,
+    "consumed": 17,
+    "lineStarvedSeconds": 5101.5,
+    "inbound": {
+     "arrived": 20,
+     "pickedUp": 19,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 1,
+     "oldestWaiting": 231.7
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [],
+   "contacts": []
+  },
+  {
+   "mode": "heading+clearance",
+   "traffic": "timed",
+   "seed": 7,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 251.4,
+   "kpis": {
+    "throughputPerHour": 46.0,
+    "completed": 46,
+    "failed": 0,
+    "pending": 0,
+    "open": 2,
+    "meanLeadTime": 185.6,
+    "p95LeadTime": 266.1,
+    "meanLeadTimeInclOpen": 185.6,
+    "p95LeadTimeInclOpen": 273.4,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 22.2,
+    "utilization": 0.395,
+    "emptyTravelRatio": 0.389,
+    "protectiveStops": 63,
+    "collisions": 0,
+    "meanLocalizationError": 0.015,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 5,
+    "stuckSeconds": 363.9,
+    "longestStuck": 81.0,
+    "stuckNow": 0,
+    "longestNoDelivery": 208.8,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 46.0,
+    "meanLeadTime": 185.6,
+    "p95LeadTime": 266.1,
+    "meanLeadTimeInclOpen": 185.6,
+    "p95LeadTimeInclOpen": 273.4,
+    "oldestOpen": 22.2,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 95.22,
+    "stuckSeconds": 363.9,
+    "longestStuck": 81.0,
+    "longestNoDelivery": 208.8
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.185,
+    "min_human_clearance_fast_m": 0.23,
+    "fast_near_human_s": 1.5,
+    "protective_stops": 63
+   },
+   "localization": {
+    "mean_m": 0.0171,
+    "p95_m": 0.0262,
+    "max_m": 0.14
+   },
+   "docking": {
+    "attempts": 48,
+    "success": 46,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 48,
+    "consumed": 16,
+    "lineStarvedSeconds": 2410.4,
+    "inbound": {
+     "arrived": 17,
+     "pickedUp": 16,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 1,
+     "oldestWaiting": 22.3
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 1271.0,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "PARK_2",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-01"
+     ],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 67.4
+    },
+    {
+     "t": 1491.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-01",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 81.0
+    },
+    {
+     "t": 2661.1,
+     "robot": "AMR-02",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": null,
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.95,
+     "duration": 64.0
+    },
+    {
+     "t": 2910.1,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-02",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [
+      "AMR-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 79.9
+    },
+    {
+     "t": 3096.1,
+     "robot": "CRT-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 72.1
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path",
+   "traffic": "timed",
+   "seed": 7,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 264.3,
+   "kpis": {
+    "throughputPerHour": 49.0,
+    "completed": 49,
+    "failed": 0,
+    "pending": 0,
+    "open": 3,
+    "meanLeadTime": 226.0,
+    "p95LeadTime": 406.4,
+    "meanLeadTimeInclOpen": 226.0,
+    "p95LeadTimeInclOpen": 423.2,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 64.8,
+    "utilization": 0.481,
+    "emptyTravelRatio": 0.48,
+    "protectiveStops": 61,
+    "collisions": 0,
+    "meanLocalizationError": 0.017,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 7,
+    "stuckSeconds": 574.2,
+    "longestStuck": 118.1,
+    "stuckNow": 0,
+    "longestNoDelivery": 210.4,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 49.0,
+    "meanLeadTime": 226.0,
+    "p95LeadTime": 406.4,
+    "meanLeadTimeInclOpen": 226.0,
+    "p95LeadTimeInclOpen": 423.2,
+    "oldestOpen": 64.8,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 283.1050000000001,
+    "stuckSeconds": 574.2,
+    "longestStuck": 118.1,
+    "longestNoDelivery": 210.4
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.16,
+    "min_human_clearance_fast_m": 0.202,
+    "fast_near_human_s": 11.5,
+    "protective_stops": 61
+   },
+   "localization": {
+    "mean_m": 0.0175,
+    "p95_m": 0.0287,
+    "max_m": 0.171
+   },
+   "docking": {
+    "attempts": 49,
+    "success": 49,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 52,
+    "consumed": 17,
+    "lineStarvedSeconds": 4667.9,
+    "inbound": {
+     "arrived": 20,
+     "pickedUp": 19,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 1,
+     "oldestWaiting": 196.7
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 1301.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.94,
+     "duration": 68.6
+    },
+    {
+     "t": 1945.0,
+     "robot": "AMR-03",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_3",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 2.56,
+     "duration": 118.1
+    },
+    {
+     "t": 1952.0,
+     "robot": "AMR-04",
+     "cause": "other",
+     "mode": "MOVING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "LINE_2",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 61.2
+    },
+    {
+     "t": 2060.0,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.9,
+     "duration": 89.6
+    },
+    {
+     "t": 2089.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "L2_LS2_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 70.4
+    },
+    {
+     "t": 2400.0,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "warning",
+     "waitingFor": "AMR-04",
+     "lastNode": "STORE_3",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": 1.96,
+     "duration": 88.6
+    },
+    {
+     "t": 3041.1,
+     "robot": "AMR-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "S2",
+     "humansNear": 1,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 78.4
+    }
+   ],
+   "contacts": []
+  },
+  {
+   "mode": "path+clearance",
+   "traffic": "timed",
+   "seed": 7,
+   "rate": 0.7,
+   "duration": 3600.0,
+   "vision": false,
+   "inbound": "open",
+   "wall_s": 258.4,
+   "kpis": {
+    "throughputPerHour": 48.0,
+    "completed": 48,
+    "failed": 1,
+    "pending": 0,
+    "open": 1,
+    "meanLeadTime": 201.9,
+    "p95LeadTime": 302.4,
+    "meanLeadTimeInclOpen": 203.8,
+    "p95LeadTimeInclOpen": 304.3,
+    "p95LeadTimeInclOpenIsLowerBound": false,
+    "oldestOpen": 251.8,
+    "utilization": 0.459,
+    "emptyTravelRatio": 0.454,
+    "protectiveStops": 64,
+    "collisions": 0,
+    "meanLocalizationError": 0.016,
+    "failures": 0,
+    "maintenancePrevented": 0,
+    "orderResends": 0,
+    "stuckEpisodes": 5,
+    "stuckSeconds": 474.9,
+    "longestStuck": 108.6,
+    "stuckNow": 0,
+    "longestNoDelivery": 211.8,
+    "dispatcher": "baseline"
+   },
+   "metrics": {
+    "deliveriesPerHour": 48.0,
+    "meanLeadTime": 201.9,
+    "p95LeadTime": 302.4,
+    "meanLeadTimeInclOpen": 203.8,
+    "p95LeadTimeInclOpen": 304.3,
+    "oldestOpen": 251.8,
+    "inboundBacklog": 1,
+    "inboundWaitP95": 220.195,
+    "stuckSeconds": 474.9,
+    "longestStuck": 108.6,
+    "longestNoDelivery": 211.8
+   },
+   "safety": {
+    "collisions_moving": 0,
+    "fork_impacts": 0,
+    "human_contacts": 0,
+    "min_human_clearance_m": 0.192,
+    "min_human_clearance_fast_m": 0.236,
+    "fast_near_human_s": 2.0,
+    "protective_stops": 64
+   },
+   "localization": {
+    "mean_m": 0.0169,
+    "p95_m": 0.0286,
+    "max_m": 0.133
+   },
+   "docking": {
+    "attempts": 52,
+    "success": 49,
+    "vision_used": 0
+   },
+   "plant": {
+    "requests": 50,
+    "consumed": 17,
+    "lineStarvedSeconds": 3361.9,
+    "inbound": {
+     "arrived": 22,
+     "pickedUp": 21,
+     "onTrucks": 0,
+     "onTrucksMax": 0,
+     "onDocks": 1,
+     "oldestWaiting": 220.5
+    }
+   },
+   "network": {
+    "lost": 0,
+    "orderResends": 0
+   },
+   "stalls": [
+    {
+     "t": 1891.0,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "S2",
+     "humansNear": 0,
+     "robotsNear": [
+      "AMR-02"
+     ],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 80.7
+    },
+    {
+     "t": 2016.0,
+     "robot": "AMR-01",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "CRT-02",
+     "lastNode": "PARK_3",
+     "humansNear": 0,
+     "robotsNear": [
+      "CRT-02"
+     ],
+     "docking": null,
+     "obstacleAhead": 1.91,
+     "duration": 85.4
+    },
+    {
+     "t": 2213.0,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-03",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 108.6
+    },
+    {
+     "t": 2811.1,
+     "robot": "AMR-04",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-01",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 96.9
+    },
+    {
+     "t": 3478.1,
+     "robot": "CRT-02",
+     "cause": "waiting for a robot",
+     "mode": "WAITING",
+     "safety": "clear",
+     "waitingFor": "AMR-04",
+     "lastNode": "A1C_SC_1",
+     "humansNear": 0,
+     "robotsNear": [],
+     "docking": null,
+     "obstacleAhead": null,
+     "duration": 103.8
+    }
+   ],
+   "contacts": []
+  }
+ ]
+}

@@ -28,6 +28,11 @@ class NavConfig:
     curvature_slowdown: float = 0.9  # speed reduced at curvature 1/r > this...
     obstacle_margin: float = 0.45  # stop this far before obstacles detected ahead
     rotation_clearance: float = 0.15  # free margin around the swept circle to turn in place when blocked
+    # "heading": the straight band ahead. "path": along the commanded arc, then along the path.
+    # The path corridor was tried and is not the default: no measurable gain (docs/decisions.md §21).
+    corridor: str = "heading"
+    near_heading: float = 1.0  # m ahead of the front checked along the commanded arc, then along the path
+    max_offset_widening: float = 0.3  # the path corridor widens by the robot's offset from it, up to this
 
 
 def _seg_dist(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> float:
@@ -100,15 +105,92 @@ class PathFollower:
             remaining -= seg
         return pts[-1]
 
-    def obstacle_ahead(self, scan_pts: np.ndarray, v: float) -> float:
-        """Distance to the closest obstacle in the swept corridor ahead (robot frame points)."""
+    def obstacle_ahead(
+        self, scan_pts: np.ndarray, v: float, pose: Pose2D | None = None, curvature: float = 0.0
+    ) -> float:
+        """Distance to the closest obstacle in the corridor the robot is about to drive (robot frame points).
+
+        Without a pose (or a path) the corridor is the straight band ahead along the heading. With
+        both, it is the band along the *path* (widened by the robot's lateral offset from it), plus,
+        for the first `near_heading` metres, the band the footprint sweeps along the arc it is
+        commanded to drive (`curvature`). A robot half-way through a corner points at whatever
+        stands beside the lane it is turning onto (the rear of a robot in a station spur, 0.75 m
+        off the lane centre). Checked along the heading, that object looked like it was on the
+        path: the robot braked mid-corner, and with a person beside it, it could not even turn in
+        place to get out of it.
+        """
         if len(scan_pts) == 0:
             return math.inf
         hl, hw = self.length / 2, self.width / 2 + 0.2
         direction = 1.0 if v >= 0 else -1.0
         x = scan_pts[:, 0] * direction - hl
-        m = (x > -0.05) & (x < 6.0) & (np.abs(scan_pts[:, 1]) < hw)
-        return float(x[m].min()) if np.any(m) else math.inf
+        if pose is None or direction < 0 or self.progress_idx >= len(self.path) - 1:
+            m = (x > -0.05) & (np.abs(scan_pts[:, 1]) < hw) & (x < self.CORRIDOR_LENGTH)
+            return float(x[m].min()) if np.any(m) else math.inf
+        return min(self._arc_sweep(scan_pts, hl, hw, curvature), self._path_corridor(scan_pts, pose, hl, hw))
+
+    CORRIDOR_LENGTH = 6.0  # m checked ahead of the front of the robot
+    ARC_STEP = 0.05  # m
+
+    def _arc_sweep(self, scan_pts: np.ndarray, hl: float, hw: float, curvature: float) -> float:
+        """Arc length after which the footprint (front `hl`, half-width `hw`), driven along the
+        commanded arc, first covers a scan point ahead of the front. Up to `near_heading`."""
+        near = self.cfg.near_heading
+        pts = scan_pts[scan_pts[:, 0] > hl - 0.05]
+        pts = pts[np.hypot(pts[:, 0], pts[:, 1]) < math.hypot(hl + near, hw) + near]
+        if not len(pts):
+            return math.inf
+        s = np.arange(0.0, near + 1e-9, self.ARC_STEP)
+        th = curvature * s
+        if abs(curvature) > 1e-6:
+            ox, oy = np.sin(th) / curvature, (1.0 - np.cos(th)) / curvature
+        else:
+            ox, oy = s, np.zeros_like(s)
+        dx = pts[None, :, 0] - ox[:, None]
+        dy = pts[None, :, 1] - oy[:, None]
+        c, sn = np.cos(th)[:, None], np.sin(th)[:, None]
+        xf, yf = dx * c + dy * sn, -dx * sn + dy * c
+        hit = (xf < hl) & (xf > -hl) & (np.abs(yf) < hw)  # (steps, points)
+        first = np.where(hit.any(axis=1))[0]
+        return float(s[first[0]]) if len(first) else math.inf
+
+    def _path_corridor(self, scan_pts: np.ndarray, pose: Pose2D, hl: float, hw: float) -> float:
+        """Closest scan point within the band along the remaining path, as distance ahead of the front."""
+        p = np.array([pose.x, pose.y])
+        a, b = self.path[self.progress_idx], self.path[self.progress_idx + 1]
+        ab = b - a
+        seg_len = float(np.linalg.norm(ab))
+        if seg_len < 1e-6:
+            return math.inf
+        u = ab / seg_len
+        t = float(np.clip(np.dot(p - a, u), 0.0, seg_len))
+        offset = float(u[0] * (p - a)[1] - u[1] * (p - a)[0])  # > 0: the robot is left of the path
+        verts = [a + u * t, *self.path[self.progress_idx + 1 :]]
+        # the body ends half a robot length past the stop node, and needs its margin beyond that
+        last = verts[-1] - verts[-2] if len(verts) > 1 else u
+        n_last = float(np.linalg.norm(last))
+        if n_last > 1e-6:
+            verts.append(verts[-1] + last / n_last * (hl + self.cfg.obstacle_margin))
+        v = np.asarray(verts, float)
+        seg = np.diff(v, axis=0)
+        lens = np.linalg.norm(seg, axis=1)
+        keep = lens > 1e-6
+        v0, seg, lens = v[:-1][keep], seg[keep], lens[keep]
+        if not len(lens):
+            return math.inf
+        cum = np.concatenate([[0.0], np.cumsum(lens)[:-1]])
+        world = pose.transform_points(scan_pts)
+        d = world[:, None, :] - v0[None, :, :]  # (N, S, 2)
+        proj = np.clip((d * seg[None]).sum(-1) / lens[None] ** 2, 0.0, 1.0)
+        lat = np.linalg.norm(d - proj[..., None] * seg[None], axis=-1)
+        left = (seg[None, :, 0] * d[..., 1] - seg[None, :, 1] * d[..., 0]) > 0
+        s = cum[None] + proj * lens[None]
+        # widened only on the side the robot is off the path: that is where its body is
+        widen = min(abs(offset), self.cfg.max_offset_widening)
+        inside = lat < hw + np.where(left == (offset > 0), widen, 0.0)
+        s = np.where(inside, s, np.inf).min(axis=1) - hl
+        s = s[(s > -0.05) & (s < self.CORRIDOR_LENGTH)]
+        return float(s.min()) if len(s) else math.inf
 
     def compute(
         self, pose: Pose2D, v_now: float, vmax: float, scan_pts: np.ndarray
@@ -145,7 +227,8 @@ class PathFollower:
         if self.stop_at_end:
             v = min(v, math.sqrt(2 * c.decel * max(rem - c.goal_tolerance * 0.5, 0.0)) + 0.05)
         # obstacle-aware regulation (people, forklifts, other robots...)
-        self.obstacle_dist = self.obstacle_ahead(scan_pts, 1.0)
+        along_path = c.corridor == "path"
+        self.obstacle_dist = self.obstacle_ahead(scan_pts, 1.0, pose if along_path else None, curvature)
         if math.isfinite(self.obstacle_dist):
             v = min(v, max(0.0, math.sqrt(2 * c.decel * max(self.obstacle_dist - c.obstacle_margin, 0.0))))
         w = v * curvature

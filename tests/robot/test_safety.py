@@ -97,7 +97,8 @@ def test_turning_while_driving_watches_where_the_rear_swings():
     s = SafetyScanner(L, W)
     person = pts((-0.7, -0.55))  # beside the rear, on the right, where the corner will pass
     unmapped = np.array([True])
-    assert s.apply(0.0, person, 0.4, 0.0, 0.4, unmapped=unmapped) == (0.4, 0.0)  # driving straight
+    # driving straight: slowed to the warning speed for a person this close beside it, not stopped
+    assert s.apply(0.0, person, 0.4, 0.0, 0.4, unmapped=unmapped) == (0.3, 0.0)
     assert s.apply(1.0, person, 0.4, 0.36, 0.4, unmapped=unmapped) == (0.0, 0.0)  # turning left
     assert s.state == "protective"
 
@@ -115,7 +116,8 @@ def test_a_gentle_bend_does_not_stop_for_objects_the_rear_cannot_reach():
 def test_the_inside_of_a_bend_and_racks_do_not_stop_a_turning_robot():
     s = SafetyScanner(L, W)
     left_rear = pts((-0.7, 0.75))  # inside of a left turn: the rear moves away from it
-    assert s.apply(0.0, left_rear, 0.4, 0.36, 0.4, unmapped=np.array([True])) == (0.4, 0.36)
+    # not stopped; slowed, as for anything unmapped within 0.5 m beside the body
+    assert s.apply(0.0, left_rear, 0.4, 0.36, 0.4, unmapped=np.array([True])) == (0.3, 0.36)
     rack = pts((-0.7, -0.75))
     assert s.apply(1.0, rack, 0.4, 0.36, 0.4, unmapped=np.array([False])) == (0.4, 0.36)
 
@@ -188,3 +190,19 @@ def test_a_person_on_the_drop_spot_is_not_muted():
     s.front_extra = 0.3
     s.mute = pallet_target_mute(target, "drop", lambda: unmapped)
     assert s.apply(0.0, pts_, 0.12, 0.0, 0.12, unmapped=unmapped) == (0.0, 0.0)
+
+
+def test_a_person_beside_the_body_caps_the_speed_until_the_robot_has_passed():
+    """Regression (close-pass diagnosis): people who had stepped aside for a robot were passed at
+    1 m/s, 15-20 cm from its side. Ahead they slowed it down; once level with it, nothing did."""
+    s = SafetyScanner(L, W)
+    beside = _person(-0.3, W / 2 + 0.45)  # level with the body, 0.2 m from its side
+    assert s.apply(0.0, beside, 1.0, 0.0, 1.0, unmapped=np.ones(len(beside), bool)) == (0.3, 0.0)
+    assert s.state == "warning"
+    # a rack at the same distance does not slow it down; neither does a person 0.6 m away
+    assert s.apply(1.0, beside, 1.0, 0.0, 1.0, unmapped=np.zeros(len(beside), bool)) == (1.0, 0.0)
+    far = _person(-0.3, W / 2 + 0.6 + 0.25)
+    assert s.apply(2.0, far, 1.0, 0.0, 1.0, unmapped=np.ones(len(far), bool)) == (1.0, 0.0)
+    # passed: behind the rear it no longer matters
+    behind = _person(-L / 2 - 0.4, W / 2 + 0.3)
+    assert s.apply(3.0, behind, 1.0, 0.0, 1.0, unmapped=np.ones(len(behind), bool)) == (1.0, 0.0)

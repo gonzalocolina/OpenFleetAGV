@@ -11,11 +11,11 @@ from openfleet.common.geometry import Pose2D
 from openfleet.robot.slam.scripted import CoverageGoals, RouteDriver
 from openfleet.robot.slam.slam import GraphSlam, SlamConfig
 from openfleet.sim.world import World
-from openfleet.world.layout import default_layout
+from openfleet.world.layout import Layout, default_layout
 
 DT = 0.05
 SCAN_EVERY = 2  # 10 Hz
-START_NODE = "SW"
+START_NODE = "SW"  # default; a layout can name its own (`operations.mappingStart`)
 ROBOT_ID = "CRT-01"
 
 
@@ -44,23 +44,25 @@ def run_mapping(
     max_time: float = 1800.0,
     config: SlamConfig | None = None,
     progress: bool = False,
+    layout: Layout | None = None,
 ) -> MappingRun:
     """Drive one robot over every lane while building the map.
 
     The start pose is a configuration value (the robot starts the commissioning run on
     a known node heading east), which ties the map frame to the plant frame.
     """
-    layout = default_layout()
+    layout = layout or default_layout()
+    start_node = layout.operations.get("mappingStart", START_NODE)
     world = World(
         layout,
         [(ROBOT_ID, "cart")],
         seed=seed,
         n_humans=n_humans,
         n_forklifts=n_forklifts,
-        start_nodes=[START_NODE],
+        start_nodes=[start_node],
     )
-    start = Pose2D(*layout.graph.nodes[START_NODE], 0.0)
-    goals = CoverageGoals(world, START_NODE)
+    start = Pose2D(*layout.graph.nodes[start_node], 0.0)
+    goals = CoverageGoals(world, start_node)
     driver = RouteDriver(world, ROBOT_ID, goals, speed=1.0)
     goals.driver = driver
     slam = GraphSlam(initial_pose=start, config=config)

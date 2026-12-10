@@ -368,7 +368,18 @@ def spawn_humans(layout: Layout, n: int, rng: np.random.Generator) -> list[Human
     ]
 
 
+# hall_1: the west halves of the rack aisles (x 6.4-15.3 m, clear of the AMR lanes)
+DEFAULT_FORKLIFT_AISLES = [
+    {"y": 16.9, "x": [6.4, 15.3]},
+    {"y": 12.7, "x": [6.4, 15.3]},
+    {"y": 21.1, "x": [6.4, 15.3]},
+]
+
+
 def spawn_forklifts(layout: Layout, n: int, rng: np.random.Generator) -> list[AisleForklift]:
-    """Manual forklifts in the west halves of the rack aisles (x 6.4-15.3 m, clear of the AMR lanes)."""
-    aisles = [16.9, 12.7, 21.1]
-    return [AisleForklift(f"F{i + 1}", aisles[i % len(aisles)], (6.4, 15.3), rng) for i in range(n)]
+    """Manual forklifts in the rack aisles the layout gives them (`operations.forkliftAisles`)."""
+    aisles = layout.operations.get("forkliftAisles", DEFAULT_FORKLIFT_AISLES)
+    return [
+        AisleForklift(f"F{i + 1}", a["y"], (a["x"][0], a["x"][1]), rng)
+        for i, a in ((i, aisles[i % len(aisles)]) for i in range(n))
+    ]

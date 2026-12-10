@@ -5,7 +5,7 @@ import math
 import numpy as np
 
 from openfleet.common.geometry import Pose2D
-from openfleet.robot.navigation import PathFollower
+from openfleet.robot.navigation import NavConfig, PathFollower
 
 
 def drive(f: PathFollower, pose: Pose2D, vmax=1.0, scan=None, dt=0.05, steps=2000):
@@ -99,6 +99,48 @@ def test_straightens_up_when_a_corner_was_cut_short_beside_a_parked_robot():
             passed = True
             break
     assert passed
+
+
+PATH = NavConfig(corridor="path")
+
+
+def test_path_corridor_drives_out_of_a_cut_corner_when_a_person_rules_out_turning_in_place():
+    # Along the heading, at 164 deg the rear of the parked robot is "on the path": the robot stops,
+    # and with a person standing beside it, it cannot turn in place towards the lane either. The
+    # path corridor (the arc it is commanded to drive, then the path) has the parked robot beside it.
+    f = PathFollower(1.8, 0.8, PATH)
+    pose = Pose2D(32.47, 25.05, math.radians(164))
+    f.set_path([(32.6, 25.1), (31.0, 25.2), (28.0, 25.2)], final_theta=None)
+    person = np.array([[33.2, 24.3]])  # behind its right shoulder, inside the circle it would sweep
+    world = np.concatenate([_parked_robot_outline(), person])
+    v, w, _ = f.compute(pose, 0.0, 1.0, _to_robot(pose, world))
+    assert v > 0.1
+    assert f.obstacle_ahead(_to_robot(pose, world), 1.0) < 1.2  # the heading corridor alone saw it
+
+
+def test_the_path_corridor_widens_only_on_the_side_the_robot_is_off_the_path():
+    # Regression (A/B of the path corridor, seed 4): a loaded robot 10 cm south of its path on the
+    # north lane stopped for the rear of a robot standing at the STORE_3 pre-dock node, 0.7 m north
+    # of the lane. The corridor had been widened by the offset on both sides; the robot in the spur
+    # waited for the lane node the other held, for 29 minutes.
+    f = PathFollower(2.4, 0.8, PATH)  # carrying a pallet
+    pose = Pose2D(30.0, 25.34, -3.06)
+    f.set_path([(30.88, 25.57), (28.0, 25.2), (24.5, 25.2)], final_theta=None)
+    xs = np.linspace(27.6, 28.4, 9)
+    parked = np.stack([xs, np.full_like(xs, 25.96)], axis=1)
+    v, _, _ = f.compute(pose, 0.0, 1.0, _to_robot(pose, parked))
+    assert v > 0.1
+
+
+def test_path_corridor_still_stops_for_an_obstacle_on_the_path_round_a_bend():
+    f = PathFollower(1.8, 0.8, PATH)
+    pose = Pose2D(32.47, 25.05, math.radians(164))
+    f.set_path([(32.6, 25.1), (31.0, 25.2), (28.0, 25.2)], final_theta=None)
+    box = np.array([[31.0, 25.2], [31.0, 25.0], [31.0, 25.4]])  # on the lane, 0.6 m past the front
+    v, _, _ = f.compute(pose, 0.6, 1.0, _to_robot(pose, box))
+    assert f.obstacle_dist < 2.5
+    v_free, _, _ = f.compute(pose, 0.6, 1.0, np.zeros((0, 2)))
+    assert v < v_free
 
 
 def test_does_not_turn_in_place_into_a_nearby_obstacle():

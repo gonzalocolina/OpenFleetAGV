@@ -1,8 +1,8 @@
 """Localisation front-end used by the robot agent.
 
 Uses the lidar Monte-Carlo localiser from `openfleet.robot.slam` on the map built
-during commissioning (`maps/hall_1.yaml`). If the map or the SLAM package is not
-available, falls back to pure wheel odometry (drifts — only for debugging).
+during commissioning (`maps/<mapId>.yaml`, e.g. `maps/hall_1.yaml`). If the map or the SLAM
+package is not available, falls back to pure wheel odometry (drifts — only for debugging).
 """
 
 from __future__ import annotations
@@ -45,11 +45,11 @@ def load_shared_map(name: str = "hall_1"):
     return _MAP_CACHE[name]
 
 
-def make_localizer(initial_pose: Pose2D, seed: int = 0):
+def make_localizer(initial_pose: Pose2D, seed: int = 0, map_name: str = "hall_1"):
     try:
         from openfleet.robot.slam.localization import Localizer
 
-        grid = load_shared_map()
+        grid = load_shared_map(map_name)
         loc = Localizer(grid, initial_pose=initial_pose, seed=seed)
         loc.name = "mcl"
         return loc

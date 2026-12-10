@@ -36,6 +36,17 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 
+FAST = 0.3  # m/s: the warning speed; passes closer than 0.5 m above it (not behind the robot) are counted
+
+
+def fleet_from_spec(spec: str) -> list[tuple[str, str]]:
+    """'4+2' -> four pallet robots and two cart robots (the default fleet is 4+2)."""
+    n_pallet, n_cart = (int(x) for x in spec.split("+"))
+    return [(f"AMR-{i + 1:02d}", "pallet") for i in range(n_pallet)] + [
+        (f"CRT-{i + 1:02d}", "cart") for i in range(n_cart)
+    ]
+
+
 TRAFFIC = {
     # name: (routing, atomic critical sections)
     "timed": ("timed", True),
@@ -104,11 +115,14 @@ def one_run(job: dict) -> dict:
     from openfleet.sim.plant import PlantConfig
     from openfleet.sim.world import _point_in_poly_dist
     from openfleet.vda5050.bus import NetworkModel
+    from openfleet.world.layout import load_layout
 
     routing, atomic = TRAFFIC[job["traffic"]]
     net = NetworkModel(**job["network"], seed=job["seed"]) if job["network"] else None
     runner, fm, bus = build(
         dispatcher=job["mode"],
+        layout=load_layout(Path(job["layout"])) if job.get("layout") else None,
+        fleet=fleet_from_spec(job["fleet"]) if job.get("fleet") else None,
         seed=job["seed"],
         use_vision=job["vision"],
         plant_cfg=PlantConfig(rate_scale=job["rate"], inbound=job["inbound"]),
@@ -119,6 +133,8 @@ def one_run(job: dict) -> dict:
     w = runner.world
     loc_err: list[float] = []
     min_h = [math.inf]
+    min_h_fast = [math.inf]  # closest pass while faster than the warning speed
+    fast_near = [0.0]  # robot-seconds faster than the warning speed within 0.5 m of a person
     stalls: list[dict] = []
     flagged: set[str] = set()
     contacts: list[dict] = []
@@ -150,9 +166,21 @@ def one_run(job: dict) -> dict:
             loc_err.append(math.hypot(r.pose.x - a.pose.x, r.pose.y - a.pose.y))
             if abs(r.v) > 0.05:
                 fp = r.footprint()
+                near = False
                 for h in w.humans:
                     if math.hypot(h.x - r.pose.x, h.y - r.pose.y) < 4.0:
-                        min_h[0] = min(min_h[0], _point_in_poly_dist(fp, h.x, h.y) - 0.25)
+                        d = _point_in_poly_dist(fp, h.x, h.y) - 0.25
+                        min_h[0] = min(min_h[0], d)
+                        # people that cross right behind a robot driving away from them are not
+                        # passes it could have slowed down for
+                        lon = (h.x - r.pose.x) * math.cos(r.pose.theta) + (h.y - r.pose.y) * math.sin(
+                            r.pose.theta
+                        )
+                        if abs(r.v) > FAST and lon * math.copysign(1.0, r.v) > -r.spec.length / 2:
+                            min_h_fast[0] = min(min_h_fast[0], d)
+                            near = near or d < 0.5
+                if near:
+                    fast_near[0] += 10 * 0.05
         if k % 20 == 0:
             for serial, s in fm.stalls.robots.items():
                 if s.stuck and serial not in flagged:
@@ -196,6 +224,8 @@ def one_run(job: dict) -> dict:
             "fork_impacts": w.fork_impacts,
             "human_contacts": w.human_contacts,
             "min_human_clearance_m": round(min_h[0], 3) if math.isfinite(min_h[0]) else None,
+            "min_human_clearance_fast_m": round(min_h_fast[0], 3) if math.isfinite(min_h_fast[0]) else None,
+            "fast_near_human_s": round(fast_near[0], 1),
             "protective_stops": k["protectiveStops"],
         },
         "localization": {
@@ -273,6 +303,18 @@ def summarize(rows: list[dict]) -> dict:
             if r["safety"]["min_human_clearance_m"] is not None
         ]
         c["min_human_clearance_m"] = min(mins) if mins else None
+        fast = [
+            r["safety"].get("min_human_clearance_fast_m")
+            for r in sel
+            if r["safety"].get("min_human_clearance_fast_m") is not None
+        ]
+        c["min_human_clearance_fast_m"] = min(fast) if fast else None
+        c["fast_near_human_s_per_h"] = round(
+            sum(r["safety"].get("fast_near_human_s", 0.0) for r in sel)
+            * 3600.0
+            / max(sum(r["duration"] for r in sel), 1.0),
+            1,
+        )
         att = sum(r["docking"]["attempts"] for r in sel)
         c["docking"] = {"attempts": att, "success": sum(r["docking"]["success"] for r in sel)}
         c["loc_error_mean_m"] = round(float(np.mean([r["localization"]["mean_m"] for r in sel])), 4)
@@ -333,6 +375,10 @@ def main() -> None:
     ap.add_argument("--jitter", type=float, default=0.0)
     ap.add_argument("--loss", type=float, default=0.0)
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument(
+        "--fleet", default=None, help="pallet+cart robots, e.g. 3+1 (default: the 4+2 demo fleet)"
+    )
+    ap.add_argument("--layout", default=None, help="layout JSON (default: maps/hall_1.layout.json)")
     ap.add_argument("--out", default=str(ROOT / "results" / "fullsim_benchmark.json"))
     ap.add_argument(
         "--merge", nargs="+", help="combine the runs of earlier result files into --out (no new runs)"
@@ -369,6 +415,8 @@ def main() -> None:
             "vision": not a.no_vision,
             "inbound": a.inbound,
             "network": network,
+            "fleet": a.fleet,
+            "layout": a.layout,
         }
         for rate in a.rate_scales
         for s in seeds
@@ -392,6 +440,8 @@ def main() -> None:
         "vision": not a.no_vision,
         "inbound": a.inbound,
         "network": network,
+        "fleet": a.fleet or "4+2",
+        "layout": a.layout or "maps/hall_1.layout.json",
         "summary": summarize(rows),
         "runs": rows,
     }
@@ -400,6 +450,18 @@ def main() -> None:
     for c in out["summary"]["configs"]:
         print(c["mode"], c["traffic"], c["rate"], json.dumps({k: v["mean"] for k, v in c["metrics"].items()}))
         print("   stalls>5min:", c["runsWithStallOver5min"], "causes:", c["stallCauses"])
+        print(
+            "   contacts:",
+            c["human_contacts"],
+            "/",
+            c["collisions_moving"],
+            " closest pass:",
+            c["min_human_clearance_m"],
+            " closest above 0.3 m/s:",
+            c["min_human_clearance_fast_m"],
+            " s/h within 0.5 m above 0.3 m/s:",
+            c["fast_near_human_s_per_h"],
+        )
 
 
 if __name__ == "__main__":

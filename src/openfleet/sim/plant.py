@@ -25,6 +25,8 @@ import numpy as np
 
 from openfleet.sim.world import World
 
+DEFAULT_STOCK = ("STORE_1", "STORE_2", "LINE_1", "KIT_1", "KIT_2", "SUP_1")  # loads in place at the start
+
 
 @dataclass
 class PlantConfig:
@@ -69,7 +71,7 @@ class Plant:
         self._next_truck = self._exp() if self.cfg.inbound == "open" else float("inf")
         bus.subscribe("openfleet/wms/orders", self._on_orders)
         # initial stock
-        for sid in ("STORE_1", "STORE_2", "LINE_1", "KIT_1", "KIT_2", "SUP_1"):
+        for sid in self.layout.operations.get("initialStock", DEFAULT_STOCK):
             world.spawn_load(sid, jitter=True)
         for sid in self.st:
             self._reset_timer(sid, 0.0, first=True)

@@ -146,24 +146,26 @@ uv run pytest tests/vision
 
 All numbers come from `scripts/eval_vision.py` ([`results/vision_eval.json`](../../../results/vision_eval.json)) on held-out synthetic data.
 
-Training: 12.7 epochs (190 344 images seen) on the integrated **AMD Radeon 680M via ROCm**, 75 min in fp32
-(see `docs/benchmarks.md`); the ONNX file is 4.4 MB and inference stays on the CPU.
+Training: 16.5 epochs (247 248 images seen) on the integrated **AMD Radeon 680M via ROCm**, 78 min in fp16 mixed
+precision, continuing from the previous weights (see `docs/benchmarks.md`); the ONNX file is 4.4 MB and inference
+stays on the CPU.
 
 The data comes from the shaded renderer (lamps and daylight, walls, roof structure, clutter, wear, lens
-distortion and rolling shutter). The previous model, trained on the earlier flat-shaded renderer, scores mAP
-0.67 (realistic) and 0.73 (clutter) on these test sets; this model scores 0.75 and 0.79 on that model's old
-test sets, against 0.77 and 0.78 for the old model itself. So the new data covers the old look almost
-entirely, but not the other way round. These are single training runs; differences of 1–2 points may be noise.
+distortion and rolling shutter) with the detailed forklift, robot and people meshes. The previous model, trained
+on the earlier, blockier meshes, scores mAP 0.70 (realistic) and 0.74 (clutter) on these test sets, against 0.79
+and 0.81 on its own; it loses most on robots (AP 0.43 realistic), whose shape changed the most. This model, in
+turn, scores 0.71 and 0.74 on the old test sets (robot AP 0.48), so the two looks do not transfer to each
+other. These are single training runs; differences of 1–2 points may be noise.
 
 ### Detection (AP@0.5)
 
 | Test set | pallet | cart | person | forklift | robot | **mAP** |
 |---|---|---|---|---|---|---|
-| realistic (2000) | 0.82 | 0.77 | 0.78 | 0.84 | 0.74 | **0.79** |
-| clutter (1000) | 0.85 | 0.85 | 0.77 | 0.86 | 0.70 | **0.81** |
-| realistic: recall at conf 0.35 | 0.79 | 0.72 | 0.73 | 0.76 | 0.67 | |
+| realistic (2000) | 0.83 | 0.80 | 0.79 | 0.85 | 0.75 | **0.80** |
+| clutter (1000) | 0.83 | 0.87 | 0.79 | 0.88 | 0.75 | **0.83** |
+| realistic: recall at conf 0.35 | 0.79 | 0.75 | 0.74 | 0.78 | 0.69 | |
 
-Keypoint error on matched, visible keypoints (median / p95 px): pallet 1.49 / 21.27 (realistic), 5.94 / 42.41 (clutter); cart 1.68 / 18.26 (realistic), 7.33 / 48.51 (clutter).
+Keypoint error on matched, visible keypoints (median / p95 px): pallet 1.39 / 20.46 (realistic), 4.74 / 37.84 (clutter); cart 1.72 / 18.68 (realistic), 6.78 / 47.08 (clutter).
 
 ### Load pose (realistic test set, median / p95)
 
@@ -172,47 +174,47 @@ load centre. *Entry face* is the lateral error of the face centre, where the for
 
 | Load, distance (n) | Method | lateral cm | longitudinal cm | yaw deg | entry face cm |
 |---|---|---|---|---|---|
-| pallet 1–2 m (90/92) | keypoints + fit | 1.1 / 11.9 | 0.8 / 8.8 | 1.4 / 11.6 | 0.5 / 3.0 |
-| | naive box baseline | 4.9 / 17.9 | 35.6 / 60.8 | 6.4 / 25.0 | 2.9 / 10.3 |
-| pallet 2–3 m (185/186) | keypoints + fit | 2.2 / 8.8 | 2.2 / 7.1 | 2.4 / 10.2 | 0.5 / 2.7 |
-| | naive box baseline | 4.7 / 14.6 | 14.1 / 49.0 | 4.5 / 20.7 | 4.9 / 15.4 |
-| pallet 3–5 m (307/311) | keypoints + fit | 4.6 / 19.2 | 7.6 / 33.9 | 4.9 / 18.7 | 1.5 / 10.7 |
-| | naive box baseline | 5.5 / 21.4 | 27.9 / 103.0 | 5.1 / 22.0 | 9.7 / 31.6 |
-| cart 1–2 m (76/76) | keypoints + fit | 0.2 / 1.3 | 0.8 / 4.2 | 0.3 / 1.5 | 0.4 / 1.2 |
-| | naive box baseline | 3.2 / 9.7 | 18.8 / 35.2 | 6.2 / 19.7 | 4.5 / 9.2 |
-| cart 2–3 m (135/138) | keypoints + fit | 0.3 / 2.9 | 1.1 / 7.2 | 0.3 / 2.9 | 0.3 / 2.6 |
-| | naive box baseline | 4.1 / 12.5 | 17.7 / 42.4 | 5.4 / 21.6 | 3.7 / 9.5 |
-| cart 3–5 m (294/299) | keypoints + fit | 0.9 / 10.0 | 4.0 / 31.9 | 0.8 / 18.1 | 0.8 / 11.1 |
-| | naive box baseline | 3.3 / 16.7 | 13.5 / 60.8 | 6.6 / 23.0 | 6.0 / 19.9 |
+| pallet 1–2 m (91/92) | keypoints + fit | 1.1 / 8.2 | 1.1 / 11.5 | 1.3 / 10.4 | 0.4 / 2.2 |
+| | naive box baseline | 4.6 / 21.7 | 46.8 / 60.0 | 6.4 / 25.0 | 2.6 / 7.8 |
+| pallet 2–3 m (184/185) | keypoints + fit | 2.1 / 9.3 | 1.6 / 8.2 | 2.2 / 9.7 | 0.5 / 2.3 |
+| | naive box baseline | 4.2 / 15.2 | 19.8 / 51.3 | 4.5 / 20.4 | 3.7 / 12.7 |
+| pallet 3–5 m (307/310) | keypoints + fit | 5.2 / 23.5 | 7.3 / 35.0 | 5.3 / 20.5 | 1.3 / 10.9 |
+| | naive box baseline | 5.7 / 30.3 | 38.4 / 124.6 | 5.2 / 22.0 | 9.7 / 35.7 |
+| cart 1–2 m (76/76) | keypoints + fit | 0.2 / 1.1 | 0.7 / 3.8 | 0.2 / 1.1 | 0.2 / 0.9 |
+| | naive box baseline | 3.6 / 10.2 | 16.9 / 31.2 | 6.2 / 19.7 | 4.2 / 9.9 |
+| cart 2–3 m (134/137) | keypoints + fit | 0.3 / 1.8 | 1.1 / 5.1 | 0.4 / 2.4 | 0.3 / 1.2 |
+| | naive box baseline | 3.4 / 12.4 | 17.8 / 41.0 | 5.6 / 21.6 | 3.5 / 10.7 |
+| cart 3–5 m (294/299) | keypoints + fit | 0.8 / 10.7 | 3.9 / 25.8 | 0.8 / 21.7 | 0.8 / 9.3 |
+| | naive box baseline | 3.5 / 19.0 | 16.8 / 54.0 | 6.6 / 23.0 | 6.6 / 20.8 |
 
-What keypoints buy: range error drops by roughly 3–50× at the median and the entry-face error by 6–12×. For pallets at
-3–5 m the centre lateral and yaw errors are only just below the naive guess of yaw = 0, which is flattered by approach
-views in which the true yaw is small. Pallet yaw from one frame is the weakest output.
+What keypoints buy: range error drops by roughly 4–45× at the median and the entry-face error by 7–18×. For pallets at
+3–5 m the centre lateral error is only just below the naive guess and the yaw error matches the naive guess of yaw = 0,
+which is flattered by approach views in which the true yaw is small. Pallet yaw from one frame is the weakest output.
 
 With ground-truth keypoints the same fit gives, at the median over all bins, at most 1.3° of yaw and 0.2 cm at the
 entry face, so almost all of the remaining error comes from the detector, not from the geometry.
 
-The clutter set is much harder (oblique views, wild colours, strong effects): median entry-face error pallet 1.4–7.6 cm, cart 2.6–8.0 cm.
+The clutter set is much harder (oblique views, wild colours, strong effects): median entry-face error pallet 1.2–7.5 cm, cart 0.7–6.3 cm.
 
 ### People and vehicles by distance (realistic test set)
 
 | | 0–3 m | 3–5 m | 5–8 m |
 |---|---|---|---|
-| person recall | 0.84 | 0.83 | 0.70 |
-| forklift recall | 0.90 | 0.84 | 0.76 |
-| robot recall | 0.82 | 0.77 | 0.60 |
-| person floor position error, median / p95 m | 0.28 / 0.96 | 0.56 / 1.89 | 1.11 / 4.62 |
-| forklift floor position error, median / p95 m | 0.77 / 1.20 | 0.98 / 2.09 | 1.44 / 5.89 |
+| person recall | 0.84 | 0.86 | 0.72 |
+| forklift recall | 0.90 | 0.89 | 0.78 |
+| robot recall | 0.84 | 0.80 | 0.62 |
+| person floor position error, median / p95 m | 0.27 / 0.86 | 0.50 / 2.13 | 1.11 / 3.38 |
+| forklift floor position error, median / p95 m | 0.83 / 1.27 | 1.01 / 1.86 | 1.08 / 4.22 |
 
 ### Speed (AMD Ryzen 5 6600H with Radeon Graphics, load average ≈ 2)
 
 | Step | median | p95 |
 |---|---|---|
-| `detect`, 1 thread | 6.67 ms | 6.95 ms |
-| `detect`, 4 threads | 4.87 ms | 5.50 ms |
-| load pose fit, per load | 3.19 ms | 8.04 ms |
-| render a training frame with ground truth, GPU | 37.8 ms | 59.3 ms |
-| render a training frame with ground truth, CPU | 61.7 ms | 92.3 ms |
+| `detect`, 1 thread | 6.11 ms | 6.52 ms |
+| `detect`, 4 threads | 3.71 ms | 4.39 ms |
+| load pose fit, per load | 2.74 ms | 6.69 ms |
+| render a training frame with ground truth, GPU | 48.9 ms | 96.0 ms |
+| render a training frame with ground truth, CPU | 74.1 ms | 132.0 ms |
 
 Training frames are rendered at twice the resolution with every effect and then downsampled, and their labels come
 from the CPU rasteriser; the robots' own camera, without labels or effects, takes about 11 ms per frame on the GPU and

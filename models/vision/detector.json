@@ -145,17 +145,18 @@
  },
  "min_visibility_label": 0.2,
  "naive_baseline_k_m_px": {
-  "pallet": 62.2404,
-  "cart": 252.8574
+  "pallet": 62.2386,
+  "cart": 252.84945000000002
  },
  "training": {
-  "minutes": 75.2,
-  "steps": 7931,
-  "images_seen": 190344,
-  "epochs": 12.69,
+  "minutes": 77.8,
+  "steps": 10302,
+  "images_seen": 247248,
+  "epochs": 16.48,
   "train_images": 15000,
   "threads": 4,
   "device": "AMD Radeon Graphics",
+  "mixed_precision": true,
   "batch": 24,
   "train_crop": [
    256,

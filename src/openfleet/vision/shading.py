@@ -917,7 +917,11 @@ def _shade(
             # ambient light is bounced off the lit floor (the roof is dark): it comes from
             # below and fades with height
             hemi = (0.75 - 0.25 * nz) * bounce / (1.0 + pz / BOUNCE_HEIGHT)
+            # contact darkening near the floor; outline pixels of a face seen edge-on can
+            # extrapolate below the floor (pz < 0), where it must not go past full strength
             near = 1.0 - pz / 0.35
+            if near > 1.0:
+                near = 1.0
             ao = 1.0 - p[7] * near * near if near > 0.0 else 1.0
             o = max(o, 0.7 * ow)
             light = (p[0] * hemi * (1.0 - ow) * (1.0 - 0.6 * p[2] * o) + p[1] * e * (1.0 - p[2] * o)) * ao

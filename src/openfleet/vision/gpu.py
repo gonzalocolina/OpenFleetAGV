@@ -315,7 +315,7 @@ void main() {
     vec3 l; float bounce;
     float el = lamp(p, n, l, bounce);
     float hemi = (0.75 - 0.25 * n.z) * bounce / (1.0 + p.z / BOUNCE_HEIGHT);
-    float near = 1.0 - p.z / 0.35;
+    float near = min(1.0 - p.z / 0.35, 1.0);  // never past full strength below the floor
     float ao = near > 0.0 ? 1.0 - P[7] * near * near : 1.0;
     oc = max(oc, 0.7 * ow);
     float ss = ssao_at();

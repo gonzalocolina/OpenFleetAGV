@@ -536,13 +536,13 @@ def worker_look(rng: np.random.Generator) -> dict:
     }
 
 
-def _ring(cx: float, z: float, rx: float, ry: float, sides: int = 12) -> np.ndarray:
+def _ring(cx: float, z: float, rx: float, ry: float, cy: float = 0.0, sides: int = 12) -> np.ndarray:
     a = np.arange(sides) * 2 * math.pi / sides
-    return np.stack([cx + rx * np.cos(a), ry * np.sin(a), np.full(sides, z)], 1)
+    return np.stack([cx + rx * np.cos(a), cy + ry * np.sin(a), np.full(sides, z)], 1)
 
 
 def _stack(m: Mesh, sections, color: Color, mat: int, cap0: bool = False, cap1: bool = False) -> None:
-    """Smooth body made of horizontal elliptical sections [(x, z, rx, ry), ...], bottom up."""
+    """Smooth body made of horizontal elliptical sections [(x, z, rx, ry[, y]), ...], bottom up."""
     rings = [_ring(*s) for s in sections]
     for i in range(len(rings) - 1):
         last = i == len(rings) - 2
@@ -560,8 +560,12 @@ def _torso(m: Mesh, look: dict, x0: float, hip_z: float, sh_z: float, lean: floa
     def sec(dz: float, rx: float, ry: float, base: float = hip_z) -> tuple[float, float, float, float]:
         return x(base + dz), base + dz, rx, ry * bw
 
-    _stack(m, [sec(-0.07, 0.098, 0.15), sec(0.02, 0.106, 0.166), sec(0.075, 0.1, 0.158)],
-           look["pants"], M_FABRIC, cap0=True)  # fmt: skip
+    # pelvis: rounded crotch, widest at the hip joints (flush with the thigh balls of
+    # `_leg_mesh`), a little seat at the back
+    pelvis = [(-0.105, 0.05, 0.07, -0.005), (-0.075, 0.092, 0.15, -0.012), (-0.03, 0.11, 0.176, -0.014),
+              (0.01, 0.112, 0.181, -0.01), (0.045, 0.106, 0.168, -0.004), (0.075, 0.1, 0.158, 0.0)]  # fmt: skip
+    _stack(m, [(x(hip_z + dz) + dx, hip_z + dz, rx, ry * bw) for dz, rx, ry, dx in pelvis], look["pants"],
+           M_FABRIC, cap0=True)  # fmt: skip
     _stack(m, [sec(0.06, 0.103, 0.161), sec(0.095, 0.103, 0.161)], (30, 30, 32), M_PLASTIC)  # belt
     top = [sec(0.07, 0.098, 0.155), sec(0.2, 0.096, 0.15), sec(-0.2, 0.11, 0.176, sh_z),
            sec(-0.08, 0.106, 0.186, sh_z), sec(-0.03, 0.1, 0.182, sh_z), sec(0.0, 0.086, 0.158, sh_z),
@@ -621,13 +625,13 @@ def _arm(m: Mesh, look: dict, shoulder, elbow, wrist, hold: bool = False) -> Non
     if look["short_sleeves"]:
         mid = shoulder + 0.55 * (elbow - shoulder)
         m.tube(shoulder, mid, 0.057, 0.052, top, sides=8)
-        m.tube(mid, elbow, 0.044, 0.039, skin, sides=8, mat=M_SKIN)
+        m.tube(mid, elbow, 0.044, 0.039, skin, sides=8, caps=(True, False), mat=M_SKIN)
         m.ellipsoid(elbow, 0.039, 0.039, 0.039, skin, sides=8, rings=4, mat=M_SKIN)
-        m.tube(elbow, wrist, 0.038, 0.029, skin, sides=8, mat=M_SKIN)
+        m.tube(elbow, wrist, 0.039, 0.029, skin, sides=8, caps=(False, True), mat=M_SKIN)
     else:
-        m.tube(shoulder, elbow, 0.052, 0.042, top, sides=8)
-        m.ellipsoid(elbow, 0.043, 0.043, 0.043, top, sides=8, rings=4)
-        m.tube(elbow, wrist, 0.042, 0.036, top, sides=8)
+        m.tube(shoulder, elbow, 0.052, 0.042, top, sides=8, caps=(True, False))
+        m.ellipsoid(elbow, 0.042, 0.042, 0.042, top, sides=8, rings=4)
+        m.tube(elbow, wrist, 0.042, 0.036, top, sides=8, caps=(False, True))
     d = wrist - elbow
     d /= np.linalg.norm(d) + 1e-12
     hand = wrist + 0.06 * d
@@ -639,20 +643,36 @@ def _arm(m: Mesh, look: dict, shoulder, elbow, wrist, hold: bool = False) -> Non
 
 
 def _leg_mesh(m: Mesh, look: dict, hip, knee, ankle) -> None:
-    pants = look["pants"]
+    """Leg as capsules: each joint is a ball of the radius of the parts it joins (hip,
+    knee, ankle), so the outline runs on without a crease at any angle. Trousers end in
+    a hem over the shaft of the boot."""
+    pants, boot = look["pants"], look["shoes"]
     hip, knee, ankle = (np.asarray(p, float) for p in (hip, knee, ankle))
-    calf = knee + 0.4 * (ankle - knee)
-    m.tube(hip, knee, 0.085 * look["bw"], 0.06, pants, sides=10)
-    m.ellipsoid(knee, 0.062, 0.062, 0.062, pants, sides=8, rings=4)
-    m.tube(knee, calf, 0.06, 0.063, pants, sides=10, caps=(False, False))
-    m.tube(calf, ankle, 0.063, 0.047, pants, sides=10)
+    r_hip, r_knee, r_calf, r_hem, r_ankle = 0.085 * look["bw"], 0.056, 0.062, 0.054, 0.046
+    up = (knee - ankle) / (np.linalg.norm(knee - ankle) + 1e-12)
+    calf = knee + 0.35 * (ankle - knee)
+    hem = ankle + 0.075 * up
+    m.ellipsoid(hip, r_hip, r_hip, r_hip, pants, sides=10, rings=4)
+    m.tube(hip, knee, r_hip, r_knee, pants, sides=10, caps=(False, False))
+    m.ellipsoid(knee, r_knee, r_knee, r_knee, pants, sides=10, rings=4)
+    m.tube(knee, calf, r_knee, r_calf, pants, sides=10, caps=(False, False))
+    m.tube(calf, hem, r_calf, r_hem, pants, sides=10, caps=(False, True))
     if look["trouser_bands"]:
-        a, b = calf + 0.15 * (ankle - calf), calf + 0.32 * (ankle - calf)
-        m.tube(a, b, 0.064, 0.06, (215, 220, 220), sides=10, caps=(False, False), mat=M_REFLECTIVE)
-    heel, toe = ankle + (-0.07, 0.0, -0.035), ankle + (0.17, 0.0, -0.04)
-    m.tube(heel, toe, 0.042, 0.038, look["shoes"], sides=8, squash=1.25, mat=M_RUBBER)
-    m.tube(heel + (0.0, 0, -0.025), toe + (0.01, 0, -0.025), 0.022, 0.02, (25, 25, 25), sides=6, squash=2.4,
-           mat=M_RUBBER)  # sole  # fmt: skip
+        a, b = calf + 0.3 * (hem - calf), calf + 0.5 * (hem - calf)
+        ra, rb = (r_calf + t * (r_hem - r_calf) + 0.003 for t in (0.3, 0.5))
+        m.tube(a, b, ra, rb, (215, 220, 220), sides=10, caps=(False, False), mat=M_REFLECTIVE)
+    # boot: shaft up into the hem, ankle ball, a domed upper (rounded heel and toe) on a
+    # sole that follows its outline
+    m.tube(
+        ankle, hem + 0.02 * up, r_ankle, r_ankle + 0.002, boot, sides=10, caps=(False, False), mat=M_RUBBER
+    )
+    m.ellipsoid(ankle, r_ankle, r_ankle, r_ankle, boot, sides=10, rings=4, mat=M_RUBBER)
+    sole_z, fx, fy = ankle[2] - 0.075, ankle[0] + 0.045, ankle[1]
+    _stack(m, [(fx, sole_z, 0.132, 0.05, fy), (fx, sole_z + 0.024, 0.134, 0.052, fy)], (25, 25, 25), M_RUBBER,
+           cap0=True, cap1=True)  # fmt: skip
+    m.ellipsoid(
+        (fx - 0.005, fy, sole_z + 0.024), 0.124, 0.048, 0.062, boot, sides=12, rings=4, lo=0.0, mat=M_RUBBER
+    )
 
 
 def _head(m: Mesh, look: dict, neck) -> None:
@@ -749,8 +769,8 @@ def _seated_driver(m: Mesh, rng: np.random.Generator, hip_x: float, seat_z: floa
     hip_z, sh_z = seat_z + 0.09, seat_z + 0.62
     for side in (-1, 1):
         y = side * 0.095 * bw
-        knee = np.array((hip_x + 0.42, y, hip_z + 0.03))
-        _leg_mesh(m, look, (hip_x, y, hip_z), knee, knee + (0.07, 0.0, -0.44))
+        knee = np.array((hip_x + 0.41, y, hip_z - 0.08))
+        _leg_mesh(m, look, (hip_x, y, hip_z), knee, knee + (0.1, 0.0, -0.46))  # feet on the deck
     _torso(m, look, hip_x - 0.03, hip_z, sh_z, -0.02)
     for side, hand in zip((-1, 1), hands, strict=True):
         shoulder = np.array((hip_x - 0.05, side * 0.165 * bw, sh_z - 0.05))

@@ -561,9 +561,9 @@ def _torso(m: Mesh, look: dict, x0: float, hip_z: float, sh_z: float, lean: floa
         return x(base + dz), base + dz, rx, ry * bw
 
     # pelvis: rounded crotch, widest at the hip joints (flush with the thigh balls of
-    # `_leg_mesh`), a little seat at the back
-    pelvis = [(-0.105, 0.05, 0.07, -0.005), (-0.075, 0.092, 0.15, -0.012), (-0.03, 0.11, 0.176, -0.014),
-              (0.01, 0.112, 0.181, -0.01), (0.045, 0.106, 0.168, -0.004), (0.075, 0.1, 0.158, 0.0)]  # fmt: skip
+    # `_leg_mesh`), a flat seat
+    pelvis = [(-0.105, 0.05, 0.07, 0.0), (-0.075, 0.088, 0.15, 0.002), (-0.03, 0.098, 0.176, 0.002),
+              (0.01, 0.1, 0.181, 0.002), (0.045, 0.1, 0.168, 0.001), (0.075, 0.1, 0.158, 0.0)]  # fmt: skip
     _stack(m, [(x(hip_z + dz) + dx, hip_z + dz, rx, ry * bw) for dz, rx, ry, dx in pelvis], look["pants"],
            M_FABRIC, cap0=True)  # fmt: skip
     _stack(m, [sec(0.06, 0.103, 0.161), sec(0.095, 0.103, 0.161)], (30, 30, 32), M_PLASTIC)  # belt

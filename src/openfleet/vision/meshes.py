@@ -564,12 +564,14 @@ def _torso(m: Mesh, look: dict, x0: float, hip_z: float, sh_z: float, lean: floa
            look["pants"], M_FABRIC, cap0=True)  # fmt: skip
     _stack(m, [sec(0.06, 0.103, 0.161), sec(0.095, 0.103, 0.161)], (30, 30, 32), M_PLASTIC)  # belt
     top = [sec(0.07, 0.098, 0.155), sec(0.2, 0.096, 0.15), sec(-0.2, 0.11, 0.176, sh_z),
-           sec(-0.07, 0.104, 0.186, sh_z), sec(-0.01, 0.085, 0.165, sh_z), sec(0.03, 0.05, 0.075, sh_z)]  # fmt: skip
+           sec(-0.08, 0.106, 0.186, sh_z), sec(-0.03, 0.1, 0.182, sh_z), sec(0.0, 0.086, 0.158, sh_z),
+           sec(0.025, 0.066, 0.11, sh_z), sec(0.045, 0.05, 0.066, sh_z)]  # fmt: skip
     _stack(m, top, look["top"], M_FABRIC, cap1=True)
     vest = look["vest"]
     if vest is not None:
         shell = [sec(0.09, 0.107, 0.163), sec(0.2, 0.104, 0.158), sec(-0.2, 0.119, 0.185, sh_z),
-                 sec(-0.07, 0.113, 0.195, sh_z), sec(-0.005, 0.093, 0.174, sh_z), sec(0.02, 0.066, 0.12, sh_z)]  # fmt: skip
+                 sec(-0.08, 0.114, 0.194, sh_z), sec(-0.03, 0.108, 0.19, sh_z), sec(0.003, 0.094, 0.166, sh_z),
+                 sec(0.028, 0.074, 0.118, sh_z)]  # fmt: skip
         _stack(m, shell, vest, M_FABRIC)
         zs = [s[1] for s in shell]
 
@@ -615,7 +617,7 @@ def _arm(m: Mesh, look: dict, shoulder, elbow, wrist, hold: bool = False) -> Non
     handheld scanner when `hold`."""
     top, skin = look["top"], look["skin"]
     shoulder, elbow, wrist = (np.asarray(p, float) for p in (shoulder, elbow, wrist))
-    m.ellipsoid(shoulder + (0, 0, 0.01), 0.058, 0.06, 0.065, top, sides=8, rings=4)
+    m.ellipsoid(shoulder + (0, 0, 0.005), 0.056, 0.05, 0.056, top, sides=8, rings=4)  # deltoid
     if look["short_sleeves"]:
         mid = shoulder + 0.55 * (elbow - shoulder)
         m.tube(shoulder, mid, 0.057, 0.052, top, sides=8)
@@ -726,11 +728,11 @@ def person(rng: np.random.Generator, phase: float) -> Mesh:
         _leg_mesh(m, look, (0.0, side * 0.095 * bw, hip_z), knee - (0, 0, drop), ankle - (0, 0, drop))
     _torso(m, look, 0.0, hip_z, sh_z, lean)
     for side, angle, _knee, _ankle in legs:  # arms swing against the legs
-        y = -side * 0.175 * bw  # the arm opposite this leg
-        shoulder = np.array([lean, y, sh_z - 0.045])
+        y = -side * 0.165 * bw  # the arm opposite this leg
+        shoulder = np.array([lean, y, sh_z - 0.05])
         fwd = -0.7 * angle
         bend = 0.25 + 0.35 * max(0.0, fwd / amp)
-        out = math.copysign(0.035, y)
+        out = math.copysign(0.055, y)
         elbow = shoulder + 0.29 * k * np.array([math.sin(fwd), 0.0, -math.cos(fwd)]) + (0, out, 0)
         a2 = fwd + bend
         wrist = elbow + 0.25 * k * np.array([math.sin(a2), 0.0, -math.cos(a2)]) + (0, out * 0.3, 0)
@@ -751,7 +753,7 @@ def _seated_driver(m: Mesh, rng: np.random.Generator, hip_x: float, seat_z: floa
         _leg_mesh(m, look, (hip_x, y, hip_z), knee, knee + (0.07, 0.0, -0.44))
     _torso(m, look, hip_x - 0.03, hip_z, sh_z, -0.02)
     for side, hand in zip((-1, 1), hands, strict=True):
-        shoulder = np.array((hip_x - 0.05, side * 0.175 * bw, sh_z - 0.045))
+        shoulder = np.array((hip_x - 0.05, side * 0.165 * bw, sh_z - 0.05))
         elbow = np.array((hip_x + 0.14, side * 0.23, seat_z + 0.33))
         hand = np.asarray(hand, float)
         _arm(m, look, shoulder, elbow, elbow + 0.85 * (hand - elbow))

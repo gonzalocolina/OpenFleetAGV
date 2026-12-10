@@ -149,6 +149,15 @@ class Entity:
     mats: np.ndarray | None = None  # (N,) material per quad (meshes.M_*), None = plain
     smooth: np.ndarray | None = None  # (N,) quad of a rounded surface (GPU backend), None = none
     casts: np.ndarray | None = None  # (N,) quad casts baked static shadows, None = all
+    vnormals: np.ndarray | None = None  # (N,4,3) corner normals of smooth quads (filled on first use)
+
+    def corner_normals(self) -> np.ndarray | None:
+        """Normals at the four corners of every quad, averaged where rounded (smooth) quads
+        meet, so the shaded renderers interpolate them; None when nothing is smooth."""
+        if self.vnormals is None and self.smooth is not None and self.smooth.any():
+            v = np.asarray(self.verts, float)
+            self.vnormals = gpu.vertex_normals(v, gpu.face_normals(v), self.smooth)
+        return self.vnormals
 
 
 @dataclass
@@ -772,18 +781,23 @@ class WorldScene:
             self._shaded_floor = Floor(tex, finish=finish)
         return self._shaded_floor
 
-    def _local(self, key: tuple, builder) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    def _local(self, key: tuple, builder) -> tuple[np.ndarray, ...]:
         if key not in self._cache:
             mesh = builder(np.random.default_rng(_seed(self.seed, *key[:2])))
-            self._cache[key] = (*mesh.arrays(), mesh.materials(), mesh.smooth_flags())
+            verts, cols = mesh.arrays()
+            smooth = mesh.smooth_flags()
+            vn = gpu.vertex_normals(verts, gpu.face_normals(verts), smooth) if smooth.any() else None
+            self._cache[key] = (verts, cols, mesh.materials(), smooth, vn)
         return self._cache[key]
 
     def _entity(self, key, builder, pose: Pose2D, cls: str | None, oid: str, z: float = 0.0) -> Entity:
-        verts, cols, mats, smooth = self._local(key, builder)
+        verts, cols, mats, smooth, vn = self._local(key, builder)
         out = meshes.transform(verts, pose.x, pose.y, pose.theta)
         if z:
             out[..., 2] += z
-        return Entity(out, cols, cls, oid, pose, mats, smooth)
+        if vn is not None:
+            vn = meshes.transform(vn, 0.0, 0.0, pose.theta)  # rotation only
+        return Entity(out, cols, cls, oid, pose, mats, smooth, vnormals=vn)
 
     def build(self, viewer_id: str | None = None, hide_own_load: bool = True) -> Scene:
         w = self.world
@@ -993,10 +1007,28 @@ class Renderer:
             )[g.keep]
             origin, u, v, ext = shading.face_frames(all_verts, g.normals)
             albedo = shading.SRGB_TO_LINEAR[np.clip(np.rint(g.colors), 0, 255).astype(np.intp)]
+            # rounded parts: corner normals and their plane coordinates, for smooth shading
+            # (only the visible faces of entities that have any)
+            starts = np.concatenate([[0], np.cumsum(counts)])
+            local = g.keep - starts[g.owner]
+            smooth = np.zeros(n_faces, np.int64)
+            corner_n = np.repeat(g.normals[:, None, :], 4, axis=1)
+            for o in np.unique(g.owner):
+                e = ents[o]
+                if e.smooth is None or not e.smooth.any():
+                    continue
+                sel = np.flatnonzero(g.owner == o)
+                sel = sel[e.smooth[local[sel]]]
+                if sel.size:
+                    smooth[sel] = 1
+                    corner_n[sel] = e.corner_normals()[local[sel]]
+            rel = all_verts - origin[:, None, :]
+            corner_ab = np.stack([np.einsum("fkc,fc->fk", rel, u), np.einsum("fkc,fc->fk", rel, v)], axis=2)
         else:
             origin = u = v = albedo = g.normals = np.zeros((1, 3))
             ext = np.zeros((1, 4))
-            mats = seeds = np.zeros(1, np.int64)
+            mats = seeds = smooth = np.zeros(1, np.int64)
+            corner_n, corner_ab = np.zeros((1, 4, 3)), np.zeros((1, 4, 2))
         moving = [e for e in scene.entities if e.pose is not None]
         ahead = (centre[0] + 6.0 * math.cos(cam.yaw), centre[1] + 6.0 * math.sin(cam.yaw))
         dyn, dyn_origin = plant.dynamic_occlusion(moving, *ahead)
@@ -1006,6 +1038,7 @@ class Renderer:
             out, g.face_buf, g.zinv, self._xn.astype(np.float64), self._yn.astype(np.float64), centre,
             np.ascontiguousarray(rot), np.ascontiguousarray(g.normals), np.ascontiguousarray(albedo),
             mats.astype(np.int64), origin, u, v, ext, seeds.astype(np.int64), shading.MAT_SPEC,
+            smooth, np.ascontiguousarray(corner_n), np.ascontiguousarray(corner_ab),
             floor, finish, shading.SRGB_TO_LINEAR, sky, refl, refl_sharp, plant.occ, *plant.occ_origin, plant.occ_res, plant.wide, *plant.wide_origin, plant.wide_res,
             dyn, *dyn_origin, shading.DYN_RES, shading.OCC_LAYERS, plant.grid, p,
         )  # fmt: skip

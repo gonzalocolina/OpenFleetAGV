@@ -15,6 +15,9 @@ turns that buffer into a lit image (deferred shading), per pixel:
 * **Materials.** Procedural textures (wood grain, cardboard, painted and bare steel,
   concrete, corrugated cladding, fabric, stretch film...) in each face's own plane
   coordinates, so no texture coordinates have to be stored, and darker face edges.
+* **Rounded parts.** Quads flagged smooth (people, tyres, helmets, drums) interpolate the
+  normals at their corners, averaged with their neighbours, and get no darker edges, so a
+  tube or a sphere does not show its facets as a checkerboard.
 * **Environment.** A roof with girders and lamps, a polished floor that mirrors it
   (Schlick Fresnel), distance haze.
 
@@ -750,9 +753,36 @@ def _haze(c, dist, haze, haze_col):
     return c * (1.0 - f) + haze_col * f
 
 
+@jitable
+def _smooth_normal(f_cn, f_cab, f_ext, k, a, b, nx, ny, nz):
+    """Normal at plane coordinates (a, b) of rounded face k: its corner normals blended
+    bilinearly over the face's extent (exact on rectangles, close on the trapezoids and
+    triangles of tapered tubes and pole fans). Falls back to the face normal (nx, ny, nz)."""
+    wa = f_ext[k, 1] - f_ext[k, 0] + 1e-12
+    wb = f_ext[k, 3] - f_ext[k, 2] + 1e-12
+    sa = (a - f_ext[k, 0]) / wa
+    sb = (b - f_ext[k, 2]) / wb
+    mx = 0.0
+    my = 0.0
+    mz = 0.0
+    for i in range(4):
+        ta = 1.0 - abs(sa - (f_cab[k, i, 0] - f_ext[k, 0]) / wa)
+        tb = 1.0 - abs(sb - (f_cab[k, i, 1] - f_ext[k, 2]) / wb)
+        if ta > 0.0 and tb > 0.0:
+            wgt = ta * tb
+            mx += wgt * f_cn[k, i, 0]
+            my += wgt * f_cn[k, i, 1]
+            mz += wgt * f_cn[k, i, 2]
+    ln = math.sqrt(mx * mx + my * my + mz * mz)
+    if ln < 1e-9:
+        return nx, ny, nz
+    return mx / ln, my / ln, mz / ln
+
+
 def _shade(
     out, face_buf, zinv, xn, yn, centre, rot,
     f_normal, f_albedo, f_mat, f_origin, f_u, f_v, f_ext, f_seed, mat_spec,
+    f_smooth, f_cn, f_cab,
     floor_bgr, floor_fin, srgb_lin, sky_rgb, refl_rgb, refl_sharp,
     occ, occ_ox, occ_oy, occ_res, wide, wide_ox, wide_oy, wide_res, dyn, dyn_ox, dyn_oy, dyn_res, layer_z, grid, p,
 ):  # fmt: skip
@@ -870,8 +900,10 @@ def _shade(
             em = min(ea, eb) / ew  # < 0 on outline pixels just outside the polygon
             if em < 0.0:
                 em = 0.0
-            if em < 1.0 and mat != 6 and mat != 7:  # rounded cloth and skin show no edges
+            if em < 1.0 and mat != 6 and mat != 7 and f_smooth[k] == 0:  # rounded parts show no edges
                 tex *= 1.0 - p[6] * (1.0 - em) * (1.0 - em)
+            if f_smooth[k] != 0:
+                nx, ny, nz = _smooth_normal(f_cn, f_cab, f_ext, k, a, b, nx, ny, nz)
             # shadows: occlusion just outside the surface
             # vertical faces get light from the side too: look further out for an overhang
             reach = 0.06 + 0.24 * (1.0 - abs(nz))

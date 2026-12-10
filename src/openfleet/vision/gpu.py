@@ -2,9 +2,9 @@
 
 Same scene, camera model, lighting model (`shading.PlantLights`: lamp grid, bounced light,
 baked and per-frame overhead occlusion) and camera response (bloom, blur, tone curve,
-vignette, noise) as the CPU renderer of `shading.py`, plus what only pays off on a GPU:
+vignette, noise) as the CPU renderer of `shading.py` (smooth normals on rounded parts
+included), plus what only pays off on a GPU:
 
-* smooth normals on rounded parts (people, wheels, drums, helmets),
 * 4x MSAA and mipmapped, anisotropically filtered floor and roof textures,
 * screen-space ambient occlusion (corners, under shelves, between boxes),
 * a polished floor that mirrors the whole scene, not only the roof.

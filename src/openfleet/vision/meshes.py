@@ -502,17 +502,214 @@ def _leg(
     return knee, knee + shin * np.array([math.sin(a2), 0.0, -math.cos(a2)])
 
 
-def person(rng: np.random.Generator, phase: float) -> Mesh:
-    """Walking person: shaped legs and torso with a gait (knees bend in the swing, arms swing
-    against the legs, the pelvis bobs), round head with hair, hi-vis vest, hard hat or cap."""
-    m = Mesh(M_FABRIC)
-    k = float(rng.uniform(0.9, 1.08))  # height
-    bw = float(rng.uniform(0.92, 1.12))  # build
-    pants, shirt = pick(rng, CLOTH, 0.1), pick(rng, CLOTH, 0.2)
-    skin, shoes = pick(rng, SKIN), pick(rng, [(28, 28, 30), (40, 55, 75), (25, 25, 25)])
-    hair = pick(rng, HAIR)
+HAT = [(40, 210, 245), (230, 230, 230), (40, 40, 200), (40, 140, 245), (180, 120, 30), (60, 170, 60)]
+WORKWEAR = [(90, 50, 25), (60, 60, 60), (35, 35, 35), (110, 80, 40), (40, 60, 90), (30, 90, 160)]
+
+
+def worker_look(rng: np.random.Generator) -> dict:
+    """Body, clothes and headwear of one plant worker. Every draw happens here, so all the
+    gait phases of a person (cached separately) get the same look."""
+    jacket = rng.random() < 0.35
     vest = pick(rng, VEST) if rng.random() < 0.7 else None
-    gloves = (35, 35, 40) if rng.random() < 0.4 else skin
+    headwear = rng.random()
+    return {
+        "k": float(rng.uniform(0.9, 1.08)),  # height
+        "bw": float(rng.uniform(0.92, 1.12)),  # build
+        "pants": pick(rng, CLOTH + WORKWEAR, 0.1),
+        "top": pick(rng, WORKWEAR, 0.15) if jacket else pick(rng, CLOTH, 0.2),
+        "jacket": jacket,
+        "short_sleeves": not jacket and rng.random() < 0.35,
+        "vest": vest,
+        "skin": pick(rng, SKIN),
+        "hair": pick(rng, HAIR),
+        "shoes": pick(rng, [(28, 28, 30), (40, 55, 75), (25, 25, 25), (20, 60, 110)]),
+        "gloves": pick(rng, [(35, 35, 40), (60, 140, 200), (200, 200, 200)]) if rng.random() < 0.4 else None,
+        "headwear": "hard_hat" if headwear < 0.6 else "cap" if headwear < 0.8 else "none",
+        "hat": pick(rng, HAT),
+        "cap": pick(rng, CLOTH, 0.3),
+        "ear_defenders": pick(rng, [(30, 120, 240), (40, 200, 230), (40, 40, 190)])
+        if rng.random() < 0.2
+        else None,
+        "ponytail": rng.random() < 0.25,
+        "trouser_bands": vest is not None and rng.random() < 0.35,
+        "scanner": rng.random() < 0.15,
+    }
+
+
+def _ring(cx: float, z: float, rx: float, ry: float, sides: int = 12) -> np.ndarray:
+    a = np.arange(sides) * 2 * math.pi / sides
+    return np.stack([cx + rx * np.cos(a), ry * np.sin(a), np.full(sides, z)], 1)
+
+
+def _stack(m: Mesh, sections, color: Color, mat: int, cap0: bool = False, cap1: bool = False) -> None:
+    """Smooth body made of horizontal elliptical sections [(x, z, rx, ry), ...], bottom up."""
+    rings = [_ring(*s) for s in sections]
+    for i in range(len(rings) - 1):
+        last = i == len(rings) - 2
+        m.loft(rings[i], rings[i + 1], color, cap0 and i == 0, cap1 and last, mat, smooth=True)
+
+
+def _torso(m: Mesh, look: dict, x0: float, hip_z: float, sh_z: float, lean: float) -> None:
+    """Pelvis, belt, chest and shoulders (widest at the shoulders, not a bottle), and the
+    hi-vis vest with two hoops and braces over the shoulders, or a jacket's zip."""
+    bw = look["bw"]
+
+    def x(z: float) -> float:
+        return x0 + lean * (z - hip_z) / (sh_z - hip_z)
+
+    def sec(dz: float, rx: float, ry: float, base: float = hip_z) -> tuple[float, float, float, float]:
+        return x(base + dz), base + dz, rx, ry * bw
+
+    _stack(m, [sec(-0.07, 0.098, 0.15), sec(0.02, 0.106, 0.166), sec(0.075, 0.1, 0.158)],
+           look["pants"], M_FABRIC, cap0=True)  # fmt: skip
+    _stack(m, [sec(0.06, 0.103, 0.161), sec(0.095, 0.103, 0.161)], (30, 30, 32), M_PLASTIC)  # belt
+    top = [sec(0.07, 0.098, 0.155), sec(0.2, 0.096, 0.15), sec(-0.2, 0.11, 0.176, sh_z),
+           sec(-0.07, 0.104, 0.186, sh_z), sec(-0.01, 0.085, 0.165, sh_z), sec(0.03, 0.05, 0.075, sh_z)]  # fmt: skip
+    _stack(m, top, look["top"], M_FABRIC, cap1=True)
+    vest = look["vest"]
+    if vest is not None:
+        shell = [sec(0.09, 0.107, 0.163), sec(0.2, 0.104, 0.158), sec(-0.2, 0.119, 0.185, sh_z),
+                 sec(-0.07, 0.113, 0.195, sh_z), sec(-0.005, 0.093, 0.174, sh_z), sec(0.02, 0.066, 0.12, sh_z)]  # fmt: skip
+        _stack(m, shell, vest, M_FABRIC)
+        zs = [s[1] for s in shell]
+
+        def radii(z: float) -> tuple[float, float]:
+            return float(np.interp(z, zs, [s[2] for s in shell])), float(
+                np.interp(z, zs, [s[3] for s in shell])
+            )
+
+        tape = (215, 220, 220)
+        for z in (hip_z + 0.15, hip_z + 0.29):  # hoops
+            rx, ry = radii(z + 0.022)
+            _stack(m, [(x(z), z, rx + 0.004, ry + 0.004), (x(z + 0.045), z + 0.045, rx + 0.004, ry + 0.004)],
+                   tape, M_REFLECTIVE)  # fmt: skip
+        for side in (-1, 1):  # braces, front and back
+            for face in (-1, 1):
+                strip = []
+                yc = side * 0.075 * bw
+                for z, dy in (
+                    (hip_z + 0.34, -0.019),
+                    (hip_z + 0.34, 0.019),
+                    (sh_z - 0.045, 0.019),
+                    (sh_z - 0.045, -0.019),
+                ):
+                    rx, ry = radii(z)  # both edges at the surface depth of the strip's centre line
+                    depth = rx * math.sqrt(max(0.0, 1 - (yc / ry) ** 2)) + 0.002
+                    strip.append((x(z) + face * depth, yc + dy, z))
+                strip = np.array(strip)
+                m.loft(strip, strip + (face * 0.004, 0.0, 0.0), tape, mat=M_REFLECTIVE)
+    elif look["jacket"]:  # zip and a chest pocket
+        for z0, z1, y0, y1 in (
+            (hip_z + 0.08, sh_z - 0.03, -0.007, 0.007),
+            (sh_z - 0.2, sh_z - 0.12, 0.05, 0.11),
+        ):
+            rx0, rx1 = 0.097 if z0 < hip_z + 0.1 else 0.11, 0.1 if z1 > sh_z - 0.1 else 0.11
+            panel = np.array(
+                [(x(z0) + rx0, y0, z0), (x(z0) + rx0, y1, z0), (x(z1) + rx1, y1, z1), (x(z1) + rx1, y0, z1)]
+            )
+            m.loft(panel, panel + (0.004, 0.0, 0.0), scale(look["top"], 0.7))
+
+
+def _arm(m: Mesh, look: dict, shoulder, elbow, wrist, hold: bool = False) -> None:
+    """Shoulder cap, sleeve (long, or short with a bare forearm), hand or glove, and a
+    handheld scanner when `hold`."""
+    top, skin = look["top"], look["skin"]
+    shoulder, elbow, wrist = (np.asarray(p, float) for p in (shoulder, elbow, wrist))
+    m.ellipsoid(shoulder + (0, 0, 0.01), 0.058, 0.06, 0.065, top, sides=8, rings=4)
+    if look["short_sleeves"]:
+        mid = shoulder + 0.55 * (elbow - shoulder)
+        m.tube(shoulder, mid, 0.057, 0.052, top, sides=8)
+        m.tube(mid, elbow, 0.044, 0.039, skin, sides=8, mat=M_SKIN)
+        m.ellipsoid(elbow, 0.039, 0.039, 0.039, skin, sides=8, rings=4, mat=M_SKIN)
+        m.tube(elbow, wrist, 0.038, 0.029, skin, sides=8, mat=M_SKIN)
+    else:
+        m.tube(shoulder, elbow, 0.052, 0.042, top, sides=8)
+        m.ellipsoid(elbow, 0.043, 0.043, 0.043, top, sides=8, rings=4)
+        m.tube(elbow, wrist, 0.042, 0.036, top, sides=8)
+    d = wrist - elbow
+    d /= np.linalg.norm(d) + 1e-12
+    hand = wrist + 0.06 * d
+    glove = look["gloves"]
+    m.ellipsoid(hand, 0.04, 0.028, 0.055, glove or skin, sides=6, rings=4, mat=M_FABRIC if glove else M_SKIN)
+    if hold:
+        m.tube(hand + 0.02 * d, hand + 0.02 * d + (0.13, 0.0, 0.0), 0.035, 0.035, (40, 40, 42), sides=4,
+               squash=0.45, mat=M_PLASTIC)  # fmt: skip
+
+
+def _leg_mesh(m: Mesh, look: dict, hip, knee, ankle) -> None:
+    pants = look["pants"]
+    hip, knee, ankle = (np.asarray(p, float) for p in (hip, knee, ankle))
+    calf = knee + 0.4 * (ankle - knee)
+    m.tube(hip, knee, 0.085 * look["bw"], 0.06, pants, sides=10)
+    m.ellipsoid(knee, 0.062, 0.062, 0.062, pants, sides=8, rings=4)
+    m.tube(knee, calf, 0.06, 0.063, pants, sides=10, caps=(False, False))
+    m.tube(calf, ankle, 0.063, 0.047, pants, sides=10)
+    if look["trouser_bands"]:
+        a, b = calf + 0.15 * (ankle - calf), calf + 0.32 * (ankle - calf)
+        m.tube(a, b, 0.064, 0.06, (215, 220, 220), sides=10, caps=(False, False), mat=M_REFLECTIVE)
+    heel, toe = ankle + (-0.07, 0.0, -0.035), ankle + (0.17, 0.0, -0.04)
+    m.tube(heel, toe, 0.042, 0.038, look["shoes"], sides=8, squash=1.25, mat=M_RUBBER)
+    m.tube(heel + (0.0, 0, -0.025), toe + (0.01, 0, -0.025), 0.022, 0.02, (25, 25, 25), sides=6, squash=2.4,
+           mat=M_RUBBER)  # sole  # fmt: skip
+
+
+def _head(m: Mesh, look: dict, neck) -> None:
+    """Neck, head with eyes, nose, mouth and ears, hair, and a hard hat (dome, ridge, brim
+    with a peak, maybe ear defenders), a cap or nothing."""
+    skin, hair = look["skin"], look["hair"]
+    neck = np.asarray(neck, float)
+    m.tube(neck, neck + (0.005, 0.0, 0.11), 0.05, 0.047, skin, sides=8, mat=M_SKIN)
+    head = neck + (0.017, 0.0, 0.2)
+    m.ellipsoid(head, 0.1, 0.082, 0.112, skin, sides=12, rings=6, mat=M_SKIN)
+    m.ellipsoid(
+        head + (-0.02, 0, -0.005), 0.1, 0.086, 0.116, hair, sides=12, rings=5, lo=-0.35, hi=0.6, mat=M_PLAIN
+    )
+    for s in (-1, 1):
+        m.ellipsoid(head + (0.083, s * 0.032, 0.018), 0.012, 0.014, 0.008, (45, 35, 30), sides=6, rings=2)
+        m.ellipsoid(head + (0.082, s * 0.034, 0.04), 0.01, 0.022, 0.005, hair, sides=6, rings=2)  # brow
+        m.ellipsoid(
+            head + (-0.005, s * 0.084, -0.005), 0.02, 0.013, 0.032, skin, sides=6, rings=3, mat=M_SKIN
+        )
+    m.tube(head + (0.092, 0, 0.005), head + (0.118, 0, -0.028), 0.017, 0.011, skin, sides=6, mat=M_SKIN)
+    m.ellipsoid(head + (0.09, 0, -0.055), 0.006, 0.022, 0.005, scale(skin, 0.7), sides=6, rings=2, mat=M_SKIN)
+    kind = look["headwear"]
+    if kind == "hard_hat":
+        hat = look["hat"]
+        base = head + (0.005, 0.0, 0.035)
+        m.ellipsoid(base, 0.13, 0.112, 0.11, hat, sides=12, rings=4, lo=0.0, mat=M_PLASTIC)
+        a = np.arange(16) * 2 * math.pi / 16
+        reach = np.where(np.cos(a) > 0, 0.172, 0.145)  # brim, with a peak at the front
+        ring = np.stack(
+            [base[0] + reach * np.cos(a), base[1] + 0.13 * np.sin(a), np.full(16, base[2] - 0.004)], 1
+        )
+        m.loft(ring, ring + (0.0, 0.0, 0.012), hat, mat=M_PLASTIC)
+        m.tube(base + (-0.1, 0.0, 0.085), base + (0.1, 0.0, 0.085), 0.018, 0.018, hat, sides=6, mat=M_PLASTIC)
+        cups = look["ear_defenders"]
+        if cups is not None:
+            for s in (-1, 1):
+                cup = head + (-0.005, s * 0.1, -0.005)
+                m.ellipsoid(cup, 0.04, 0.028, 0.05, cups, sides=8, rings=4, mat=M_PLASTIC)
+                m.tube(cup + (0, 0, 0.04), base + (-0.005, s * 0.115, 0.0), 0.008, 0.008, (30, 30, 30), sides=4,
+                       mat=M_PLASTIC)  # fmt: skip
+    else:
+        m.ellipsoid(head + (-0.012, 0.0, 0.0), 0.106, 0.088, 0.118, hair, sides=12, rings=4, lo=0.3)
+        if kind == "cap":
+            cap = look["cap"]
+            m.ellipsoid(head + (-0.005, 0.0, 0.03), 0.108, 0.09, 0.1, cap, sides=12, rings=3, lo=0.15)
+            m.box(head[0] + 0.12, 0.0, head[2] + 0.04, 0.1, 0.15, 0.012, cap, skip_bottom=False)
+        if look["ponytail"]:
+            m.tube(
+                head + (-0.095, 0, 0.0), head + (-0.135, 0, -0.17), 0.032, 0.018, hair, sides=6, mat=M_PLAIN
+            )
+
+
+def person(rng: np.random.Generator, phase: float) -> Mesh:
+    """Walking person: shaped legs and a torso widest at the shoulders with a gait (knees
+    bend in the swing, arms swing against the legs, the pelvis bobs), a face, hair, a
+    hi-vis vest with hoops and braces or a work jacket, and a hard hat, cap or nothing."""
+    m = Mesh(M_FABRIC)
+    look = worker_look(rng)
+    k, bw = look["k"], look["bw"]
     amp = 0.34
     thigh, shin, ankle_h = 0.42 * k, 0.4 * k, 0.075
     hip_z = thigh + shin + ankle_h
@@ -524,147 +721,41 @@ def person(rng: np.random.Generator, phase: float) -> Mesh:
     drop = min(leg[3][2] for leg in legs) - ankle_h  # the stance foot stays on the floor
     hip_z -= drop
     sh_z = hip_z + 0.53 * k
+    lean = 0.025
     for side, _angle, knee, ankle in legs:
-        hip = np.array([0.0, side * 0.095 * bw, hip_z])
-        knee, ankle = knee - (0, 0, drop), ankle - (0, 0, drop)
-        calf = knee + 0.4 * (ankle - knee)
-        m.tube(hip, knee, 0.085 * bw, 0.06, pants, sides=10)
-        m.ellipsoid(knee, 0.062, 0.062, 0.062, pants, sides=8, rings=4)
-        m.tube(knee, calf, 0.06, 0.063, pants, sides=10, caps=(False, False))
-        m.tube(calf, ankle, 0.063, 0.047, pants, sides=10)
-        heel, toe = ankle + (-0.07, 0.0, -0.035), ankle + (0.17, 0.0, -0.04)
-        m.tube(heel, toe, 0.042, 0.038, shoes, sides=8, squash=1.25, mat=M_RUBBER)
-    m.ellipsoid((0.0, 0.0, hip_z + 0.01), 0.098, 0.15 * bw, 0.09, pants, sides=10, rings=4)
-    torso = vest or shirt
-    z_waist, z_chest = hip_z + 0.1, sh_z - 0.12
-    m.tube(
-        (0.0, 0.0, hip_z + 0.02),
-        (0.0, 0.0, z_waist),
-        0.105,
-        0.102,
-        torso,
-        sides=12,
-        squash=1.55 * bw,
-        caps=(False, False),
-    )
-    m.tube(
-        (0.0, 0.0, z_waist),
-        (0.0, 0.0, z_chest),
-        0.102,
-        0.122,
-        torso,
-        sides=12,
-        squash=1.6 * bw,
-        caps=(False, False),
-    )
-    m.tube(
-        (0.0, 0.0, z_chest),
-        (0.0, 0.0, sh_z + 0.02),
-        0.122,
-        0.085,
-        torso,
-        sides=12,
-        squash=1.85 * bw,
-        caps=(False, True),
-    )
-    if vest is not None:  # reflective bands
-        for z in (hip_z + 0.17, hip_z + 0.31):
-            t = (z - z_waist) / (z_chest - z_waist)
-            r = 0.102 + 0.02 * t + 0.004
-            m.tube((0.0, 0.0, z), (0.0, 0.0, z + 0.045), r, r + 0.003, (215, 220, 220), sides=12,
-                   squash=1.6 * bw, caps=(False, False), mat=M_REFLECTIVE)  # fmt: skip
-    # arms swing against the legs; shoulders are rounded by a joint cap
-    for side, angle, _knee, _ankle in legs:
-        y = -side * 0.2 * bw  # the arm opposite this leg
-        shoulder = np.array([0.0, y, sh_z - 0.05])
+        _leg_mesh(m, look, (0.0, side * 0.095 * bw, hip_z), knee - (0, 0, drop), ankle - (0, 0, drop))
+    _torso(m, look, 0.0, hip_z, sh_z, lean)
+    for side, angle, _knee, _ankle in legs:  # arms swing against the legs
+        y = -side * 0.175 * bw  # the arm opposite this leg
+        shoulder = np.array([lean, y, sh_z - 0.045])
         fwd = -0.7 * angle
         bend = 0.25 + 0.35 * max(0.0, fwd / amp)
         out = math.copysign(0.035, y)
         elbow = shoulder + 0.29 * k * np.array([math.sin(fwd), 0.0, -math.cos(fwd)]) + (0, out, 0)
         a2 = fwd + bend
         wrist = elbow + 0.25 * k * np.array([math.sin(a2), 0.0, -math.cos(a2)]) + (0, out * 0.3, 0)
-        m.ellipsoid(shoulder + (0, 0, 0.01), 0.06, 0.062, 0.065, shirt, sides=8, rings=4)
-        m.tube(shoulder, elbow, 0.052, 0.042, shirt, sides=8)
-        m.ellipsoid(elbow, 0.043, 0.043, 0.043, shirt, sides=8, rings=4)
-        m.tube(elbow, wrist, 0.042, 0.034, shirt, sides=8)
-        hand = wrist + 0.06 * np.array([math.sin(a2), 0.0, -math.cos(a2)])
-        m.ellipsoid(
-            hand, 0.04, 0.028, 0.055, gloves, sides=6, rings=4, mat=M_SKIN if gloves is skin else M_FABRIC
-        )
-    m.tube((0.0, 0.0, sh_z - 0.01), (0.005, 0.0, sh_z + 0.1), 0.05, 0.047, skin, sides=8, mat=M_SKIN)
-    head = np.array([0.012, 0.0, sh_z + 0.19])
-    m.ellipsoid(head, 0.1, 0.082, 0.112, skin, sides=12, rings=6, mat=M_SKIN)
-    hat_kind = rng.random()
-    if hat_kind < 0.6:  # hard hat: dome, ridge and a brim with a peak at the front
-        hat = pick(rng, [(40, 210, 245), (230, 230, 230), (40, 40, 200), (40, 140, 245), (180, 120, 30)])
-        base = head + (0.005, 0.0, 0.035)
-        m.ellipsoid(base, 0.13, 0.112, 0.11, hat, sides=12, rings=4, lo=0.0, mat=M_PLASTIC)
-        m.tube(
-            base + (0.02, 0.0, -0.012),
-            base + (0.02, 0.0, 0.0),
-            0.165,
-            0.165,
-            hat,
-            sides=12,
-            squash=0.78,
-            mat=M_PLASTIC,
-        )
-        m.tube(base + (-0.1, 0.0, 0.085), base + (0.1, 0.0, 0.085), 0.018, 0.018, hat, sides=6, mat=M_PLASTIC)
-    else:
-        m.ellipsoid(head + (-0.012, 0.0, 0.0), 0.106, 0.088, 0.118, hair, sides=12, rings=4, lo=0.3)
-        if hat_kind < 0.8:  # cap with a visor
-            cap = pick(rng, CLOTH, 0.3)
-            m.ellipsoid(head + (-0.005, 0.0, 0.03), 0.108, 0.09, 0.1, cap, sides=12, rings=3, lo=0.15)
-            m.box(head[0] + 0.12, 0.0, head[2] + 0.04, 0.1, 0.15, 0.012, cap, skip_bottom=False)
+        _arm(m, look, shoulder, elbow, wrist, hold=look["scanner"] and y < 0)
+    _head(m, look, (lean, 0.0, sh_z - 0.01))
     return m
 
 
 def _seated_driver(m: Mesh, rng: np.random.Generator, hip_x: float, seat_z: float, hands) -> None:
     """Operator sitting with the forks ahead (+x), hands on `hands` (x, y, z) each."""
-    pants, shoes = pick(rng, CLOTH, 0.1), (30, 30, 30)
-    vest = pick(rng, VEST) if rng.random() < 0.75 else None
-    shirt = pick(rng, CLOTH, 0.2)
-    top, skin = vest or shirt, pick(rng, SKIN)
+    look = worker_look(rng)
+    look["scanner"] = False
+    bw = look["bw"]
     hip_z, sh_z = seat_z + 0.09, seat_z + 0.62
     for side in (-1, 1):
-        y = side * 0.1
-        hip, knee = np.array((hip_x, y, hip_z)), np.array((hip_x + 0.42, y, hip_z + 0.03))
-        ankle = knee + (0.07, 0.0, -0.44)
-        m.tube(hip, knee, 0.085, 0.062, pants, sides=8, mat=M_FABRIC)
-        m.ellipsoid(knee, 0.062, 0.062, 0.062, pants, sides=8, rings=4, mat=M_FABRIC)
-        m.tube(knee, ankle, 0.06, 0.047, pants, sides=8, mat=M_FABRIC)
-        m.tube(ankle + (-0.06, 0, -0.035), ankle + (0.17, 0, -0.04), 0.042, 0.038, shoes, sides=8,
-               squash=1.25, mat=M_RUBBER)  # fmt: skip
-    m.ellipsoid((hip_x, 0.0, hip_z), 0.11, 0.16, 0.09, pants, sides=10, rings=4, mat=M_FABRIC)
-    m.tube((hip_x - 0.02, 0, hip_z), (hip_x - 0.05, 0, sh_z - 0.12), 0.105, 0.122, top, sides=12,
-           squash=1.6, caps=(False, False), mat=M_FABRIC)  # fmt: skip
-    m.tube((hip_x - 0.05, 0, sh_z - 0.12), (hip_x - 0.05, 0, sh_z + 0.02), 0.122, 0.085, top, sides=12,
-           squash=1.85, caps=(False, True), mat=M_FABRIC)  # fmt: skip
-    if vest is not None:  # reflective band
-        m.tube((hip_x - 0.035, 0, hip_z + 0.25), (hip_x - 0.037, 0, hip_z + 0.295), 0.12, 0.121,
-               (215, 220, 220), sides=12, squash=1.6, caps=(False, False), mat=M_REFLECTIVE)  # fmt: skip
+        y = side * 0.095 * bw
+        knee = np.array((hip_x + 0.42, y, hip_z + 0.03))
+        _leg_mesh(m, look, (hip_x, y, hip_z), knee, knee + (0.07, 0.0, -0.44))
+    _torso(m, look, hip_x - 0.03, hip_z, sh_z, -0.02)
     for side, hand in zip((-1, 1), hands, strict=True):
-        shoulder = np.array((hip_x - 0.05, side * 0.2, sh_z - 0.05))
-        elbow = np.array((hip_x + 0.14, side * 0.25, seat_z + 0.33))
-        m.ellipsoid(shoulder + (0, 0, 0.01), 0.06, 0.062, 0.065, shirt, sides=8, rings=4, mat=M_FABRIC)
-        m.tube(shoulder, elbow, 0.052, 0.042, shirt, sides=8, mat=M_FABRIC)
-        m.tube(elbow, np.array(hand), 0.042, 0.034, shirt, sides=8, mat=M_FABRIC)
-        m.ellipsoid(hand, 0.04, 0.03, 0.045, skin, sides=6, rings=4, mat=M_SKIN)
-    m.tube(
-        (hip_x - 0.05, 0, sh_z - 0.01), (hip_x - 0.045, 0, sh_z + 0.1), 0.05, 0.047, skin, sides=8, mat=M_SKIN
-    )
-    head = np.array((hip_x - 0.035, 0.0, sh_z + 0.19))
-    m.ellipsoid(head, 0.1, 0.082, 0.112, skin, sides=12, rings=6, mat=M_SKIN)
-    if rng.random() < 0.75:  # hard hat
-        hat = pick(rng, [(40, 210, 245), (230, 230, 230), (40, 40, 200), (40, 140, 245), (180, 120, 30)])
-        base = head + (0.005, 0.0, 0.035)
-        m.ellipsoid(base, 0.13, 0.112, 0.11, hat, sides=12, rings=4, lo=0.0, mat=M_PLASTIC)
-        m.tube(base + (0.02, 0, -0.012), base + (0.02, 0, 0.0), 0.165, 0.165, hat, sides=12, squash=0.78,
-               mat=M_PLASTIC)  # fmt: skip
-    else:
-        m.ellipsoid(
-            head + (-0.012, 0.0, 0.0), 0.106, 0.088, 0.118, pick(rng, HAIR), sides=12, rings=4, lo=0.3
-        )
+        shoulder = np.array((hip_x - 0.05, side * 0.175 * bw, sh_z - 0.045))
+        elbow = np.array((hip_x + 0.14, side * 0.23, seat_z + 0.33))
+        hand = np.asarray(hand, float)
+        _arm(m, look, shoulder, elbow, elbow + 0.85 * (hand - elbow))
+    _head(m, look, (hip_x - 0.05, 0.0, sh_z - 0.01))
 
 
 def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15) -> Mesh:

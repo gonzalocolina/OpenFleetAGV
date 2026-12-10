@@ -1,5 +1,12 @@
 # OpenFleetAGV
 
+> **In short**
+> - A simulated AGV/AMR warehouse with its own simulator, onboard robot software, VDA 5050 v3.0.0 fleet manager and dashboard, run as separate processes over MQTT on a laptop CPU with `make demo`.
+> - **47 deliveries/h** with 6 robots sharing the floor with 8 people and 2 forklifts, and **0 collisions** in 32 simulated hours (16 paired seeds × 2 dispatchers).
+> - **1.7 cm** mean localisation error (lidar SLAM + MCL), and **99 %** of 1,538 pallet and cart pick-ups succeeded with camera + lidar docking.
+> - The learned dispatcher halves lead time in a busy abstract plant but **ties** with "nearest free robot" on the full floor ([why](#why-the-learned-dispatcher-ties-and-where-it-wins)).
+> - ROS 2 (slam_toolbox, Nav2) and Gazebo are an interoperability layer on top, not the core ([why](#ros-2-and-gazebo)).
+
 **OpenFleetAGV** is a simulated automated warehouse and **VDA 5050 v3.0.0** fleet-management stack: six autonomous mobile robots (four pallet-forklift AMRs and two under-ride cart robots) moving loads across a 50 × 30 m floor shared with eight people on foot and two manual forklifts.
 
 The warehouse is simulated, but the software is split the way a real industrial installation is: the simulator, the robots' onboard software, the fleet manager, and the plant order stream run as separate processes that talk over MQTT using official VDA 5050 v3.0.0 schemas. Everything runs locally on a regular laptop CPU, with no GPU and no cloud accounts, and all pre-trained models are already bundled in the repository.
@@ -44,8 +51,32 @@ An industrial robot fleet separates the physical world, the onboard robot contro
 4. **Fleet manager & VDA 5050 v3.0.0 traffic control:** Turns incoming plant (WMS) or dashboard requests into VDA 5050 orders, reserving nodes on a one-way lane graph via VDA 5050 *base* vs. *horizon* releases, atomic critical sections at corners and junctions, time-aware routing, wait-for-graph deadlock detection, and automatic order re-sending when MQTT messages drop.
 5. **Pre-trained CPU models included (and what they actually show):**
    - **Vision detector ([`models/vision/detector.onnx`](models/vision/detector.onnx)):** A permissive, anchor-free CenterNet-style detector on a MobileNetV3-Small backbone (chosen instead of AGPL YOLO) plus `solvePnP` keypoint pose estimation for pallets and carts.
-   - **Learned dispatcher ([`models/dispatch/dispatch_policy.onnx`](models/dispatch/dispatch_policy.onnx)):** Trained with an evolution strategy on an abstract plant simulator. While it cuts lead time sharply in that simplified plant, **on the full simulated floor**, where waiting for pedestrians and traffic dominates, it performs roughly on par with the simple *"FIFO + nearest free robot"* rule.
+   - **Learned dispatcher ([`models/dispatch/dispatch_policy.onnx`](models/dispatch/dispatch_policy.onnx)):** Trained with an evolution strategy on an abstract plant simulator. It cuts lead time sharply in that plant, and **on the full simulated floor** it performs on par with the simple *"FIFO + nearest free robot"* rule. The next section explains why.
    - **Predictive maintenance ([`models/predict/`](models/predict)):** LightGBM models trained on synthetic degradation telemetry to demonstrate the end-to-end wiring from robot sensor telemetry to pulling a degrading robot into maintenance.
+
+---
+
+## Why the learned dispatcher ties, and where it wins
+
+A dispatcher only matters when it has a choice: several orders waiting and several robots that could take them. With one order and one free robot, every sensible rule picks the same robot.
+
+- **Full simulation, where it ties.** At the nominal load the six robots are busy about 45 % of the time and there is almost never more than one order waiting. Lead time is mostly travel, waiting for people at crossings and junctions, and docking, and the dispatcher controls none of those. The paired difference is −1 s in mean lead time (95 % interval −5 to +3 s) and −1.0 deliveries/h (−2.6 to +0.6). At load 1.0 both deliver about 48/h. Throughput is capped by floor traffic, not by assignment. The AI leaves fewer pallets waiting at the gate (4.6 vs 7.1), but with 8 seeds the intervals overlap.
+- **Abstract plant, where it wins.** In [`dispatch/fastsim.py`](src/openfleet/dispatch/fastsim.py) the fleet is 83–93 % busy and orders queue up, so the choice of order matters. Over 8 scenarios × 30 held-out 8-hour shifts, mean lead time is 49 % lower than FIFO + nearest and 22 % lower than Hungarian assignment. In a normal shift with 4 + 2 robots, mean lead time goes from 1114 to 452 s, p95 from 3308 to 1090 s, and SLA misses from 149 to 16 per shift. The gain grows with load: under overload, throughput rises from 99 to 118 orders/h, and with low batteries at the start of the shift mean lead time goes from 2871 to 1135 s. With junction waits, stalls and docking retries added (`floor` fidelity) the advantage is still 45 %.
+- **Where the gain comes from.** Most of it comes from the hand-designed prior (pickup distance, waiting time, due-date slack and battery margin), not from the learned correction: the prior alone reaches 465 s in that normal shift against 452 s for the full policy. Learning mostly improves p95 lead time and SLA misses.
+
+So the learned dispatcher pays off in a fleet that is short of robots at peak times, and not in this floor at this load. Numbers are in [docs/benchmarks.md](docs/benchmarks.md) and the reasoning in [docs/decisions.md §6 and §11](docs/decisions.md#6-fleet-orchestration-a-learned-dispatcher-against-an-industry-standard-heuristic).
+
+---
+
+## ROS 2 and Gazebo
+
+The core is the project's own simulator, not Gazebo. It has to run six robots with lidar and cameras faster than real time on a laptop CPU, give the same numbers on any machine, and expose ground truth for every metric (localisation error, docking alignment, clearance to people). Gazebo with six camera sensors needs a GPU to render at useful rates ([docs/decisions.md §1–2](docs/decisions.md)).
+
+ROS 2 is an interoperability layer on top. The [`ros2/`](ros2) bridge publishes `/clock`, `scan`, `odom` and TF and accepts `cmd_vel`, so that slam_toolbox mapped the hall and Nav2 reached its goals unchanged, with one robot. The hall also exports to a Gazebo world, which loads and renders in Gazebo Sim 10 (Jetty). It holds the static geometry only: no robots and no `ros_gz` bridge. Details are in [docs/ros2.md](docs/ros2.md).
+
+<p align="center">
+  <img src="docs/img/gazebo_hall_1.png" alt="The exported warehouse hall rendered by Gazebo Sim 10: racks, columns, conveyors and chargers inside the walls" width="70%">
+</p>
 
 ---
 
@@ -86,7 +117,7 @@ make lint                                  # run ruff lint and format checks
 make bench                                 # re-run all benchmarks and regenerate docs/benchmarks.md (slow)
 ```
 
-There is also an optional, experimental **ROS 2** bridge (`ros2/`, verified with `slam_toolbox` and Nav2 on a single robot). See [docs/ros2.md](docs/ros2.md) for setup and measured results.
+There is also an optional, experimental **ROS 2** bridge (`ros2/`, verified with `slam_toolbox` and Nav2 on a single robot); see [ROS 2 and Gazebo](#ros-2-and-gazebo) above and [docs/ros2.md](docs/ros2.md) for setup and measured results.
 
 ---
 
@@ -96,9 +127,9 @@ Better to be upfront about where the system falls short than to overstate benchm
 
 - **Synthetic data and a rasterised camera:** All vision and predictive-maintenance models are trained on synthetic data from this simulator. Closing the sim-to-real gap would require real labelled images, real battery/fault telemetry, and real order logs.
 - **Emulated safety scanner:** Safety fields emulate the concept of speed-dependent protective/warning zones, not certified safety hardware. Close passes to pedestrians (down to a few centimetres) can still happen in simulation.
-- **Learned dispatcher vs. floor congestion:** Waiting for people and junctions dominates travel time on the full floor, so the learned dispatcher does not meaningfully outperform the *"nearest free robot"* heuristic in full-system runs.
+- **Learned dispatcher vs. floor congestion:** On the full floor the fleet rarely has a choice to make, and waiting for people and junctions dominates lead time, so the learned dispatcher ties with the *"nearest free robot"* heuristic in full-system runs (see [above](#why-the-learned-dispatcher-ties-and-where-it-wins)).
 - **VDA 5050 subset and rare stalls:** Implements the core free-navigation subset (orders with base/horizon and updates, node actions `pick`/`drop`/`startCharging`, instant actions, state, visualization, connection, factsheet), rather than zones, corridors (`edgeRequests`), `responses`, or NURBS trajectories. Rare stalls can still occur around station spurs.
-- **Experimental ROS 2 and Gazebo export:** The ROS 2 bridge exposes lidar, odometry, TF, and `cmd_vel` only (no camera, loads, or docking) and was tested with one robot; the exported Gazebo SDF world contains static geometry only and has not been tested in a running Gazebo instance.
+- **Experimental ROS 2 and Gazebo export:** The ROS 2 bridge exposes lidar, odometry, TF, and `cmd_vel` only (no camera, loads, or docking) and was tested with one robot; the exported Gazebo world loads in Gazebo Sim 10 but contains static geometry only, with no robot models or `ros_gz` bridge.
 
 ---
 
@@ -113,7 +144,7 @@ Better to be upfront about where the system falls short than to overstate benchm
 | [docs/benchmarks.md](docs/benchmarks.md) | Reproducible full-system, traffic A/B, lossy-network, vision, SLAM, and maintenance tables |
 | [docs/limitations.md](docs/limitations.md) | Candid list of gaps across sim-to-real, physics, safety, fleet control, and interfaces |
 | [docs/api.md](docs/api.md) | Fleet manager REST endpoints and `/ws` snapshot contract |
-| [docs/ros2.md](docs/ros2.md) | Experimental ROS 2 Lyrical bridge (`slam_toolbox`, Nav2) and Gazebo SDF export |
+| [docs/ros2.md](docs/ros2.md) | Experimental ROS 2 Lyrical bridge (`slam_toolbox`, Nav2) and the Gazebo world export |
 
 ### Repository layout
 

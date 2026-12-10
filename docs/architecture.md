@@ -24,7 +24,7 @@ flowchart LR
   B(("MQTT broker"))
   subgraph FM["Fleet manager process (openfleet fleet)"]
     O["Transport orders"]
-    DI["Dispatcher<br/>baseline | AI (RL policy, ONNX)"]
+    DI["Dispatcher<br/>baseline | AI (evolution strategy, ONNX)"]
     T["Traffic control<br/>node reservation = VDA base/horizon"]
     H["Predictive maintenance & battery<br/>(LightGBM)"]
     API["REST + WebSocket API"]

@@ -4,7 +4,7 @@ A dispatcher is called every time the fleet situation changes (a robot becomes
 idle, a task is created, a charge finishes...). It receives an immutable snapshot
 and returns decisions for *idle* robots only. The same dispatcher object runs in:
 
-  * `openfleet.dispatch.fastsim` — event-driven abstract simulator used for RL
+  * `openfleet.dispatch.fastsim` — event-driven abstract simulator used for
     training and large statistical benchmarks (thousands of tasks per second);
   * `openfleet.fleet.manager` — the real fleet manager driving the full simulation
     over VDA 5050.

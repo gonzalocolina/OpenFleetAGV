@@ -61,7 +61,7 @@ def _demand_from_code() -> tuple[tuple[tuple[str, str, float], ...], tuple[float
 
 FLOWS, HOURLY_PROFILE = _demand_from_code()
 
-# Reward / cost signal used by the RL environment
+# Shift cost, one term of the evolution strategy's fitness (scripts/train_dispatch.py)
 PRIORITY_WEIGHT = {1: 1.0, 2: 1.5, 3: 2.5}
 COST_TIME_UNIT = 100.0  # s of one open normal-priority task = 1 cost unit
 COST_SLA_MISS = 2.0

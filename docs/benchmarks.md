@@ -39,7 +39,7 @@ environment managed by `uv` stays CPU-only so that the demo and CI never depend 
 
 ## The tables
 
-These are the full-system runs. `scripts/render_readme.py` fills the marked blocks from the JSON in `results/`. Type a number in here and the next run will overwrite it.
+These are the full-system runs. `scripts/render_readme.py` fills the marked blocks from the JSON in `results/`.
 
 At the usual load, the learned dispatcher does not pull away from "nearest free robot". The spread is in the first table. Higher load and a lossy network are underneath. Reading the intervals matters more than the means. What this simulation is not is in [limitations.md](limitations.md).
 

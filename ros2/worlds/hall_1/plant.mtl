@@ -1,0 +1,1819 @@
+newmtl c06366c
+Kd 0.024 0.212 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c0c3c84
+Kd 0.047 0.235 0.518
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c0c4890
+Kd 0.047 0.282 0.565
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c0c4e96
+Kd 0.047 0.306 0.588
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c121812
+Kd 0.071 0.094 0.071
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c123c7e
+Kd 0.071 0.235 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c124884
+Kd 0.071 0.282 0.518
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c12488a
+Kd 0.071 0.282 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c124e84
+Kd 0.071 0.306 0.518
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c1254a8
+Kd 0.071 0.329 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c125a8a
+Kd 0.071 0.353 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c184e24
+Kd 0.094 0.306 0.141
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c184e9c
+Kd 0.094 0.306 0.612
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c18e43c
+Kd 0.094 0.894 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c1e1e1e
+Kd 0.118 0.118 0.118
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c1e4e7e
+Kd 0.118 0.306 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c1e4e8a
+Kd 0.118 0.306 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c1e602a
+Kd 0.118 0.376 0.165
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c1e60a2
+Kd 0.118 0.376 0.635
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c245a90
+Kd 0.141 0.353 0.565
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c248436
+Kd 0.141 0.518 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c248442
+Kd 0.141 0.518 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c24903c
+Kd 0.141 0.565 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c2a2a2a
+Kd 0.165 0.165 0.165
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c2a2a30
+Kd 0.165 0.165 0.188
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c2a3630
+Kd 0.165 0.212 0.188
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c2a4e96
+Kd 0.165 0.306 0.588
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c2a5a8a
+Kd 0.165 0.353 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c2a60a2
+Kd 0.165 0.376 0.635
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c2a6c9c
+Kd 0.165 0.424 0.612
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c2ac048
+Kd 0.165 0.753 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c30302a
+Kd 0.188 0.188 0.165
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c303030
+Kd 0.188 0.188 0.188
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c303c36
+Kd 0.188 0.235 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c304e90
+Kd 0.188 0.306 0.565
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c305a9c
+Kd 0.188 0.353 0.612
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c30669c
+Kd 0.188 0.400 0.612
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c307e36
+Kd 0.188 0.494 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c308436
+Kd 0.188 0.518 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c30904e
+Kd 0.188 0.565 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c30968a
+Kd 0.188 0.588 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c362a36
+Kd 0.212 0.165 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c36362a
+Kd 0.212 0.212 0.165
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c363636
+Kd 0.212 0.212 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c363c30
+Kd 0.212 0.235 0.188
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c363c48
+Kd 0.212 0.235 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c364242
+Kd 0.212 0.259 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c36609c
+Kd 0.212 0.376 0.612
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c366c3c
+Kd 0.212 0.424 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c36783c
+Kd 0.212 0.471 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c36844e
+Kd 0.212 0.518 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c368a48
+Kd 0.212 0.541 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c369042
+Kd 0.212 0.565 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c3c609c
+Kd 0.235 0.376 0.612
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c3c8448
+Kd 0.235 0.518 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c3c9048
+Kd 0.235 0.565 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c3c904e
+Kd 0.235 0.565 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c3c965a
+Kd 0.235 0.588 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c42363c
+Kd 0.259 0.212 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c424242
+Kd 0.259 0.259 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c4272ae
+Kd 0.259 0.447 0.682
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c42843c
+Kd 0.259 0.518 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c428a36
+Kd 0.259 0.541 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c428a48
+Kd 0.259 0.541 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c429c4e
+Kd 0.259 0.612 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c429c5a
+Kd 0.259 0.612 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c484242
+Kd 0.282 0.259 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c487236
+Kd 0.282 0.447 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c489042
+Kd 0.282 0.565 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c4e4848
+Kd 0.306 0.282 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c4e4e42
+Kd 0.306 0.306 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c4e4e48
+Kd 0.306 0.306 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c4e7854
+Kd 0.306 0.471 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c4e9c42
+Kd 0.306 0.612 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c54545a
+Kd 0.329 0.329 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c545a5a
+Kd 0.329 0.353 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c5a2a72
+Kd 0.353 0.165 0.447
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c5a5454
+Kd 0.353 0.329 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c5a5a42
+Kd 0.353 0.353 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c5a605a
+Kd 0.353 0.376 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c5a6066
+Kd 0.353 0.376 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c5ae43c
+Kd 0.353 0.894 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c602a6c
+Kd 0.376 0.165 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c605a4e
+Kd 0.376 0.353 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c605a60
+Kd 0.376 0.353 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c606060
+Kd 0.376 0.376 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c60ba96
+Kd 0.376 0.729 0.588
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c664e84
+Kd 0.400 0.306 0.518
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c666060
+Kd 0.400 0.376 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c66665a
+Kd 0.400 0.400 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c66666c
+Kd 0.400 0.400 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c6c3cde
+Kd 0.424 0.235 0.871
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c6c9060
+Kd 0.424 0.565 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c726c66
+Kd 0.447 0.424 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c727272
+Kd 0.447 0.447 0.447
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c785436
+Kd 0.471 0.329 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c78543c
+Kd 0.471 0.329 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c7e1eea
+Kd 0.494 0.118 0.918
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c7e663c
+Kd 0.494 0.400 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c7e6642
+Kd 0.494 0.400 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c7e6c48
+Kd 0.494 0.424 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c7e8a24
+Kd 0.494 0.541 0.141
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c7ebaa8
+Kd 0.494 0.729 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c845442
+Kd 0.518 0.329 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c846048
+Kd 0.518 0.376 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c846636
+Kd 0.518 0.400 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c846642
+Kd 0.518 0.400 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c849096
+Kd 0.518 0.565 0.588
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c8a2a2a
+Kd 0.541 0.165 0.165
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c8a6030
+Kd 0.541 0.376 0.188
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c8a6048
+Kd 0.541 0.376 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c8a6c48
+Kd 0.541 0.424 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c8a6c4e
+Kd 0.541 0.424 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c8a7248
+Kd 0.541 0.447 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c8a784e
+Kd 0.541 0.471 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c8a7e72
+Kd 0.541 0.494 0.447
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c8a8478
+Kd 0.541 0.518 0.471
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c906042
+Kd 0.565 0.376 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c906c42
+Kd 0.565 0.424 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c907236
+Kd 0.565 0.447 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c90724e
+Kd 0.565 0.447 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c907e72
+Kd 0.565 0.494 0.447
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c908472
+Kd 0.565 0.518 0.447
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c908a8a
+Kd 0.565 0.541 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c90a2a8
+Kd 0.565 0.635 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c90a818
+Kd 0.565 0.659 0.094
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c966036
+Kd 0.588 0.376 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c966c30
+Kd 0.588 0.424 0.188
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c966c48
+Kd 0.588 0.424 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c967248
+Kd 0.588 0.447 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c967836
+Kd 0.588 0.471 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c96847e
+Kd 0.588 0.518 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c968a7e
+Kd 0.588 0.541 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c968a8a
+Kd 0.588 0.541 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c96908a
+Kd 0.588 0.565 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c969090
+Kd 0.588 0.565 0.565
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c96967e
+Kd 0.588 0.588 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c969690
+Kd 0.588 0.588 0.565
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c969696
+Kd 0.588 0.588 0.588
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c969ca8
+Kd 0.588 0.612 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c96a8ae
+Kd 0.588 0.659 0.682
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c362a
+Kd 0.612 0.212 0.165
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c4836
+Kd 0.612 0.282 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c6c36
+Kd 0.612 0.424 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c6c48
+Kd 0.612 0.424 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c783c
+Kd 0.612 0.471 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c7e4e
+Kd 0.612 0.494 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c7e7e
+Kd 0.612 0.494 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c844e
+Kd 0.612 0.518 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c8a7e
+Kd 0.612 0.541 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c8a84
+Kd 0.612 0.541 0.518
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c908a
+Kd 0.612 0.565 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c9090
+Kd 0.612 0.565 0.565
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c9690
+Kd 0.612 0.588 0.565
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl c9c9696
+Kd 0.612 0.588 0.588
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca24842
+Kd 0.635 0.282 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca25460
+Kd 0.635 0.329 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca27242
+Kd 0.635 0.447 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca2783c
+Kd 0.635 0.471 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca27842
+Kd 0.635 0.471 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca27e42
+Kd 0.635 0.494 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca27e4e
+Kd 0.635 0.494 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca28454
+Kd 0.635 0.518 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca28a54
+Kd 0.635 0.541 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca2905a
+Kd 0.635 0.565 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca29090
+Kd 0.635 0.565 0.565
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca29696
+Kd 0.635 0.588 0.588
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca2a8a8
+Kd 0.635 0.659 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca83036
+Kd 0.659 0.188 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca84236
+Kd 0.659 0.259 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca84848
+Kd 0.659 0.282 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca8484e
+Kd 0.659 0.282 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca854c6
+Kd 0.659 0.329 0.776
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca87248
+Kd 0.659 0.447 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca87848
+Kd 0.659 0.471 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca87e42
+Kd 0.659 0.494 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca87e48
+Kd 0.659 0.494 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca87e54
+Kd 0.659 0.494 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca87e5a
+Kd 0.659 0.494 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca88448
+Kd 0.659 0.518 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca8844e
+Kd 0.659 0.518 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca88a4e
+Kd 0.659 0.541 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca88a5a
+Kd 0.659 0.541 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca88a60
+Kd 0.659 0.541 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca89066
+Kd 0.659 0.565 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca89c5a
+Kd 0.659 0.612 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ca8a8a8
+Kd 0.659 0.659 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae1e18
+Kd 0.682 0.118 0.094
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae3630
+Kd 0.682 0.212 0.188
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae363c
+Kd 0.682 0.212 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae3c3c
+Kd 0.682 0.235 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae7e42
+Kd 0.682 0.494 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae8454
+Kd 0.682 0.518 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae845a
+Kd 0.682 0.518 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae8a4e
+Kd 0.682 0.541 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae8a54
+Kd 0.682 0.541 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae8a60
+Kd 0.682 0.541 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae965a
+Kd 0.682 0.588 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae9660
+Kd 0.682 0.588 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae9c54
+Kd 0.682 0.612 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cae9ca2
+Kd 0.682 0.612 0.635
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl caea26c
+Kd 0.682 0.635 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl caeaeae
+Kd 0.682 0.682 0.682
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl caebaae
+Kd 0.682 0.729 0.682
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb418d8
+Kd 0.706 0.094 0.847
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb41e1e
+Kd 0.706 0.118 0.118
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb43c42
+Kd 0.706 0.235 0.259
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb44e4e
+Kd 0.706 0.306 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb48448
+Kd 0.706 0.518 0.282
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb4844e
+Kd 0.706 0.518 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb48a4e
+Kd 0.706 0.541 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb48a5a
+Kd 0.706 0.541 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb49054
+Kd 0.706 0.565 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb4905a
+Kd 0.706 0.565 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb49060
+Kd 0.706 0.565 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb4965a
+Kd 0.706 0.588 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb49660
+Kd 0.706 0.588 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb49666
+Kd 0.706 0.588 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb49c66
+Kd 0.706 0.612 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb4a2a2
+Kd 0.706 0.635 0.635
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb4a2a8
+Kd 0.706 0.635 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb4a86c
+Kd 0.706 0.659 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb4b484
+Kd 0.706 0.706 0.518
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb4b48a
+Kd 0.706 0.706 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cb4c078
+Kd 0.706 0.753 0.471
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cba483c
+Kd 0.729 0.282 0.235
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cba905a
+Kd 0.729 0.565 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cba9066
+Kd 0.729 0.565 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cba966c
+Kd 0.729 0.588 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cba9c5a
+Kd 0.729 0.612 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cba9c66
+Kd 0.729 0.612 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbaa260
+Kd 0.729 0.635 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbaa272
+Kd 0.729 0.635 0.447
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbaa86c
+Kd 0.729 0.659 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbaa878
+Kd 0.729 0.659 0.471
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbaa87e
+Kd 0.729 0.659 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbaa8a8
+Kd 0.729 0.659 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbaa8ae
+Kd 0.729 0.659 0.682
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbaae7e
+Kd 0.729 0.682 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbaaea2
+Kd 0.729 0.682 0.635
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbab472
+Kd 0.729 0.706 0.447
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cbac6b4
+Kd 0.729 0.776 0.706
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc02a2a
+Kd 0.753 0.165 0.165
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0484e
+Kd 0.753 0.282 0.306
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc09660
+Kd 0.753 0.588 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc09672
+Kd 0.753 0.588 0.447
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc09c54
+Kd 0.753 0.612 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc09c60
+Kd 0.753 0.612 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc09c6c
+Kd 0.753 0.612 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0a25a
+Kd 0.753 0.635 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0a26c
+Kd 0.753 0.635 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0a860
+Kd 0.753 0.659 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0a872
+Kd 0.753 0.659 0.447
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0a8ae
+Kd 0.753 0.659 0.682
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0ae78
+Kd 0.753 0.682 0.471
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0b49c
+Kd 0.753 0.706 0.612
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0b4a2
+Kd 0.753 0.706 0.635
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0b4c0
+Kd 0.753 0.706 0.753
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0c0b4
+Kd 0.753 0.753 0.706
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0c0c0
+Kd 0.753 0.753 0.753
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0c6c6
+Kd 0.753 0.776 0.776
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0c6d8
+Kd 0.753 0.776 0.847
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc0ccb4
+Kd 0.753 0.800 0.706
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc63030
+Kd 0.776 0.188 0.188
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc67e1e
+Kd 0.776 0.494 0.118
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6965a
+Kd 0.776 0.588 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc69666
+Kd 0.776 0.588 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6a266
+Kd 0.776 0.635 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6a26c
+Kd 0.776 0.635 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6a866
+Kd 0.776 0.659 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6a86c
+Kd 0.776 0.659 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6a878
+Kd 0.776 0.659 0.471
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6a88a
+Kd 0.776 0.659 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6ae78
+Kd 0.776 0.682 0.471
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6ae7e
+Kd 0.776 0.682 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6b46c
+Kd 0.776 0.706 0.424
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6b48a
+Kd 0.776 0.706 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6b4a2
+Kd 0.776 0.706 0.635
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6ba7e
+Kd 0.776 0.729 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6baa8
+Kd 0.776 0.729 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6bac6
+Kd 0.776 0.729 0.776
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6c0c6
+Kd 0.776 0.753 0.776
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6c6c0
+Kd 0.776 0.776 0.753
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6ccc6
+Kd 0.776 0.800 0.776
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6ccd2
+Kd 0.776 0.800 0.824
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cc6d2d2
+Kd 0.776 0.824 0.824
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ccc2a2a
+Kd 0.800 0.165 0.165
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ccc5472
+Kd 0.800 0.329 0.447
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ccc9c66
+Kd 0.800 0.612 0.400
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ccca860
+Kd 0.800 0.659 0.376
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ccca87e
+Kd 0.800 0.659 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cccae78
+Kd 0.800 0.682 0.471
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cccae7e
+Kd 0.800 0.682 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cccae8a
+Kd 0.800 0.682 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cccb47e
+Kd 0.800 0.706 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cccba90
+Kd 0.800 0.729 0.565
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cccbab4
+Kd 0.800 0.729 0.706
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cccc6c0
+Kd 0.800 0.776 0.753
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ccccccc
+Kd 0.800 0.800 0.800
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cccccd2
+Kd 0.800 0.800 0.824
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2a818
+Kd 0.824 0.659 0.094
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2a87e
+Kd 0.824 0.659 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2ae96
+Kd 0.824 0.682 0.588
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2b484
+Kd 0.824 0.706 0.518
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2ba7e
+Kd 0.824 0.729 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2baae
+Kd 0.824 0.729 0.682
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2c08a
+Kd 0.824 0.753 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2c0a8
+Kd 0.824 0.753 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2c0ae
+Kd 0.824 0.753 0.682
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2c0cc
+Kd 0.824 0.753 0.800
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2c6b4
+Kd 0.824 0.776 0.706
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2c6cc
+Kd 0.824 0.776 0.800
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2cccc
+Kd 0.824 0.800 0.800
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2d2ae
+Kd 0.824 0.824 0.682
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2d2ba
+Kd 0.824 0.824 0.729
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2d8c6
+Kd 0.824 0.847 0.776
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2d8cc
+Kd 0.824 0.847 0.800
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd2d8d8
+Kd 0.824 0.847 0.847
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd88a30
+Kd 0.847 0.541 0.188
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd8ae90
+Kd 0.847 0.682 0.565
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd8b478
+Kd 0.847 0.706 0.471
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd8c08a
+Kd 0.847 0.753 0.541
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd8c6a8
+Kd 0.847 0.776 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd8c6b4
+Kd 0.847 0.776 0.706
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd8c6d8
+Kd 0.847 0.776 0.847
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd8ccd2
+Kd 0.847 0.800 0.824
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cd8e4de
+Kd 0.847 0.894 0.871
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cde8436
+Kd 0.871 0.518 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cde9054
+Kd 0.871 0.565 0.329
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cdeb41e
+Kd 0.871 0.706 0.118
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cdeba18
+Kd 0.871 0.729 0.094
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cdec6a8
+Kd 0.871 0.776 0.659
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cded2c0
+Kd 0.871 0.824 0.753
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cded2c6
+Kd 0.871 0.824 0.776
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cded8d8
+Kd 0.871 0.847 0.847
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cdedee4
+Kd 0.871 0.871 0.894
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cdee4e4
+Kd 0.871 0.894 0.894
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ce4305a
+Kd 0.894 0.188 0.353
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ce46c06
+Kd 0.894 0.424 0.024
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ce49024
+Kd 0.894 0.565 0.141
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ce4a82a
+Kd 0.894 0.659 0.165
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ce4ba1e
+Kd 0.894 0.729 0.118
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ce4c630
+Kd 0.894 0.776 0.188
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ce4d2ba
+Kd 0.894 0.824 0.729
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ce4d2d2
+Kd 0.894 0.824 0.824
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ce4e4e4
+Kd 0.894 0.894 0.894
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ce4f0d8
+Kd 0.894 0.941 0.847
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cea187e
+Kd 0.918 0.094 0.494
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cea7212
+Kd 0.918 0.447 0.071
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cea8a1e
+Kd 0.918 0.541 0.118
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ceab41e
+Kd 0.918 0.706 0.118
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ceaba36
+Kd 0.918 0.729 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ceac012
+Kd 0.918 0.753 0.071
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ceac036
+Kd 0.918 0.753 0.212
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ceac096
+Kd 0.918 0.753 0.588
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ceaeae4
+Kd 0.918 0.918 0.894
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl ceaf0e4
+Kd 0.918 0.941 0.894
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cf07818
+Kd 0.941 0.471 0.094
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cf0b41e
+Kd 0.941 0.706 0.118
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cf0c018
+Kd 0.941 0.753 0.094
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cf0c612
+Kd 0.941 0.776 0.071
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cf6cc1e
+Kd 0.965 0.800 0.118
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cf6cc24
+Kd 0.965 0.800 0.141
+Ka 0 0 0
+Ks 0 0 0
+
+newmtl cfcba30
+Kd 0.988 0.729 0.188
+Ka 0 0 0
+Ks 0 0 0

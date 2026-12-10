@@ -72,10 +72,10 @@ So the learned dispatcher pays off in a fleet that is short of robots at peak ti
 
 The core is the project's own simulator, not Gazebo. It has to run six robots with lidar and cameras faster than real time on a laptop CPU, give the same numbers on any machine, and expose ground truth for every metric (localisation error, docking alignment, clearance to people). Gazebo with six camera sensors needs a GPU to render at useful rates ([docs/decisions.md §1–2](docs/decisions.md)).
 
-ROS 2 is an interoperability layer on top. The [`ros2/`](ros2) bridge publishes `/clock`, `scan`, `odom` and TF and accepts `cmd_vel`, so that slam_toolbox mapped the hall and Nav2 reached its goals unchanged, with one robot. The hall also exports to a Gazebo world, which loads and renders in Gazebo Sim 10 (Jetty). It holds the static geometry only: no robots and no `ros_gz` bridge. Details are in [docs/ros2.md](docs/ros2.md).
+ROS 2 is an interoperability layer on top. The [`ros2/`](ros2) bridge publishes `/clock`, `scan`, `odom` and TF and accepts `cmd_vel`, so that slam_toolbox mapped the hall and Nav2 reached its goals unchanged, with one robot. The hall also exports to a Gazebo world with the same meshes and floor markings the onboard cameras see, and it loads and renders in Gazebo Sim 10 (Jetty). It is static: in the picture below the robots, people and loads are props, and there is no `ros_gz` bridge. Details are in [docs/ros2.md](docs/ros2.md).
 
 <p align="center">
-  <img src="docs/img/gazebo_hall_1.png" alt="The exported warehouse hall rendered by Gazebo Sim 10: racks, columns, conveyors and chargers inside the walls" width="70%">
+  <img src="docs/img/gazebo_hall_1.png" alt="The warehouse hall rendered by Gazebo Sim 10: racks with stored goods, painted lanes and walkways, docks, production lines and kitting, with robots, people and loads placed as static props" width="70%">
 </p>
 
 ---

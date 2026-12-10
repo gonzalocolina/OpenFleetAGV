@@ -156,20 +156,27 @@ The environment sets `ROS_DOMAIN_ID=42` and restricts discovery to the local hos
 ### Gazebo world
 
 ```bash
-pixi run export-sdf          # worlds/hall_1.sdf
+pixi run export-sdf          # worlds/hall_1.sdf + meshes in worlds/hall_1/
 pixi run -e sdf check-sdf    # gz sdf -k
 pixi run -e gazebo gz-world  # open it in Gazebo Sim (needs a display)
-pixi run -e gazebo gz-shot   # headless: render docs/img/gazebo_hall_1.png
+pixi run export-props && pixi run -e gazebo gz-shot   # headless: render docs/img/gazebo_hall_1.png
 ```
 
 ![The exported hall in Gazebo Sim 10](img/gazebo_hall_1.png)
+
+`tools/export_sdf.py` writes one static model per obstacle of `maps/hall_1.layout.json`. The visuals
+are the meshes the onboard camera renderer draws (open racks with beams and stored goods, wall
+cladding, dock doors, conveyors, chargers, kitting benches, aisle signs), written as OBJ, and the
+floor carries the same painted lanes, zones, walkways and load spots. The collisions stay the solid
+boxes the simulator's 2D lidar sees. For the picture, `export-props` adds robots, people, forklifts
+and loads as static, visual-only props; the committed world has none of them.
 
 The world loads in Gazebo Sim 10.7.0 (Jetty, conda-forge) with no warnings, and the server ran
 2000 physics iterations on it. The image above was rendered by Gazebo itself: `tools/gz_screenshot.py`
 adds a static camera and the Sensors system to a copy of the world and runs the server headless
 (ogre2 over EGL on the laptop's integrated GPU). The GUI was not opened, since the machine has no
-display. It contains the static geometry only: racks are solid blocks, and there is no robot model,
-sensor or `ros_gz` configuration, so ROS 2 still talks to the project's own simulator.
+display. Nothing moves in it: there is no robot model, sensor or `ros_gz` configuration, so ROS 2
+still talks to the project's own simulator.
 
 ## Verification
 
@@ -244,7 +251,8 @@ The goal checker accepts 0.2 m, so these errors include that tolerance and the A
 * `pixi run smoke-test` passed: two robots (`amr_01`, `crt_01`), scan geometry and frames, TF
   chains, ground-truth map equal to the layout, odometry starting at zero, only the commanded
   robot moving, the watchdog, with both `TwistStamped` and `Twist`.
-* `gz sdf -k worlds/hall_1.sdf` reported `Valid.` (31 static models).
+* `gz sdf -k worlds/hall_1.sdf` reported `Valid.` (43 static models: 30 obstacles, the floor and
+  12 aisle signs).
 
 The Python sources were auto-formatted after the SLAM and Nav2 runs; the build, smoke test,
 map evaluation and SDF export were run again afterwards.
@@ -265,8 +273,8 @@ map evaluation and SDF export were run again afterwards.
 * The scripted tour uses ground truth to steer, by design. SLAM and AMCL never see it.
 * `/ground_truth_map` covers the inside of the hall, so the north and east outer walls fall
   outside it (the evaluation adds them back).
-* The SDF world loads and renders in Gazebo Sim 10, but holds static geometry only. Racks are
-  solid blocks, and there is no robot model, sensor or `ros_gz` configuration.
+* The SDF world loads and renders in Gazebo Sim 10, but holds static geometry only. Racks look
+  open but collide as solid blocks, and there is no robot model, sensor or `ros_gz` configuration.
 * RViz was not used (headless machine). `linux-64` only.
 
 ## Note on layout revisions

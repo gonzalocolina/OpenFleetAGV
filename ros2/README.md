@@ -24,7 +24,7 @@ pixi run slam           # map the hall with slam_toolbox, save to maps/, exit (s
 pixi run eval-map       # score the map against ground truth
 pixi run nav            # Nav2 goal on the saved map
 pixi run export-sdf && pixi run -e sdf check-sdf   # Gazebo world of the hall
-pixi run -e gazebo gz-shot                          # load it in Gazebo Sim, save a rendered frame
+pixi run export-props && pixi run -e gazebo gz-shot # load it in Gazebo Sim, save a rendered frame
 ```
 
 `pixi run slam` and `eval-map` overwrite the committed map and result image.
@@ -40,7 +40,7 @@ pixi run -e gazebo gz-shot                          # load it in Gazebo Sim, sav
 | `openfleet_ros/config/` | slam_toolbox and Nav2 parameters |
 | `tools/` | map evaluation, topic rates, smoke test, SDF export, Gazebo screenshot |
 | `maps/` | map saved by slam_toolbox (`map_server` format) |
-| `worlds/hall_1.sdf` | exported Gazebo world |
+| `worlds/hall_1.sdf`, `worlds/hall_1/` | exported Gazebo world and its meshes |
 | `results.json` | measured numbers |
 
 ## Headline results (headless, no GPU)

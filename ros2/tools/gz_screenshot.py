@@ -1,12 +1,12 @@
 #!/usr/bin/env python
 """Load the exported world in Gazebo Sim and save one rendered frame of it.
 
-    pixi run -e gazebo gz-shot
+    pixi run export-props        # the world with robots, people and loads as props
+    pixi run -e gazebo gz-shot   # renders docs/img/gazebo_hall_1.png
 
 Works without a display: a copy of the world gets a static camera above the hall and
-the Sensors system, the server runs headless (ogre2, EGL) and the camera writes
-its frames to disk. The last frame is kept. The
-committed world file is not modified.
+the Sensors system, the server runs headless (ogre2, EGL) and the camera writes its
+frames to disk. The last frame is kept. The exported world itself is not modified.
 """
 
 from __future__ import annotations
@@ -61,12 +61,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--world", type=Path, default=Path("worlds/hall_1.sdf"))
+    parser.add_argument("--world", type=Path, default=Path("build/shot/hall_1.sdf"))
     parser.add_argument("--out", type=Path, default=Path("../docs/img/gazebo_hall_1.png"))
-    parser.add_argument("--eye", type=float, nargs=3, default=(-5.0, -11.0, 30.0))
-    parser.add_argument("--target", type=float, nargs=3, default=(26.0, 16.0, 0.0))
+    parser.add_argument("--eye", type=float, nargs=3, default=(25.0, -4.0, 40.0))
+    parser.add_argument("--target", type=float, nargs=3, default=(25.0, 14.0, 0.0))
     parser.add_argument("--size", type=int, nargs=2, default=(1600, 900))
-    parser.add_argument("--hfov", type=float, default=1.15)
+    parser.add_argument("--hfov", type=float, default=1.2)
     parser.add_argument("--frames", type=int, default=3, help="frames to render; the last is kept")
     args = parser.parse_args()
 
@@ -78,14 +78,10 @@ def main() -> None:
     add_plugin(world, "gz-sim-physics-system", "gz::sim::systems::Physics")
     add_plugin(world, "gz-sim-scene-broadcaster-system", "gz::sim::systems::SceneBroadcaster")
     add_plugin(world, "gz-sim-sensors-system", "gz::sim::systems::Sensors", render_engine="ogre2")
-    scene = world.find("scene")
-    if scene is None:
-        scene = ET.SubElement(world, "scene")
-    for tag, text in (("ambient", "0.55 0.55 0.55 1"), ("background", "0.82 0.86 0.9 1")):
-        element = scene.find(tag)
-        if element is None:
-            element = ET.SubElement(scene, tag)
-        element.text = text
+    # The copy lives in a temporary folder: point relative mesh URIs back at the world's folder.
+    for uri in world.iter("uri"):
+        if uri.text and "://" not in uri.text and not uri.text.startswith("/"):
+            uri.text = str((args.world.parent / uri.text).resolve())
 
     with tempfile.TemporaryDirectory(prefix="gz_shot_") as tmp:
         frames = Path(tmp) / "frames"

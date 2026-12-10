@@ -46,6 +46,8 @@ pyyaml = "*"
 [tasks]
 build = "colcon build --base-paths openfleet_ros"
 export-sdf = "python tools/export_sdf.py -o worlds/hall_1.sdf"
+# Same world with robots, people, forklifts and loads as static props, for `pixi run -e gazebo gz-shot`.
+export-props = "python tools/export_sdf.py --props -o build/shot/hall_1.sdf"
 slam = { cmd = "bash -c 'source install/setup.bash && ros2 launch openfleet_ros slam.launch.py'", depends-on = ["build"] }
 eval-map = "python tools/eval_map.py maps/hall_1_slam_toolbox.yaml"
 smoke-test = { cmd = "bash -c 'source install/setup.bash && ROS_DOMAIN_ID=43 python tools/smoke_test.py'", depends-on = ["build"] }
@@ -66,7 +68,7 @@ gz-tools = "*"
 
 [feature.gazebo.tasks]
 gz-world = "gz sim -v 3 worlds/hall_1.sdf"
-gz-shot = "python tools/gz_screenshot.py --world worlds/hall_1.sdf --out ../docs/img/gazebo_hall_1.png"
+gz-shot = "python tools/gz_screenshot.py --world build/shot/hall_1.sdf --out ../docs/img/gazebo_hall_1.png"
 
 [environments]
 sdf = { features = ["sdf"], no-default-feature = true }

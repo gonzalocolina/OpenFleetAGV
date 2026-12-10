@@ -1,17 +1,22 @@
 <?xml version='1.0' encoding='utf-8'?>
 <sdf version="1.9">
   <world name="hall_1">
+    <scene>
+      <ambient>0.45 0.45 0.47 1</ambient>
+      <background>0.82 0.86 0.9 1</background>
+    </scene>
     <light name="sun" type="directional">
-      <pose>0 0 10 0 0 0</pose>
-      <diffuse>0.8 0.8 0.8 1</diffuse>
-      <specular>0.2 0.2 0.2 1</specular>
-      <direction>-0.4 0.2 -0.9</direction>
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 20 0 0 0</pose>
+      <diffuse>0.85 0.85 0.82 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <direction>0.3 0.45 -0.85</direction>
     </light>
     <model name="floor">
       <static>true</static>
-      <pose>25 15 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>25 15 0 0 0 0</pose>
           <geometry>
             <plane>
               <normal>0 0 1</normal>
@@ -21,23 +26,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <plane>
-              <normal>0 0 1</normal>
-              <size>52 32</size>
-            </plane>
+            <mesh>
+              <uri>hall_1/floor.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.6 0.6 0.6 1</ambient>
-            <diffuse>0.6 0.6 0.6 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="wall_s">
       <static>true</static>
-      <pose>25 -0.15 4 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>25 -0.15 4 0 0 0</pose>
           <geometry>
             <box>
               <size>50.6 0.3 8</size>
@@ -46,22 +47,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>50.6 0.3 8</size>
-            </box>
+            <mesh>
+              <uri>hall_1/wall_s.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.75 0.75 0.72 1</ambient>
-            <diffuse>0.75 0.75 0.72 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="wall_n">
       <static>true</static>
-      <pose>25 30.15 4 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>25 30.15 4 0 0 0</pose>
           <geometry>
             <box>
               <size>50.6 0.3 8</size>
@@ -70,22 +68,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>50.6 0.3 8</size>
-            </box>
+            <mesh>
+              <uri>hall_1/wall_n.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.75 0.75 0.72 1</ambient>
-            <diffuse>0.75 0.75 0.72 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="wall_w">
       <static>true</static>
-      <pose>-0.15 15 4 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>-0.15 15 4 0 0 0</pose>
           <geometry>
             <box>
               <size>0.3 30 8</size>
@@ -94,22 +89,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.3 30 8</size>
-            </box>
+            <mesh>
+              <uri>hall_1/wall_w.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.75 0.75 0.72 1</ambient>
-            <diffuse>0.75 0.75 0.72 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="wall_e">
       <static>true</static>
-      <pose>50.15 15 4 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>50.15 15 4 0 0 0</pose>
           <geometry>
             <box>
               <size>0.3 30 8</size>
@@ -118,22 +110,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.3 30 8</size>
-            </box>
+            <mesh>
+              <uri>hall_1/wall_e.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.75 0.75 0.72 1</ambient>
-            <diffuse>0.75 0.75 0.72 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="column_1">
       <static>true</static>
-      <pose>11 8.2 4 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>11 8.2 4 0 0 0</pose>
           <geometry>
             <box>
               <size>0.4 0.4 8</size>
@@ -142,22 +131,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.4 0.4 8</size>
-            </box>
+            <mesh>
+              <uri>hall_1/column_1.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.45 0.45 0.45 1</ambient>
-            <diffuse>0.45 0.45 0.45 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="column_2">
       <static>true</static>
-      <pose>23 8.2 4 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>23 8.2 4 0 0 0</pose>
           <geometry>
             <box>
               <size>0.4 0.4 8</size>
@@ -166,22 +152,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.4 0.4 8</size>
-            </box>
+            <mesh>
+              <uri>hall_1/column_2.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.45 0.45 0.45 1</ambient>
-            <diffuse>0.45 0.45 0.45 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="column_3">
       <static>true</static>
-      <pose>35 8.2 4 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>35 8.2 4 0 0 0</pose>
           <geometry>
             <box>
               <size>0.4 0.4 8</size>
@@ -190,22 +173,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.4 0.4 8</size>
-            </box>
+            <mesh>
+              <uri>hall_1/column_3.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.45 0.45 0.45 1</ambient>
-            <diffuse>0.45 0.45 0.45 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="column_4">
       <static>true</static>
-      <pose>35 17 4 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>35 17 4 0 0 0</pose>
           <geometry>
             <box>
               <size>0.4 0.4 8</size>
@@ -214,22 +194,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.4 0.4 8</size>
-            </box>
+            <mesh>
+              <uri>hall_1/column_4.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.45 0.45 0.45 1</ambient>
-            <diffuse>0.45 0.45 0.45 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="column_5">
       <static>true</static>
-      <pose>15 27.6 4 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>12 29.4 4 0 0 0</pose>
           <geometry>
             <box>
               <size>0.4 0.4 8</size>
@@ -238,22 +215,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.4 0.4 8</size>
-            </box>
+            <mesh>
+              <uri>hall_1/column_5.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.45 0.45 0.45 1</ambient>
-            <diffuse>0.45 0.45 0.45 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="column_6">
       <static>true</static>
-      <pose>35 27.6 4 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>35 27.6 4 0 0 0</pose>
           <geometry>
             <box>
               <size>0.4 0.4 8</size>
@@ -262,22 +236,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.4 0.4 8</size>
-            </box>
+            <mesh>
+              <uri>hall_1/column_6.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.45 0.45 0.45 1</ambient>
-            <diffuse>0.45 0.45 0.45 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="dock_door_1">
       <static>true</static>
-      <pose>8 0.1 2 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>8 0.1 2 0 0 0</pose>
           <geometry>
             <box>
               <size>3 0.2 4</size>
@@ -286,22 +257,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>3 0.2 4</size>
-            </box>
+            <mesh>
+              <uri>hall_1/dock_door_1.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.85 0.6 0.1 1</ambient>
-            <diffuse>0.85 0.6 0.1 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="dock_door_2">
       <static>true</static>
-      <pose>14 0.1 2 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>14 0.1 2 0 0 0</pose>
           <geometry>
             <box>
               <size>3 0.2 4</size>
@@ -310,22 +278,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>3 0.2 4</size>
-            </box>
+            <mesh>
+              <uri>hall_1/dock_door_2.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.85 0.6 0.1 1</ambient>
-            <diffuse>0.85 0.6 0.1 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="dock_door_3">
       <static>true</static>
-      <pose>20 0.1 2 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>20 0.1 2 0 0 0</pose>
           <geometry>
             <box>
               <size>3 0.2 4</size>
@@ -334,22 +299,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>3 0.2 4</size>
-            </box>
+            <mesh>
+              <uri>hall_1/dock_door_3.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.85 0.6 0.1 1</ambient>
-            <diffuse>0.85 0.6 0.1 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="dock_door_4">
       <static>true</static>
-      <pose>26 0.1 2 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>26 0.1 2 0 0 0</pose>
           <geometry>
             <box>
               <size>3 0.2 4</size>
@@ -358,22 +320,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>3 0.2 4</size>
-            </box>
+            <mesh>
+              <uri>hall_1/dock_door_4.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.85 0.6 0.1 1</ambient>
-            <diffuse>0.85 0.6 0.1 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="rack_1a">
       <static>true</static>
-      <pose>10.75 10.6 3 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>10.75 10.6 3 0 0 0</pose>
           <geometry>
             <box>
               <size>11.5 1.2 6</size>
@@ -382,22 +341,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>11.5 1.2 6</size>
-            </box>
+            <mesh>
+              <uri>hall_1/rack_1a.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.35 0.65 1</ambient>
-            <diffuse>0.15 0.35 0.65 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="rack_1b">
       <static>true</static>
-      <pose>25.25 10.6 3 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>25.25 10.6 3 0 0 0</pose>
           <geometry>
             <box>
               <size>11.5 1.2 6</size>
@@ -406,22 +362,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>11.5 1.2 6</size>
-            </box>
+            <mesh>
+              <uri>hall_1/rack_1b.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.35 0.65 1</ambient>
-            <diffuse>0.15 0.35 0.65 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="rack_2a">
       <static>true</static>
-      <pose>10.75 14.8 3 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>10.75 14.8 3 0 0 0</pose>
           <geometry>
             <box>
               <size>11.5 1.2 6</size>
@@ -430,22 +383,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>11.5 1.2 6</size>
-            </box>
+            <mesh>
+              <uri>hall_1/rack_2a.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.35 0.65 1</ambient>
-            <diffuse>0.15 0.35 0.65 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="rack_2b">
       <static>true</static>
-      <pose>25.25 14.8 3 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>25.25 14.8 3 0 0 0</pose>
           <geometry>
             <box>
               <size>11.5 1.2 6</size>
@@ -454,22 +404,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>11.5 1.2 6</size>
-            </box>
+            <mesh>
+              <uri>hall_1/rack_2b.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.35 0.65 1</ambient>
-            <diffuse>0.15 0.35 0.65 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="rack_3a">
       <static>true</static>
-      <pose>10.75 19 3 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>10.75 19 3 0 0 0</pose>
           <geometry>
             <box>
               <size>11.5 1.2 6</size>
@@ -478,22 +425,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>11.5 1.2 6</size>
-            </box>
+            <mesh>
+              <uri>hall_1/rack_3a.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.35 0.65 1</ambient>
-            <diffuse>0.15 0.35 0.65 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="rack_3b">
       <static>true</static>
-      <pose>25.25 19 3 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>25.25 19 3 0 0 0</pose>
           <geometry>
             <box>
               <size>11.5 1.2 6</size>
@@ -502,22 +446,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>11.5 1.2 6</size>
-            </box>
+            <mesh>
+              <uri>hall_1/rack_3b.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.35 0.65 1</ambient>
-            <diffuse>0.15 0.35 0.65 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="rack_4a">
       <static>true</static>
-      <pose>10.75 23.2 3 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>10.75 23.2 3 0 0 0</pose>
           <geometry>
             <box>
               <size>11.5 1.2 6</size>
@@ -526,22 +467,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>11.5 1.2 6</size>
-            </box>
+            <mesh>
+              <uri>hall_1/rack_4a.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.35 0.65 1</ambient>
-            <diffuse>0.15 0.35 0.65 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="rack_4b">
       <static>true</static>
-      <pose>25.25 23.2 3 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>25.25 23.2 3 0 0 0</pose>
           <geometry>
             <box>
               <size>11.5 1.2 6</size>
@@ -550,22 +488,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>11.5 1.2 6</size>
-            </box>
+            <mesh>
+              <uri>hall_1/rack_4b.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.35 0.65 1</ambient>
-            <diffuse>0.15 0.35 0.65 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="conveyor_1">
       <static>true</static>
-      <pose>46 7 0.5 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>46 8.2 0.5 0 0 0</pose>
           <geometry>
             <box>
               <size>7 1.2 1</size>
@@ -574,22 +509,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>7 1.2 1</size>
-            </box>
+            <mesh>
+              <uri>hall_1/conveyor_1.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.25 0.25 0.28 1</ambient>
-            <diffuse>0.25 0.25 0.28 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="conveyor_2">
       <static>true</static>
-      <pose>46 14 0.5 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>46 14 0.5 0 0 0</pose>
           <geometry>
             <box>
               <size>7 1.2 1</size>
@@ -598,22 +530,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>7 1.2 1</size>
-            </box>
+            <mesh>
+              <uri>hall_1/conveyor_2.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.25 0.25 0.28 1</ambient>
-            <diffuse>0.25 0.25 0.28 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="conveyor_3">
       <static>true</static>
-      <pose>46 21 0.5 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>46 21 0.5 0 0 0</pose>
           <geometry>
             <box>
               <size>7 1.2 1</size>
@@ -622,22 +551,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>7 1.2 1</size>
-            </box>
+            <mesh>
+              <uri>hall_1/conveyor_3.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.25 0.25 0.28 1</ambient>
-            <diffuse>0.25 0.25 0.28 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="charger_1">
       <static>true</static>
-      <pose>4 29.7 0.6 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>4.5 29.7 0.6 0 0 0</pose>
           <geometry>
             <box>
               <size>0.6 0.4 1.2</size>
@@ -646,22 +572,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.6 0.4 1.2</size>
-            </box>
+            <mesh>
+              <uri>hall_1/charger_1.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.6 0.3 1</ambient>
-            <diffuse>0.15 0.6 0.3 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="charger_2">
       <static>true</static>
-      <pose>7 29.7 0.6 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>7.5 29.7 0.6 0 0 0</pose>
           <geometry>
             <box>
               <size>0.6 0.4 1.2</size>
@@ -670,22 +593,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.6 0.4 1.2</size>
-            </box>
+            <mesh>
+              <uri>hall_1/charger_2.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.6 0.3 1</ambient>
-            <diffuse>0.15 0.6 0.3 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="charger_3">
       <static>true</static>
-      <pose>10 29.7 0.6 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>10.5 29.7 0.6 0 0 0</pose>
           <geometry>
             <box>
               <size>0.6 0.4 1.2</size>
@@ -694,22 +614,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>0.6 0.4 1.2</size>
-            </box>
+            <mesh>
+              <uri>hall_1/charger_3.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.15 0.6 0.3 1</ambient>
-            <diffuse>0.15 0.6 0.3 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="kitting_1">
       <static>true</static>
-      <pose>43 29.2 0.5 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>43 29.35 0.5 0 0 0</pose>
           <geometry>
             <box>
               <size>2.4 0.9 1</size>
@@ -718,22 +635,19 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>2.4 0.9 1</size>
-            </box>
+            <mesh>
+              <uri>hall_1/kitting_1.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.65 0.5 0.3 1</ambient>
-            <diffuse>0.65 0.5 0.3 1</diffuse>
-          </material>
         </visual>
       </link>
     </model>
     <model name="kitting_2">
       <static>true</static>
-      <pose>47 29.2 0.5 0 0 0</pose>
+      <pose>0 0 0 0 0 0</pose>
       <link name="link">
         <collision name="collision">
+          <pose>47 29.35 0.5 0 0 0</pose>
           <geometry>
             <box>
               <size>2.4 0.9 1</size>
@@ -742,14 +656,166 @@
         </collision>
         <visual name="visual">
           <geometry>
-            <box>
-              <size>2.4 0.9 1</size>
-            </box>
+            <mesh>
+              <uri>hall_1/kitting_2.obj</uri>
+            </mesh>
           </geometry>
-          <material>
-            <ambient>0.65 0.5 0.3 1</ambient>
-            <diffuse>0.65 0.5 0.3 1</diffuse>
-          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_0">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_0.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_1">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_1.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_2">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_2.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_3">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_3.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_4">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_4.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_5">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_5.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_6">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_6.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_7">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_7.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_8">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_8.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_9">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_9.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_10">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_10.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="sign_11">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>hall_1/sign_11.obj</uri>
+            </mesh>
+          </geometry>
         </visual>
       </link>
     </model>

@@ -210,29 +210,76 @@ class Mesh:
                     j = (i + 1) % sides
                     self.quad(r0[i], r0[j], r1[j], r1[i], color, mat, smooth=True)
 
-    def wheel(self, cx, cy, radius, width, color: Color, sides: int = 8, mat: int | None = None) -> None:
-        """Wheel with its axle along local y."""
-        a = np.arange(sides + 1) * 2 * math.pi / sides
-        xs, zs = cx + radius * np.cos(a), radius + radius * np.sin(a)
-        y0, y1 = cy - width / 2, cy + width / 2
-        for i in range(sides):
-            self.quad(
-                (xs[i], y0, zs[i]),
-                (xs[i + 1], y0, zs[i + 1]),
-                (xs[i + 1], y1, zs[i + 1]),
-                (xs[i], y1, zs[i]),
-                color,
-                mat,
-                smooth=True,
-            )
-        for i in range(0, sides, 2):
-            j, k = (i + 1) % sides, (i + 2) % sides
-            self.quad(
-                (cx, y0, radius), (xs[i], y0, zs[i]), (xs[j], y0, zs[j]), (xs[k], y0, zs[k]), color, mat
-            )
-            self.quad(
-                (cx, y1, radius), (xs[k], y1, zs[k]), (xs[j], y1, zs[j]), (xs[i], y1, zs[i]), color, mat
-            )
+    def cap(self, ring, color: Color, mat: int | None = None) -> None:
+        """Convex planar polygon (N,3), counter-clockwise from its visible side, as a quad fan
+        (a leftover triangle repeats its last vertex)."""
+        n = len(ring)
+        for i in range(1, n - 1, 2):
+            self.quad(ring[0], ring[i], ring[i + 1], ring[min(i + 2, n - 1)], color, mat)
+
+    def loft(
+        self,
+        ring0,
+        ring1,
+        color: Color,
+        cap0: bool = True,
+        cap1: bool = True,
+        mat: int | None = None,
+        smooth: bool = False,
+    ) -> None:
+        """Solid between two parallel convex rings with matching vertices (prism, frustum,
+        or a cone when ring1 collapses to a point: pass cap1=False). Either winding works;
+        `smooth` marks the side walls as one rounded surface."""
+        r0, r1 = np.asarray(ring0, float), np.asarray(ring1, float)
+        if _newell(r0) @ (r1.mean(0) - r0.mean(0)) < 0:
+            r0, r1 = r0[::-1], r1[::-1]
+        n = len(r0)
+        for i in range(n):
+            j = (i + 1) % n
+            self.quad(r0[i], r0[j], r1[j], r1[i], color, mat, smooth)
+        if cap0:
+            self.cap(r0[::-1], color, mat)
+        if cap1:
+            self.cap(r1, color, mat)
+
+    def extrude(
+        self, footprint, z0, z1, color: Color, skip_bottom: bool | None = None, mat: int | None = None
+    ) -> None:
+        """Vertical prism over a convex footprint [(x, y), ...]."""
+        bottom = not (z0 <= 0.01 if skip_bottom is None else skip_bottom)
+        lo, hi = [(x, y, z0) for x, y in footprint], [(x, y, z1) for x, y in footprint]
+        self.loft(lo, hi, color, bottom, mat=mat)
+
+    def extrude_y(self, profile, y0, y1, color: Color, mat: int | None = None) -> None:
+        """Convex side profile [(x, z), ...] extruded across y0..y1 (hoods, forks, fenders)."""
+        self.loft([(x, y0, z) for x, z in profile], [(x, y1, z) for x, z in profile], color, mat=mat)
+
+    def cylinder_y(
+        self, cx, cy, cz, radius, width, color: Color, sides: int = 12, mat: int | None = None
+    ) -> None:
+        """Cylinder with its axis along local y (tyres, hubs, tanks)."""
+        a = np.arange(sides) * 2 * math.pi / sides
+        xs, zs = cx + radius * np.cos(a), cz + radius * np.sin(a)
+        y0, y1 = np.full(sides, cy - width / 2), np.full(sides, cy + width / 2)
+        self.loft(np.stack([xs, y0, zs], 1), np.stack([xs, y1, zs], 1), color, mat=mat, smooth=True)
+
+    def wheel(self, cx, cy, radius, width, tyre: Color, hub: Color, sides: int = 12) -> None:
+        """Tyre on the floor with its axle along local y and a rim proud of both faces."""
+        self.cylinder_y(cx, cy, radius, radius, width, tyre, sides, M_RUBBER)
+        self.cylinder_y(cx, cy, radius, radius * 0.55, width + 0.012, hub, 8, M_STEEL)
+
+    def disc(
+        self, centre, normal, radius, thickness, color: Color, sides: int = 8, mat: int | None = None
+    ) -> None:
+        """Flat cylinder of any orientation (steering wheels, lenses)."""
+        c, n = np.asarray(centre, float), np.asarray(normal, float)
+        n = n / np.linalg.norm(n)
+        u = np.cross(n, (0.0, 0.0, 1.0) if abs(n[2]) < 0.9 else (1.0, 0.0, 0.0))
+        u /= np.linalg.norm(u)
+        v = np.cross(n, u)
+        a = np.arange(sides) * 2 * math.pi / sides
+        ring = c + radius * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * v)
+        self.loft(ring, ring + n * thickness, color, mat=mat, smooth=True)
 
     # ---------------------------------------------------------------- assembly
     def arrays(self) -> tuple[np.ndarray, np.ndarray]:
@@ -252,6 +299,20 @@ class Mesh:
     def transformed(self, x: float, y: float, theta: float) -> tuple[np.ndarray, np.ndarray]:
         verts, cols = self.arrays()
         return transform(verts, x, y, theta), cols
+
+
+def _newell(ring: np.ndarray) -> np.ndarray:
+    """Area-weighted normal of a planar polygon (right-hand rule over its vertex order)."""
+    return np.cross(ring, np.roll(ring, -1, 0)).sum(0)
+
+
+def chamfered(x0, x1, hy, back: float, front: float | None = None) -> list[tuple[float, float]]:
+    """Footprint x0..x1 by -hy..hy with its rear (and front) corners cut at 45 degrees."""
+    f = back if front is None else front
+    return [
+        (x0 + back, -hy), (x1 - f, -hy), (x1, -hy + f), (x1, hy - f),
+        (x1 - f, hy), (x0 + back, hy), (x0, hy - back), (x0, -hy + back),
+    ]  # fmt: skip
 
 
 def transform(verts: np.ndarray, x: float, y: float, theta: float) -> np.ndarray:
@@ -558,105 +619,291 @@ def person(rng: np.random.Generator, phase: float) -> Mesh:
     return m
 
 
+def _seated_driver(m: Mesh, rng: np.random.Generator, hip_x: float, seat_z: float, hands) -> None:
+    """Operator sitting with the forks ahead (+x), hands on `hands` (x, y, z) each."""
+    pants, shoes = pick(rng, CLOTH, 0.1), (30, 30, 30)
+    vest = pick(rng, VEST) if rng.random() < 0.75 else None
+    shirt = pick(rng, CLOTH, 0.2)
+    top, skin = vest or shirt, pick(rng, SKIN)
+    hip_z, sh_z = seat_z + 0.09, seat_z + 0.62
+    for side in (-1, 1):
+        y = side * 0.1
+        hip, knee = np.array((hip_x, y, hip_z)), np.array((hip_x + 0.42, y, hip_z + 0.03))
+        ankle = knee + (0.07, 0.0, -0.44)
+        m.tube(hip, knee, 0.085, 0.062, pants, sides=8, mat=M_FABRIC)
+        m.ellipsoid(knee, 0.062, 0.062, 0.062, pants, sides=8, rings=4, mat=M_FABRIC)
+        m.tube(knee, ankle, 0.06, 0.047, pants, sides=8, mat=M_FABRIC)
+        m.tube(ankle + (-0.06, 0, -0.035), ankle + (0.17, 0, -0.04), 0.042, 0.038, shoes, sides=8,
+               squash=1.25, mat=M_RUBBER)  # fmt: skip
+    m.ellipsoid((hip_x, 0.0, hip_z), 0.11, 0.16, 0.09, pants, sides=10, rings=4, mat=M_FABRIC)
+    m.tube((hip_x - 0.02, 0, hip_z), (hip_x - 0.05, 0, sh_z - 0.12), 0.105, 0.122, top, sides=12,
+           squash=1.6, caps=(False, False), mat=M_FABRIC)  # fmt: skip
+    m.tube((hip_x - 0.05, 0, sh_z - 0.12), (hip_x - 0.05, 0, sh_z + 0.02), 0.122, 0.085, top, sides=12,
+           squash=1.85, caps=(False, True), mat=M_FABRIC)  # fmt: skip
+    if vest is not None:  # reflective band
+        m.tube((hip_x - 0.035, 0, hip_z + 0.25), (hip_x - 0.037, 0, hip_z + 0.295), 0.12, 0.121,
+               (215, 220, 220), sides=12, squash=1.6, caps=(False, False), mat=M_REFLECTIVE)  # fmt: skip
+    for side, hand in zip((-1, 1), hands, strict=True):
+        shoulder = np.array((hip_x - 0.05, side * 0.2, sh_z - 0.05))
+        elbow = np.array((hip_x + 0.14, side * 0.25, seat_z + 0.33))
+        m.ellipsoid(shoulder + (0, 0, 0.01), 0.06, 0.062, 0.065, shirt, sides=8, rings=4, mat=M_FABRIC)
+        m.tube(shoulder, elbow, 0.052, 0.042, shirt, sides=8, mat=M_FABRIC)
+        m.tube(elbow, np.array(hand), 0.042, 0.034, shirt, sides=8, mat=M_FABRIC)
+        m.ellipsoid(hand, 0.04, 0.03, 0.045, skin, sides=6, rings=4, mat=M_SKIN)
+    m.tube(
+        (hip_x - 0.05, 0, sh_z - 0.01), (hip_x - 0.045, 0, sh_z + 0.1), 0.05, 0.047, skin, sides=8, mat=M_SKIN
+    )
+    head = np.array((hip_x - 0.035, 0.0, sh_z + 0.19))
+    m.ellipsoid(head, 0.1, 0.082, 0.112, skin, sides=12, rings=6, mat=M_SKIN)
+    if rng.random() < 0.75:  # hard hat
+        hat = pick(rng, [(40, 210, 245), (230, 230, 230), (40, 40, 200), (40, 140, 245), (180, 120, 30)])
+        base = head + (0.005, 0.0, 0.035)
+        m.ellipsoid(base, 0.13, 0.112, 0.11, hat, sides=12, rings=4, lo=0.0, mat=M_PLASTIC)
+        m.tube(base + (0.02, 0, -0.012), base + (0.02, 0, 0.0), 0.165, 0.165, hat, sides=12, squash=0.78,
+               mat=M_PLASTIC)  # fmt: skip
+    else:
+        m.ellipsoid(
+            head + (-0.012, 0.0, 0.0), 0.106, 0.088, 0.118, pick(rng, HAIR), sides=12, rings=4, lo=0.3
+        )
+
+
 def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15) -> Mesh:
-    """Manual counterbalance forklift, forks towards +x."""
+    """Manual counterbalance forklift, forks towards +x.
+
+    Counterweight over the steered rear wheels, hood under the seat, fenders over the
+    drive wheels, a cowl with the steering wheel, an overhead guard with a slatted roof,
+    a two-stage mast (inner rails rise with the forks) carrying the fork carriage,
+    optional load backrest, LPG cylinder and rear warning stripes.
+    """
     m = Mesh(M_PAINT)
     paint = pick(rng, FORKLIFT_PAINT, 0.06)
-    black, steel = (30, 30, 30), pick(rng, [(70, 70, 70), (45, 45, 45), (120, 120, 120)])
-    back, front = -length / 2, length / 2
+    cw_paint = paint if rng.random() < 0.7 else pick(rng, [(55, 55, 58), (35, 35, 35)])
+    black, dark = (24, 24, 24), (40, 40, 42)
+    guard = pick(rng, [(32, 32, 32), (55, 55, 55)]) if rng.random() < 0.8 else scale(paint, 0.8)
+    steel = pick(rng, [(70, 70, 70), (45, 45, 45), (120, 120, 120)])
+    chrome, fork_col = (185, 188, 190), (50, 50, 55)
+    lamp, red, amber = (235, 245, 250), (40, 40, 210), (20, 150, 250)
+    hub = pick(rng, [(200, 200, 200), (60, 60, 60), paint])
+    back, front, hw = -length / 2, length / 2, width / 2
     mast_x = front - 0.95
-    m.box((back + 0.35 + mast_x) / 2, 0, 0.18, mast_x - back - 0.35, width, 0.55, paint, skip_bottom=False)
-    m.box(
-        back + 0.19, 0, 0.18, 0.38, width * 0.96, 0.95, scale(paint, 0.85), skip_bottom=False
-    )  # counterweight
-    for x, r in ((back + 0.45, 0.2), (mast_x - 0.2, 0.28)):
-        for y in (-width / 2 + 0.08, width / 2 - 0.08):
-            m.wheel(x, y, r, 0.2, black, mat=M_RUBBER)
-    for y in (-width / 2 + 0.12, width / 2 - 0.12):  # overhead guard
-        m.box(back + 0.5, y, 0.72, 0.07, 0.07, 1.4, black)
-        m.box(mast_x - 0.15, y, 0.72, 0.07, 0.07, 1.4, black)
-    m.box(
-        (back + mast_x) / 2 + 0.15, 0, 2.1, mast_x - back - 0.5, width - 0.15, 0.07, black, skip_bottom=False
-    )
-    m.box(back + 0.65, 0, 0.73, 0.4, 0.45, 0.12, black, mat=M_FABRIC)  # seat
-    m.box(back + 0.5, 0, 0.85, 0.12, 0.45, 0.45, black, mat=M_FABRIC)
-    if rng.random() < 0.7:  # driver
-        vest = pick(rng, VEST)
-        m.box(back + 0.65, 0, 0.88, 0.24, 0.42, 0.6, vest, mat=M_FABRIC)
-        m.prism(back + 0.65, 0, 1.52, 0.11, 0.22, pick(rng, SKIN), mat=M_SKIN)
-        m.prism(back + 0.65, 0, 1.72, 0.13, 0.07, pick(rng, VEST), mat=M_PLASTIC)
-    m.mat = M_STEEL
-    for y in (-0.38, 0.38):  # mast rails
-        m.box(mast_x + 0.08, y, 0.08, 0.1, 0.09, 2.2, steel, skip_bottom=False)
-    lift = float(rng.uniform(0.03, 0.35)) if rng.random() < 0.8 else float(rng.uniform(0.35, 1.2))
-    for z in (1.2, 2.2):
-        m.box(mast_x + 0.08, 0, z, 0.08, 0.76, 0.1, steel, skip_bottom=False)
-    m.box(mast_x + 0.17, 0, lift, 0.06, 0.95, 0.55, steel, skip_bottom=False)  # carriage
-    for y in (-0.25, 0.25):
+    rear_x, front_x = back + 0.36, mast_x - 0.22
+
+    # running gear and chassis
+    for x, r, tw in ((rear_x, 0.2, 0.17), (front_x, 0.28, 0.22)):
+        for s in (-1, 1):
+            m.wheel(x, s * (hw - 0.01 - tw / 2), r, tw, black, hub)
+    m.box((back + 0.15 + mast_x) / 2, 0, 0.1, mast_x - back - 0.15, width - 0.5, 0.42, dark)
+
+    # counterweight: chamfered rear block overhanging the rear wheels
+    cw = [(back + 0.04, 0.42), (back + 0.58, 0.42), (back + 0.58, 1.0),
+          (back + 0.1, 1.0), (back, 0.9), (back, 0.52)]  # fmt: skip
+    m.extrude_y(cw, -hw + 0.01, hw - 0.01, cw_paint)
+    m.box(back + 0.31, 0, 0.12, 0.54, width - 0.4, 0.3, scale(cw_paint, 0.85))
+    for s in (-1, 1):  # tail lights and reversing lights
+        m.box(back - 0.004, s * (hw - 0.14), 0.74, 0.012, 0.1, 0.07, red, skip_bottom=False, mat=M_EMISSIVE)
         m.box(
-            (mast_x + 0.2 + front) / 2,
-            y,
-            lift,
-            front - mast_x - 0.2,
-            0.11,
-            0.05,
-            (55, 55, 60),
-            skip_bottom=False,
+            back - 0.004, s * (hw - 0.26), 0.745, 0.012, 0.07, 0.06, lamp, skip_bottom=False, mat=M_EMISSIVE
         )
-    m.prism(back + 0.7, 0, 2.17, 0.06, 0.1, (20, 150, 250), mat=M_EMISSIVE)  # beacon
-    for y in (-width / 2 + 0.12, width / 2 - 0.12):  # work lights, tail lights
-        m.box(mast_x - 0.13, y, 1.95, 0.04, 0.12, 0.1, (235, 245, 250), mat=M_EMISSIVE)
-        m.box(back - 0.005, y * 0.8, 0.75, 0.01, 0.1, 0.06, (40, 40, 220), skip_bottom=False, mat=M_EMISSIVE)
-    for y in (-0.16, 0.16):  # lift chains
-        m.box(mast_x + 0.03, y, 0.3, 0.02, 0.04, 1.9, (40, 40, 40), mat=M_STEEL)
-    m.tube((back + 0.95, 0, 1.05), (back + 0.9, 0, 1.12), 0.15, 0.15, black, sides=10, mat=M_RUBBER)  # wheel
+    if rng.random() < 0.6:  # black/yellow chevrons on the rear face
+        m.box(back - 0.003, 0, 0.56, 0.006, 0.7, 0.12, (20, 200, 240), skip_bottom=False)
+        for k in range(-3, 4):
+            y = k * 0.1
+            ring = [(back - 0.007, y - 0.025, 0.562), (back - 0.007, y + 0.025, 0.562),
+                    (back - 0.007, y + 0.065, 0.678), (back - 0.007, y + 0.015, 0.678)]  # fmt: skip
+            m.loft(ring, [(x - 0.003, y_, z) for x, y_, z in ring], black)
+    m.box(back + 0.02, 0, 0.46, 0.06, 0.16, 0.08, black, mat=M_STEEL)  # tow pin pocket
+
+    # hood under the seat, side sills, fenders and cowl
+    hood = [(back + 0.58, 0.42), (back + 0.98, 0.42), (back + 0.98, 0.88),
+            (back + 0.92, 0.95), (back + 0.58, 0.95)]  # fmt: skip
+    m.extrude_y(hood, -hw + 0.06, hw - 0.06, paint)
+    sill_x0, sill_x1 = back + 0.58, front_x - 0.34
+    for s in (-1, 1):
+        y0, y1 = sorted((s * (hw - 0.26), s * hw))
+        m.box(
+            (sill_x0 + sill_x1) / 2, s * (hw - 0.13), 0.18, sill_x1 - sill_x0, 0.26, 0.26, scale(paint, 0.9)
+        )
+        m.box(front_x - 0.42, s * (hw - 0.13), 0.44, 0.16, 0.24, 0.012, black, mat=M_RUBBER)  # step tread
+        fender = [(front_x - 0.34, 0.44), (front_x + 0.3, 0.44), (front_x + 0.3, 0.56),
+                  (front_x + 0.22, 0.64), (front_x - 0.26, 0.64), (front_x - 0.34, 0.56)]  # fmt: skip
+        m.extrude_y(fender, y0, y1, paint)
+    cx0, cx1 = mast_x - 0.27, mast_x - 0.04
+    m.extrude_y(
+        [(cx0, 0.5), (cx1, 0.5), (cx1, 0.98), (cx1 - 0.08, 1.05), (cx0, 0.92)], -hw + 0.27, hw - 0.27, paint
+    )
+    panel = np.array([(cx0 + 0.02, -0.18, 0.93), (cx1 - 0.1, -0.18, 1.035),
+                      (cx1 - 0.1, 0.18, 1.035), (cx0 + 0.02, 0.18, 0.93)])  # fmt: skip
+    m.loft(panel, panel + (-0.004, 0.0, 0.005), black, mat=M_PLASTIC)  # instrument panel
+    wheel_c = np.array((cx0 - 0.13, 0.0, 1.14))
+    m.beam((cx0 + 0.04, 0, 0.96), tuple(wheel_c), 0.05, black, mat=M_STEEL)
+    m.disc(wheel_c, (-0.55, 0.0, 0.83), 0.17, 0.03, black, mat=M_RUBBER)
+
+    # seat and operator
+    m.box(back + 0.75, 0, 0.95, 0.42, 0.5, 0.1, black, mat=M_FABRIC)
+    backrest = [(back + 0.54, 1.02), (back + 0.65, 1.02), (back + 0.6, 1.55), (back + 0.49, 1.55)]
+    m.extrude_y(backrest, -0.24, 0.24, black, mat=M_FABRIC)
+    if rng.random() < 0.7:
+        hands = [tuple(wheel_c + (0.02, s * 0.12, 0.02)) for s in (-1, 1)]
+        _seated_driver(m, rng, back + 0.72, 1.05, hands)
+
+    # overhead guard: vertical rear posts, raked front posts, slatted roof
+    roof_z, gx0, gx1 = 2.1, back + 0.52, mast_x - 0.2
+    gy = hw - 0.1
+    for s in (-1, 1):
+        y = s * gy
+        m.beam((gx0, y, 0.99), (gx0 + 0.03, y, roof_z + 0.03), 0.07, guard)
+        m.beam((mast_x - 0.06, y, 0.63), (gx1, y, roof_z + 0.03), 0.07, guard)
+        m.box((gx0 + gx1) / 2 + 0.01, y, roof_z, gx1 - gx0 + 0.08, 0.07, 0.07, guard, skip_bottom=False)
+        m.box(gx1 + 0.02, y, 1.86, 0.1, 0.12, 0.1, black, skip_bottom=False, mat=M_PLASTIC)  # headlight
+        m.box(gx1 + 0.075, y, 1.875, 0.008, 0.09, 0.07, lamp, skip_bottom=False, mat=M_EMISSIVE)
+    for x in (gx0 + 0.03, gx1):
+        m.box(x, 0, roof_z, 0.07, 2 * gy, 0.07, guard, skip_bottom=False)
+    for y in np.linspace(-gy + 0.17, gy - 0.17, 5):
+        m.box((gx0 + gx1) / 2, float(y), roof_z + 0.01, gx1 - gx0, 0.05, 0.045, guard, skip_bottom=False)
+    m.box(
+        gx0 + 0.03, 0, roof_z - 0.12, 0.08, 0.18, 0.1, black, skip_bottom=False, mat=M_PLASTIC
+    )  # work light
+    m.box(gx0 - 0.015, 0, roof_z - 0.11, 0.008, 0.14, 0.07, lamp, skip_bottom=False, mat=M_EMISSIVE)
+    m.prism(gx0 + 0.15, 0, roof_z + 0.07, 0.05, 0.03, black, mat=M_PLASTIC)  # beacon
+    ring = [(gx0 + 0.15 + 0.045 * math.cos(a), 0.045 * math.sin(a)) for a in np.arange(8) * math.pi / 4]
+    m.loft([(x, y, roof_z + 0.1) for x, y in ring],
+           [(gx0 + 0.15 + 0.6 * (x - gx0 - 0.15), 0.6 * y, roof_z + 0.17) for x, y in ring],
+           amber, mat=M_EMISSIVE, smooth=True)  # fmt: skip
+    if rng.random() < 0.4:  # LPG cylinder on the counterweight
+        tank = pick(rng, [(205, 205, 205), (40, 150, 230), (60, 60, 170), (120, 120, 120)])
+        m.cylinder_y(back + 0.28, 0, 1.16, 0.15, 0.76, tank, 10)
+        for y in (-0.25, 0.25):
+            m.box(back + 0.28, y, 1.0, 0.3, 0.04, 0.2, black, mat=M_STEEL)
+
+    # mast, carriage and forks (forks at `lift`, inner rails rise once it runs out of free lift)
+    m.mat = M_STEEL
+    lift = float(rng.uniform(0.03, 0.35)) if rng.random() < 0.8 else float(rng.uniform(0.35, 1.2))
+    top_outer, top_inner = 2.2, max(2.12, lift + 1.4)
+    inner = scale(steel, 1.15)
+    for s in (-1, 1):
+        m.box(mast_x + 0.085, s * 0.3, 0.08, 0.09, 0.1, top_outer - 0.08, steel, skip_bottom=False)
+        m.box(mast_x + 0.155, s * 0.235, 0.12, 0.07, 0.07, top_inner - 0.12, inner, skip_bottom=False)
+        m.beam((mast_x - 0.3, s * 0.37, 0.72), (mast_x + 0.04, s * 0.37, 0.92), 0.06, chrome)  # tilt cylinder
+        chain_lo, chain_hi = (
+            (mast_x + 0.205, s * 0.15, lift + 0.42),
+            (mast_x + 0.205, s * 0.15, top_inner - 0.04),
+        )
+        m.beam(chain_lo, chain_hi, 0.025, black)
+    for z in (0.7, top_outer - 0.09):
+        m.box(mast_x + 0.06, 0, z, 0.06, 0.6, 0.09, steel, skip_bottom=False)
+    m.box(mast_x + 0.155, 0, top_inner - 0.08, 0.06, 0.46, 0.08, inner, skip_bottom=False)
+    m.prism(mast_x + 0.12, 0, 0.15, 0.045, min(top_inner, 1.7) - 0.15, chrome)  # lift cylinder
+    for z0 in (lift + 0.04, lift + 0.4):
+        m.box(mast_x + 0.245, 0, z0, 0.05, 0.95, 0.1, steel, skip_bottom=False)
+    for y in (-0.3, 0.3):
+        m.box(mast_x + 0.245, y, lift + 0.14, 0.04, 0.06, 0.26, steel, skip_bottom=False)
+    if rng.random() < 0.55:  # load backrest
+        for y in np.linspace(-0.43, 0.43, 6):
+            m.box(mast_x + 0.25, float(y), lift + 0.5, 0.035, 0.035, 0.72, steel, skip_bottom=False)
+        for z0 in (lift + 0.85, lift + 1.18):
+            m.box(mast_x + 0.25, 0, z0, 0.04, 0.92, 0.05, steel, skip_bottom=False)
+    fy = float(rng.uniform(0.2, 0.3))
+    fx0 = mast_x + 0.27
+    blade = [
+        (fx0, lift),
+        (front, lift),
+        (front, lift + 0.012),
+        (front - 0.3, lift + 0.045),
+        (fx0, lift + 0.045),
+    ]
+    for s in (-1, 1):
+        m.box(fx0 + 0.025, s * fy, lift, 0.05, 0.11, 0.5, fork_col, skip_bottom=False)
+        m.extrude_y(blade, s * fy - 0.055, s * fy + 0.055, fork_col)
     return m
 
 
+def _pallet_amr(m: Mesh, rng, length, width, height, body, accent, light) -> None:
+    """Autonomous pallet stacker: drive body with HMI at the rear, mast and forks ahead."""
+    black, dark = (22, 22, 22), (38, 38, 40)
+    steel = pick(rng, [(70, 72, 75), (45, 45, 48), (130, 130, 130)])
+    back, hw = -length / 2, width / 2
+    bx1 = back + 0.65
+    m.box((back + bx1) / 2, 0, 0.0, 0.5, width * 0.8, 0.03, black, mat=M_RUBBER)  # drive and castor wheels
+    m.extrude(chamfered(back, bx1, hw, 0.1, 0.02), 0.03, 0.14, dark, mat=M_RUBBER)  # bumper
+    m.extrude(chamfered(back + 0.008, bx1 - 0.004, hw - 0.008, 0.09, 0.015), 0.14, 1.02, body)
+    band = chamfered(back + 0.004, bx1 - 0.002, hw - 0.004, 0.093, 0.016)
+    m.extrude(band, 0.16, 0.185, light, True, M_EMISSIVE)
+    m.extrude(band, 0.48, 0.56, accent, True)
+    m.extrude(chamfered(back + 0.03, bx1 - 0.02, hw - 0.03, 0.07, 0.01), 1.02, 1.05, scale(body, 0.82))
+    for s in (-1, 1):  # safety laser scanners at the rear corners, e-stops on top
+        x, y = back + 0.075, s * (hw - 0.075)
+        m.prism(x, y, 0.12, 0.075, 0.15, dark, mat=M_RUBBER)
+        m.prism(x, y, 0.17, 0.079, 0.05, black)
+        m.prism(back + 0.09, s * (hw - 0.12), 1.05, 0.045, 0.025, (20, 200, 240))
+        m.prism(back + 0.09, s * (hw - 0.12), 1.075, 0.033, 0.035, (35, 35, 200))
+    # HMI console sloping towards the rear
+    console = [(back + 0.16, 1.05), (back + 0.42, 1.05), (back + 0.42, 1.25), (back + 0.16, 1.15)]
+    m.extrude_y(console, -0.19, 0.19, scale(body, 0.9))
+    n = np.array((-0.36, 0.0, 0.93))
+    n /= np.linalg.norm(n)
+    scr = np.array([(back + 0.19, -0.14, 1.162), (back + 0.39, -0.14, 1.239),
+                    (back + 0.39, 0.14, 1.239), (back + 0.19, 0.14, 1.162)]) + n * 0.002  # fmt: skip
+    m.loft(scr, scr + n * 0.006, (95, 55, 25), mat=M_EMISSIVE)
+    # mast with lift cylinder, chains, top beam, navigation lidar and status ring
+    for s in (-1, 1):
+        m.box(
+            bx1 + 0.04, s * (hw - 0.12), 0.05, 0.08, 0.07, height - 0.2, steel, skip_bottom=False, mat=M_STEEL
+        )
+        m.beam((bx1 + 0.085, s * 0.12, 0.3), (bx1 + 0.085, s * 0.12, height - 0.2), 0.02, black, mat=M_STEEL)
+    m.box(bx1 + 0.03, 0, 1.0, 0.05, width - 0.3, 0.06, steel, skip_bottom=False, mat=M_STEEL)
+    m.prism(bx1 + 0.03, 0, 0.1, 0.04, 1.4, (185, 188, 190), mat=M_STEEL)
+    m.box(bx1 + 0.04, 0, height - 0.17, 0.12, width - 0.16, 0.08, scale(body, 0.85), skip_bottom=False)
+    m.prism(bx1 + 0.04, 0, height - 0.09, 0.07, 0.02, light, 12, mat=M_EMISSIVE)
+    m.prism(bx1 + 0.04, 0, height - 0.07, 0.065, 0.06, dark, 12)
+    m.prism(bx1 + 0.04, 0, height - 0.055, 0.067, 0.025, black, 12, mat=M_RUBBER)
+    # carriage with a backrest, then tapered forks over load rollers
+    m.mat = M_STEEL
+    m.box(bx1 + 0.11, 0, 0.03, 0.05, width - 0.1, 0.14, dark, skip_bottom=False)
+    for y in (-0.3, -0.1, 0.1, 0.3):
+        m.box(bx1 + 0.11, y, 0.17, 0.035, 0.035, 0.58, dark, skip_bottom=False)
+    m.box(bx1 + 0.11, 0, 0.72, 0.04, width - 0.14, 0.05, dark, skip_bottom=False)
+    tip = length / 2
+    fork = [(bx1 + 0.13, 0.03), (tip, 0.03), (tip, 0.05), (tip - 0.15, 0.1), (bx1 + 0.13, 0.1)]
+    for y in (-0.22, 0.22):
+        m.extrude_y(fork, y - 0.08, y + 0.08, dark)
+        m.cylinder_y(tip - 0.12, y, 0.035, 0.035, 0.1, black, 8, M_RUBBER)
+
+
+def _cart_amr(m: Mesh, rng, length, width, height, body, accent, light) -> None:
+    """Low under-ride robot: chamfered body, bumper, corner scanners, lift plate on top."""
+    black, dark = (22, 22, 22), (38, 38, 40)
+    hl, hw = length / 2, width / 2
+    for x in (-length * 0.35, length * 0.35):  # castors
+        m.box(x, 0, 0.0, 0.14, width * 0.8, 0.04, black, mat=M_RUBBER)
+    for s in (-1, 1):  # drive wheels
+        m.cylinder_y(0.0, s * (hw - 0.05), 0.055, 0.055, 0.05, black, 10, M_RUBBER)
+    m.extrude(chamfered(-hl, hl, hw, 0.08), 0.03, 0.11, dark, mat=M_RUBBER)  # bumper
+    m.extrude(chamfered(-hl + 0.005, hl - 0.005, hw - 0.005, 0.077), 0.11, height - 0.04, body)
+    stripe = chamfered(-hl + 0.003, hl - 0.003, hw - 0.003, 0.078)
+    m.extrude(stripe, height - 0.1, height - 0.075, accent, True)
+    m.extrude(chamfered(-hl + 0.002, hl - 0.002, hw - 0.002, 0.079), 0.205, 0.225, light, True, M_EMISSIVE)
+    for sx, sy in ((1, 1), (-1, -1)):  # diagonal safety scanners
+        m.prism(sx * (hl - 0.06), sy * (hw - 0.06), 0.11, 0.05, 0.08, black)
+    m.extrude(
+        chamfered(-hl + 0.03, hl - 0.03, hw - 0.03, 0.055), height - 0.04, height - 0.02, dark, mat=M_RUBBER
+    )
+    m.prism(0, 0, height - 0.02, 0.18, 0.012, scale(dark, 1.8), 12, mat=M_STEEL)  # lift plate
+    m.prism(0, 0, height - 0.008, 0.15, 0.008, scale(dark, 1.3), 12, mat=M_RUBBER)  # pad
+    m.box(hl + 0.003, 0, 0.225, 0.01, 0.12, 0.055, black, skip_bottom=False)  # camera window
+    m.disc((hl + 0.008, 0, 0.2525), (1.0, 0.0, 0.0), 0.015, 0.004, (90, 70, 60))
+    for s in (-1, 1):
+        m.box(hl + 0.002, s * 0.15, 0.25, 0.006, 0.06, 0.02, light, skip_bottom=False, mat=M_EMISSIVE)
+    m.prism(-hl + 0.09, hw - 0.08, height - 0.02, 0.03, 0.01, (20, 200, 240))  # e-stop
+    m.prism(-hl + 0.09, hw - 0.08, height - 0.01, 0.022, 0.02, (35, 35, 200))
+
+
 def robot(rng: np.random.Generator, kind: str, length: float, width: float, height: float) -> Mesh:
-    """Another fleet robot (pallet: forks + tall rear body; cart: low flat under-ride)."""
+    """Another fleet robot (pallet: stacker with a mast and forks; cart: low flat under-ride)."""
     m = Mesh(M_PLASTIC)
     body = pick(rng, [(225, 225, 225), (185, 120, 30), (60, 60, 60), (20, 160, 240)], 0.05)
     accent = pick(rng, [(30, 140, 245), (190, 110, 20), (40, 200, 240)])
-    dark, light = (35, 35, 35), pick(rng, [(255, 200, 40), (60, 220, 60), (40, 180, 255)])
-    if kind == "pallet":
-        back = -length / 2
-        blen = 0.65
-        cx = back + blen / 2
-        m.box(cx, 0, 0.05, blen, width, 0.85, body, skip_bottom=False)
-        m.box(cx, 0, 0.5, blen + 0.006, width + 0.006, 0.09, accent, skip_bottom=True)
-        m.box(cx, 0, 0.9, blen * 0.55, width * 0.7, height - 1.1, scale(body, 0.8))
-        m.prism(cx, 0, height - 0.2, 0.09, 0.12, dark, mat=M_RUBBER)
-        m.prism(cx, 0, height - 0.08, 0.05, 0.08, light, mat=M_EMISSIVE)
-        fork_x0 = back + blen
-        for y in (-0.22, 0.22):
-            m.box(
-                (fork_x0 + length / 2) / 2,
-                y,
-                0.03,
-                length / 2 - fork_x0,
-                0.16,
-                0.07,
-                dark,
-                skip_bottom=False,
-                mat=M_STEEL,
-            )
-        m.box(fork_x0 + 0.04, 0, 0.1, 0.08, width * 0.85, 0.5, dark, mat=M_STEEL)
-        m.box(cx, 0, 0.0, blen * 0.8, width * 0.9, 0.05, dark, mat=M_RUBBER)
-        m.box(cx, 0, 0.78, blen + 0.008, width + 0.008, 0.025, light, skip_bottom=True, mat=M_EMISSIVE)
-        for y in (-width / 2 + 0.06, width / 2 - 0.06):  # safety scanners at the corners
-            m.tube((back + 0.06, y, 0.1), (back + 0.06, y, 0.22), 0.055, 0.055, dark, mat=M_RUBBER)
-        m.tube((back + 0.1, 0.0, 0.9), (back + 0.1, 0.0, 0.94), 0.03, 0.026, (30, 30, 200), mat=M_PLASTIC)
-    else:
-        m.box(0, 0, 0.04, length, width, height - 0.1, body, skip_bottom=False)
-        m.box(0, 0, 0.12, length + 0.006, width + 0.006, 0.05, light, skip_bottom=True, mat=M_EMISSIVE)
-        m.box(0, 0, height - 0.06, length * 0.92, width * 0.92, 0.03, dark, mat=M_RUBBER)
-        m.prism(0, 0, height - 0.03, 0.18, 0.03, scale(dark, 2.0), mat=M_STEEL)
-        for x in (-length * 0.35, length * 0.35):
-            m.box(x, 0, 0.0, 0.18, width * 0.9, 0.04, dark, mat=M_RUBBER)
-        m.box(length / 2 + 0.005, 0, 0.18, 0.01, width * 0.5, 0.07, dark, skip_bottom=False, mat=M_PLASTIC)
-        m.box(-length / 2 - 0.005, 0, 0.18, 0.01, width * 0.5, 0.07, dark, skip_bottom=False, mat=M_PLASTIC)
-        m.box(0, 0, 0.04, length + 0.012, width + 0.012, 0.04, dark, skip_bottom=True, mat=M_RUBBER)  # bumper
+    light = pick(rng, [(255, 200, 40), (60, 220, 60), (40, 180, 255)])
+    (_pallet_amr if kind == "pallet" else _cart_amr)(m, rng, length, width, height, body, accent, light)
     return m
 
 

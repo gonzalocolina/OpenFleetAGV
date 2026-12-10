@@ -99,8 +99,8 @@ should know about, in rough order of importance.
   actions, state, visualization, connection, factsheet. Not implemented: zones and zone requests,
   corridors negotiation (`edgeRequests`), `responses` topic, trajectories (NURBS), maps distribution.
 * **The ROS 2 bridge is experimental.** It exposes lidar, odometry, TF and `cmd_vel` only (no camera,
-  loads or docking). slam_toolbox and Nav2 were verified with one robot. The exported Gazebo SDF world contains static geometry only and
-  has not been loaded in a running Gazebo (no GPU on the development machine).
+  loads or docking). slam_toolbox and Nav2 were verified with one robot. The exported Gazebo SDF world loads in Gazebo Sim 10
+  but contains static geometry only: no robot model and no `ros_gz` bridge.
 
 ## Engineering
 

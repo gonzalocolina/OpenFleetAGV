@@ -59,5 +59,15 @@ gz-tools = "*"
 [feature.sdf.tasks]
 check-sdf = "gz sdf -k worlds/hall_1.sdf"
 
+# Separate environment with Gazebo Sim (Jetty) to load the exported world and take a screenshot.
+[feature.gazebo.dependencies]
+gz-sim = "*"
+gz-tools = "*"
+
+[feature.gazebo.tasks]
+gz-world = "gz sim -v 3 worlds/hall_1.sdf"
+gz-shot = "python tools/gz_screenshot.py --world worlds/hall_1.sdf --out ../docs/img/gazebo_hall_1.png"
+
 [environments]
 sdf = { features = ["sdf"], no-default-feature = true }
+gazebo = { features = ["gazebo"], no-default-feature = true }

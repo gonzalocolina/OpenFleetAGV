@@ -2,9 +2,9 @@
 
 > **Status: experimental.** This is an interface check, not a supported integration.
 > slam_toolbox built a map through the bridge and Nav2 reached two goals, with **one** robot;
-> the exported Gazebo world (`worlds/hall_1.sdf`) passes `gz sdf -k` but has **never been loaded
-> in a running Gazebo**. Camera, loads and docking are not bridged. The fleet manager and the
-> benchmarks do not depend on any of it.
+> the exported Gazebo world (`worlds/hall_1.sdf`) loads and renders in Gazebo Sim 10 (Jetty), but
+> as static geometry only: no robot model and no `ros_gz` bridge. Camera, loads and docking are not
+> bridged. The fleet manager and the benchmarks do not depend on any of it.
 
 The simulator can stand where Gazebo usually stands in a ROS 2 system: it publishes the clock,
 lidar scans, odometry and TF, and obeys `cmd_vel`. Standard packages (slam_toolbox, Nav2) then
@@ -158,10 +158,18 @@ The environment sets `ROS_DOMAIN_ID=42` and restricts discovery to the local hos
 ```bash
 pixi run export-sdf          # worlds/hall_1.sdf
 pixi run -e sdf check-sdf    # gz sdf -k
+pixi run -e gazebo gz-world  # open it in Gazebo Sim (needs a display)
+pixi run -e gazebo gz-shot   # headless: render docs/img/gazebo_hall_1.png
 ```
 
-Untested in a running Gazebo (no GPU on the development machine): the file passes the SDF
-checker, nothing more. It contains the static geometry only.
+![The exported hall in Gazebo Sim 10](img/gazebo_hall_1.png)
+
+The world loads in Gazebo Sim 10.7.0 (Jetty, conda-forge) with no warnings, and the server ran
+2000 physics iterations on it. The image above was rendered by Gazebo itself: `tools/gz_screenshot.py`
+adds a static camera and the Sensors system to a copy of the world and runs the server headless
+(ogre2 over EGL on the laptop's integrated GPU). The GUI was not opened, since the machine has no
+display. It contains the static geometry only: racks are solid blocks, and there is no robot model,
+sensor or `ros_gz` configuration, so ROS 2 still talks to the project's own simulator.
 
 ## Verification
 
@@ -257,7 +265,7 @@ map evaluation and SDF export were run again afterwards.
 * The scripted tour uses ground truth to steer, by design. SLAM and AMCL never see it.
 * `/ground_truth_map` covers the inside of the hall, so the north and east outer walls fall
   outside it (the evaluation adds them back).
-* The SDF world was validated syntactically but **never loaded in a running Gazebo**. Racks are
+* The SDF world loads and renders in Gazebo Sim 10, but holds static geometry only. Racks are
   solid blocks, and there is no robot model, sensor or `ros_gz` configuration.
 * RViz was not used (headless machine). `linux-64` only.
 

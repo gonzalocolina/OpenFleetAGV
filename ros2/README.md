@@ -2,9 +2,9 @@
 
 > **Status: experimental.** This is an interface check, not a supported integration.
 > slam_toolbox built a map through the bridge and Nav2 reached two goals, with **one** robot;
-> the exported Gazebo world (`worlds/hall_1.sdf`) passes `gz sdf -k` but has **never been loaded
-> in a running Gazebo**. Camera, loads and docking are not bridged. The fleet manager and the
-> benchmarks do not depend on any of it.
+> the exported Gazebo world (`worlds/hall_1.sdf`) loads and renders in Gazebo Sim 10 (Jetty), but
+> as static geometry only: no robot model and no `ros_gz` bridge. Camera, loads and docking are not
+> bridged. The fleet manager and the benchmarks do not depend on any of it.
 
 The warehouse simulator exposed as a ROS 2 system: `/clock`, `scan`, `odom`, TF and `cmd_vel`
 per robot, so that slam_toolbox and Nav2 run on it as they would on Gazebo. ROS 2 Lyrical Luth
@@ -24,6 +24,7 @@ pixi run slam           # map the hall with slam_toolbox, save to maps/, exit (s
 pixi run eval-map       # score the map against ground truth
 pixi run nav            # Nav2 goal on the saved map
 pixi run export-sdf && pixi run -e sdf check-sdf   # Gazebo world of the hall
+pixi run -e gazebo gz-shot                          # load it in Gazebo Sim, save a rendered frame
 ```
 
 `pixi run slam` and `eval-map` overwrite the committed map and result image.
@@ -37,7 +38,7 @@ pixi run export-sdf && pixi run -e sdf check-sdf   # Gazebo world of the hall
 | `openfleet_ros/openfleet_ros/nav_goal.py` | one Nav2 goal with ground-truth scoring |
 | `openfleet_ros/launch/` | `slam.launch.py`, `nav.launch.py` |
 | `openfleet_ros/config/` | slam_toolbox and Nav2 parameters |
-| `tools/` | map evaluation, topic rates, smoke test, SDF export |
+| `tools/` | map evaluation, topic rates, smoke test, SDF export, Gazebo screenshot |
 | `maps/` | map saved by slam_toolbox (`map_server` format) |
 | `worlds/hall_1.sdf` | exported Gazebo world |
 | `results.json` | measured numbers |

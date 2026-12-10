@@ -190,9 +190,41 @@ export function PriorityLabel({ priority }: { priority: Priority }) {
 }
 
 /** Safety field of a robot; a protective stop is only filled red while the robot is trying to move. */
+/**
+ * Shows `render(current)` in a box as wide as the widest of `options`: every option is laid out
+ * in the same grid cell and all but the current one are hidden. Table columns then keep their
+ * width while values change, instead of shifting the whole table each time a longer label appears.
+ */
+export function Widest<K extends string>({
+  options,
+  current,
+  render,
+}: {
+  options: readonly K[]
+  current: K
+  render: (option: K) => ReactNode
+}) {
+  return (
+    <span className="inline-grid">
+      {options.map((o) => (
+        <span key={o} className={`col-start-1 row-start-1 ${o === current ? '' : 'invisible'}`}>
+          {render(o)}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+export const ROBOT_STATES = Object.keys(STATE_COLORS) as RobotState[]
+export const FIELD_STATUSES: readonly FieldStatus[] = ['clear', 'standby', 'warning', 'protective']
+export const ORDER_STATUSES = Object.keys(ORDER_COLORS) as OrderStatus[]
+
 export function FieldChip({ robot }: { robot: { state: RobotState; safety: { field: SafetyField } } }) {
+  return <FieldStatusChip status={fieldStatus(robot)} />
+}
+
+export function FieldStatusChip({ status }: { status: FieldStatus }) {
   const { t } = usePrefs()
-  const status = fieldStatus(robot)
   return (
     <span title={status === 'standby' ? t('robot.field.standby.hint') : undefined}>
       <Chip color={FIELD_TONE[status]} strong={status === 'protective'}>

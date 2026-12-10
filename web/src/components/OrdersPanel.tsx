@@ -6,7 +6,17 @@ import { usePrefs } from '../prefs'
 import type { Layout, OrderStatus, Priority, TransportOrder } from '../types'
 import { useDashboard } from '../useStore'
 import { StationOptions } from './StationOptions'
-import { EmptyState, FilterButton, FilterGroup, OrderStatusChip, PriorityLabel, Segmented, useAction } from './ui'
+import {
+  EmptyState,
+  FilterButton,
+  FilterGroup,
+  ORDER_STATUSES,
+  OrderStatusChip,
+  PriorityLabel,
+  Segmented,
+  useAction,
+  Widest,
+} from './ui'
 
 const OPEN = new Set<OrderStatus>(['pending', 'assigned', 'active'])
 const PRIORITIES: Priority[] = ['normal', 'high', 'urgent']
@@ -177,19 +187,21 @@ export function OrdersPanel({
                       <PriorityLabel priority={o.priority} />
                     </td>
                     <td>
-                      <OrderStatusChip status={o.status} />
+                      <Widest options={ORDER_STATUSES} current={o.status} render={(s) => <OrderStatusChip status={s} />} />
                     </td>
                     <td>
-                      {o.robot ? (
-                        <button type="button" className="cursor-pointer font-mono text-[11.5px] font-semibold text-accent hover:underline" onClick={(e) => {
-                            e.stopPropagation()
-                            onSelectRobot(o.robot!)
-                          }}>
-                          {o.robot}
-                        </button>
-                      ) : (
-                        <span className="text-muted">–</span>
-                      )}
+                      <span className="inline-block min-w-[9ch]">
+                        {o.robot ? (
+                          <button type="button" className="cursor-pointer font-mono text-[11.5px] font-semibold text-accent hover:underline" onClick={(e) => {
+                              e.stopPropagation()
+                              onSelectRobot(o.robot!)
+                            }}>
+                            {o.robot}
+                          </button>
+                        ) : (
+                          <span className="text-muted">–</span>
+                        )}
+                      </span>
                     </td>
                     <td className="text-ink-2">{t(`origin.${o.origin}`)}</td>
                     <td className="font-mono text-[11.5px] text-ink-2">{formatSimTime(o.createdAt)}</td>

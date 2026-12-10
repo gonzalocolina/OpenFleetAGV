@@ -8,7 +8,17 @@ import { usePrefs } from '../prefs'
 import type { RobotState, RobotView } from '../types'
 import { useDashboard } from '../useStore'
 import { KIND_ICON } from './FleetOverview'
-import { batteryColor, EmptyState, FieldChip, Meter, severityColor, StateChip } from './ui'
+import {
+  batteryColor,
+  EmptyState,
+  FIELD_STATUSES,
+  FieldStatusChip,
+  Meter,
+  ROBOT_STATES,
+  severityColor,
+  StateChip,
+  Widest,
+} from './ui'
 
 const COLUMNS = ['id', 'type', 'state', 'battery', 'order', 'load', 'speed', 'safety', 'risk', 'locError'] as const
 type Column = (typeof COLUMNS)[number]
@@ -125,8 +135,9 @@ export function FleetTable({
                   </button>
                 </td>
                 <td className="text-ink-2">{t(`robot.kind.${r.kind}`)}</td>
+                {/* Cells reserve room for their widest value so the columns never shift while the fleet moves. */}
                 <td>
-                  <StateChip state={r.state} />
+                  <Widest options={ROBOT_STATES} current={r.state} render={(s) => <StateChip state={s} />} />
                 </td>
                 <td>
                   <div className="flex items-center gap-2">
@@ -134,43 +145,54 @@ export function FleetTable({
                       <Meter value={r.battery.soc} color={batteryColor(r.battery.soc)} label={t('fleet.battery')} />
                     </div>
                     <span className="w-9 text-right font-mono text-[11.5px]">{formatPercent(r.battery.soc)}</span>
-                    {r.battery.charging && <BatteryCharging size={13} className="text-good" aria-label={t('robot.charging')} />}
-                    {r.battery.chargeRecommended && (
-                      <TriangleAlert size={13} className="text-warning" aria-label={t('robot.chargeRecommended')} />
-                    )}
+                    <span className="flex w-[34px] items-center gap-2">
+                      {r.battery.charging && <BatteryCharging size={13} className="text-good" aria-label={t('robot.charging')} />}
+                      {r.battery.chargeRecommended && (
+                        <TriangleAlert size={13} className="text-warning" aria-label={t('robot.chargeRecommended')} />
+                      )}
+                    </span>
                   </div>
                 </td>
                 <td className="font-mono text-[11.5px]">
-                  {r.orderId ? (
-                    <button
-                      type="button"
-                      className="cursor-pointer text-accent hover:underline"
-                      title={t('fleet.openOrder', { id: r.orderId })}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onSelect(r.id)
-                        onOpenOrder(r.orderId!)
-                      }}
-                    >
-                      {r.orderId}
-                    </button>
-                  ) : (
-                    <span className="text-muted">–</span>
-                  )}
+                  <span className="inline-block min-w-[9ch]">
+                    {r.orderId ? (
+                      <button
+                        type="button"
+                        className="cursor-pointer text-accent hover:underline"
+                        title={t('fleet.openOrder', { id: r.orderId })}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onSelect(r.id)
+                          onOpenOrder(r.orderId!)
+                        }}
+                      >
+                        {r.orderId}
+                      </button>
+                    ) : (
+                      <span className="text-muted">–</span>
+                    )}
+                  </span>
                 </td>
-                <td className="font-mono text-[11.5px]">{r.load ?? <span className="text-muted">–</span>}</td>
+                <td className="font-mono text-[11.5px]">
+                  <span className="inline-block min-w-[9ch]">{r.load ?? <span className="text-muted">–</span>}</span>
+                </td>
                 <td className="num">
-                  {/* Negative is reversing onto a load: shown as such, not as a signed number. */}
-                  {r.velocity.v < -0.01 && <span className="mr-1.5 font-sans text-[11px] text-muted">{t('robot.reversing')}</span>}
+                  {/* Negative is reversing onto a load: shown as such, not as a signed number. The label is
+                      always laid out and only shown while reversing, so the column keeps its width. */}
+                  <span className={`mr-1.5 font-sans text-[11px] text-muted ${r.velocity.v < -0.01 ? '' : 'invisible'}`}>
+                    {t('robot.reversing')}
+                  </span>
                   {formatNumber(Math.abs(r.velocity.v), 2, ' m/s')}
                 </td>
                 <td>
-                  <FieldChip robot={r} />
+                  <Widest options={FIELD_STATUSES} current={fieldStatus(r)} render={(s) => <FieldStatusChip status={s} />} />
                 </td>
                 <td className="num" style={r.health.failureRisk >= 0.25 ? { color: severityColor(r.health.failureRisk, 0.25, 0.6) } : undefined}>
-                  {formatPercent(r.health.failureRisk, 1)}
+                  <span className="inline-block min-w-[7ch]">{formatPercent(r.health.failureRisk, 1)}</span>
                 </td>
-                <td className="num">{formatNumber(r.localization.error == null ? null : r.localization.error * 100, 1, ' cm')}</td>
+                <td className="num">
+                  <span className="inline-block min-w-[8ch]">{formatNumber(r.localization.error == null ? null : r.localization.error * 100, 1, ' cm')}</span>
+                </td>
               </tr>
             )
           })}

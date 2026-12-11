@@ -27,7 +27,7 @@ from openfleet.common.geometry import Pose2D
 from openfleet.common.specs import DEFAULT_FLEET
 from openfleet.sim.world import World
 from openfleet.vision import meshes
-from openfleet.vision.camera_model import CLASSES, DEFAULT_INTRINSICS
+from openfleet.vision.camera_model import CLASSES, DEFAULT_INTRINSICS, CameraMount
 from openfleet.vision.render import (
     FLOOR_RES,
     DomainParams,
@@ -218,9 +218,10 @@ class RealisticEpisode:
 def _random_floor(rng: np.random.Generator) -> Floor:
     size = 10.0
     if rng.random() < 0.6:
-        base = tuple(float(v) for v in np.clip(rng.uniform(60, 190) + rng.normal(0, 22, 3), 25, 220))
+        base = tuple(float(v) for v in np.clip(rng.uniform(75, 180) + rng.normal(0, 7, 3), 45, 205))
     else:
-        base = meshes.any_color(rng)
+        # Tinted epoxy over a neutral base, retaining some hue diversity.
+        base = tuple(100 + 0.09 * c for c in meshes.any_color(rng))
     tex = floor_texture(size, size, rng, base)
     n = int(size / FLOOR_RES)
     for _ in range(int(rng.integers(0, 14))):
@@ -240,22 +241,50 @@ def _random_floor(rng: np.random.Generator) -> Floor:
     return Floor(tex, wrap=True)
 
 
-def _entity(mesh: meshes.Mesh, x: float, y: float, theta: float, cls: str | None, oid: str) -> Entity:
+def _entity(
+    mesh: meshes.Mesh, x: float, y: float, theta: float, cls: str | None, oid: str, z: float = 0.0
+) -> Entity:
     verts, cols = mesh.transformed(x, y, theta)
-    return Entity(verts, cols, cls, oid, Pose2D(x, y, theta))
+    if z != 0.0:
+        verts = verts.copy()
+        verts[..., 2] += z
+    return Entity(verts, cols, cls, oid, Pose2D(x, y, theta),
+                  mats=mesh.materials(), smooth=mesh.smooth_flags(), casts=mesh.shadow_flags())
 
 
 class ClutterEpisode:
     def __init__(self, seed: int) -> None:
         self.rng = np.random.default_rng(seed)
-        self.floors = [_random_floor(self.rng) for _ in range(4)]
+        from types import SimpleNamespace
+
+        from openfleet.vision import shading
+
+        # The lighting cache binds a single floor per plant. Keep it fixed over
+        # the episode and use a separate stream for the lighting and fixtures.
+        floors = [_random_floor(self.rng).texture for _ in range(4)]
+        self.floor = Floor(np.vstack([np.hstack([floors[(i + j) % 4] for i in range(3)])
+                                      for j in range(3)]))
+        layout = SimpleNamespace(width=30, height=30, boxes=[])
+        lights = np.random.default_rng(seed + 12345)
+        self.plant = shading.PlantLights(layout, [], seed, shading.PlantLook.sample(lights, layout))
+        lamps = self.plant.lamps
+        roof = meshes.roof(lights, 30, 30, self.plant.roof, [], np.unique(lamps[:, 0]), np.unique(lamps[:, 1]))
+        self.roof = _entity(roof, 0, 0, 0, None, "roof")
+        self.roof.pose = None
 
     def frame(self, renderer: Renderer):
         rng = self.rng
         kind = "pallet" if rng.random() < 0.6 else "cart"
         mount = mount_for(kind)
+        if rng.random() < 0.45:
+            # Mix in elevated / handheld camera viewpoints alongside robot-height mounts
+            mount = CameraMount(
+                x=mount.x,
+                height=float(rng.uniform(0.55, 1.65)),
+                pitch=float(rng.uniform(0.03, 0.28)),
+            )
         viewer = Pose2D(
-            float(rng.uniform(-3, 3)), float(rng.uniform(-3, 3)), float(rng.uniform(-math.pi, math.pi))
+            float(rng.uniform(12, 18)), float(rng.uniform(12, 18)), float(rng.uniform(-math.pi, math.pi))
         )
         cam = viewer.compose(Pose2D(mount.x, 0, 0))
         ents: list[Entity] = []
@@ -274,7 +303,7 @@ class ClutterEpisode:
             return None
 
         names = ["pallet", "cart", "person", "forklift", "robot", "distractor", "rack"]
-        probs = np.array([0.24, 0.2, 0.17, 0.09, 0.09, 0.17, 0.04])
+        probs = np.array([0.24, 0.16, 0.14, 0.11, 0.07, 0.20, 0.08])
         for i in range(int(rng.integers(2, 13))):
             what = str(rng.choice(names, p=probs / probs.sum()))
             seed_rng = np.random.default_rng(int(rng.integers(1 << 31)))
@@ -282,33 +311,83 @@ class ClutterEpisode:
                 "pallet": 0.7,
                 "cart": 0.65,
                 "person": 0.35,
-                "forklift": 1.35,
+                "forklift": 1.25,
                 "robot": 0.9,
                 "distractor": 0.8,
-                "rack": 2.0,
+                "rack": 1.8,
             }[what]
-            pos = place(
-                radius, 0.9 if what != "rack" else 4.0, 9.0 if what not in ("pallet", "cart") else 6.5, 0.68
-            )
+            lo_dist = {"rack": 2.2, "forklift": 1.4}.get(what, 0.9)
+            hi_dist = 6.5 if what in ("pallet", "cart") else (7.5 if what == "rack" else 9.0)
+            pos = place(radius, lo_dist, hi_dist, 0.68)
             if pos is None:
                 continue
             x, y, a = pos
             theta = float(rng.uniform(-math.pi, math.pi))
             oid = f"{what}{i}"
             if what in ("pallet", "cart"):
-                if rng.random() < 0.7:  # roughly presenting an entry face to the camera
+                if rng.random() < (0.45 if what == "pallet" else 0.7):
                     theta = (
                         a + float(rng.normal(0, math.radians(22))) + (math.pi if rng.random() < 0.5 else 0.0)
                     )
-                builder = meshes.pallet if what == "pallet" else meshes.cart
-                ents.append(_entity(builder(seed_rng, wild=0.3), x, y, theta, what, oid))
-                if what == "pallet" and rng.random() < 0.65:
-                    ents.append(_entity(meshes.pallet_goods(seed_rng), x, y, theta, None, oid + ":goods"))
+                if what == "pallet" and rng.random() < 0.22:
+                    # Stack of 2-4 empty EUR pallets
+                    n_stack = int(rng.integers(2, 5))
+                    for k in range(n_stack):
+                        jx = x + float(rng.normal(0, 0.015))
+                        jy = y + float(rng.normal(0, 0.015))
+                        jt = theta + float(rng.normal(0, 0.03))
+                        ents.append(
+                            _entity(
+                                meshes.pallet(seed_rng, wild=0.2),
+                                jx,
+                                jy,
+                                jt,
+                                "pallet",
+                                f"{oid}_{k}",
+                                z=k * 0.144,
+                            )
+                        )
+                elif what == "pallet" and rng.random() < 0.22:
+                    # Row of 2-3 adjacent pallets on the floor (common in real warehouses)
+                    n_row = int(rng.integers(2, 4))
+                    step = 0.88 if rng.random() < 0.6 else 1.28
+                    ux, uy = -math.sin(theta), math.cos(theta)
+                    for k in range(n_row):
+                        off = (k - (n_row - 1) / 2) * step
+                        px, py = x + off * ux, y + off * uy
+                        pt = theta + float(rng.normal(0, 0.04))
+                        ents.append(_entity(meshes.pallet(seed_rng, wild=0.2), px, py, pt, "pallet", f"{oid}_r{k}"))
+                        if rng.random() < 0.7:
+                            ents.append(_entity(meshes.pallet_goods(seed_rng), px, py, pt, None, f"{oid}_r{k}:g"))
+                else:
+                    # Occasionally place a pallet at rack-beam height so detector learns elevated pallets
+                    z_off = float(rng.uniform(1.1, 1.9)) if (what == "pallet" and rng.random() < 0.15) else 0.0
+                    if z_off:
+                        stand = meshes.Mesh(meshes.M_PAINT)
+                        for side in (-1, 1):
+                            stand.box(0, side * 0.32, z_off - 0.10, 1.35, 0.09, 0.10, (35, 126, 226))
+                            for end in (-1, 1):
+                                stand.box(end * 0.63, side * 0.32, 0, 0.08, 0.08, z_off, (112, 72, 30))
+                        ents.append(_entity(stand, x, y, theta, None, oid + ":stand"))
+                    if what == "pallet":
+                        model, standard = meshes.mixed_pallet(seed_rng, wild=0.06)
+                    else:
+                        model, standard = meshes.cart(seed_rng, wild=0.06), True
+                    load = _entity(model, x, y, theta, what, oid, z=z_off)
+                    load.standard_load = standard
+                    ents.append(load)
+                    if what == "pallet" and rng.random() < 0.62:
+                        ents.append(
+                            _entity(meshes.pallet_goods(seed_rng), x, y, theta, None, oid + ":goods", z=z_off)
+                        )
             elif what == "person":
                 ents.append(
                     _entity(meshes.person(seed_rng, float(rng.uniform(0, 6.3))), x, y, theta, what, oid)
                 )
             elif what == "forklift":
+                if rng.random() < 0.40:
+                    # Front/rear narrow viewpoints (w/h < 0.5) that dominate real aisle photos
+                    theta = a + float(rng.normal(0, math.radians(18))) + (math.pi if rng.random() < 0.5 else 0.0)
                 ents.append(_entity(meshes.forklift(seed_rng), x, y, theta, what, oid))
             elif what == "robot":
                 from openfleet.common.specs import SPECS
@@ -320,7 +399,9 @@ class ClutterEpisode:
                     )
                 )
             elif what == "distractor":
-                ents.append(_entity(meshes.distractor(seed_rng), x, y, theta, None, oid))
+                # A walk-behind truck is not a ride-on forklift.
+                prop = meshes.electric_jack if seed_rng.random() < 0.18 else meshes.distractor
+                ents.append(_entity(prop(seed_rng), x, y, theta, None, oid))
             else:
                 ents.append(
                     _entity(
@@ -329,7 +410,7 @@ class ClutterEpisode:
                 )
         if rng.random() < 0.8:  # surrounding walls
             col = (
-                meshes.any_color(rng)
+                meshes.pick(rng, [(146, 135, 124), (175, 185, 192), (116, 122, 124)])
                 if rng.random() < 0.5
                 else meshes.pick(rng, [(180, 185, 185), (130, 130, 130)])
             )
@@ -350,8 +431,10 @@ class ClutterEpisode:
                         )
                     )
         bg = tuple(int(v) for v in rng.uniform(25, 190, 3))
-        scene = Scene(ents, self.floors[int(rng.integers(len(self.floors)))], bg)
-        img, gt = render_scene(renderer, scene, viewer, mount, DomainParams.sample(rng, 1.7), rng)
+        scene = Scene([self.roof, *ents], self.floor, bg, plant=self.plant)
+        params = DomainParams.sample(rng, 1.15)
+        params.effects.saturation *= 0.78
+        img, gt = render_scene(renderer, scene, viewer, mount, params, rng)
         return img, gt, "clutter"
 
 

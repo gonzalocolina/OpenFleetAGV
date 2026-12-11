@@ -618,11 +618,12 @@ def _texture(mat, a, b, h, vv, seed):
     axis, b across; h horizontal and vv vertical coordinate for walls)."""
     if mat == 1:  # wood: grain along the board, per-board tone, knots
         tone = 0.86 + 0.28 * _hash(seed, 7, 3)
-        grain = _vnoise(a * 1.3, b * 45.0, seed)
-        fine = _vnoise(a * 9.0, b * 140.0, seed + 1)
         knot = _vnoise(a * 4.0, b * 4.0, seed + 2)
-        k = 0.82 if knot > 0.93 else 1.0
-        return tone * (0.8 + 0.22 * grain + 0.08 * fine) * k
+        across = b + 0.035 * knot * knot
+        grain = _vnoise(a * 1.3, across * 45.0, seed)
+        fine = _vnoise(a * 9.0, across * 140.0, seed + 1)
+        k = 1.0 - 1.4 * max(0.0, knot - 0.78)
+        return tone * (0.74 + 0.32 * grain + 0.10 * fine) * k
     if mat == 2:  # cardboard: fibres, slight blotches
         return 0.9 + 0.08 * _vnoise(a * 3.0, b * 3.0, seed) + 0.05 * _vnoise(a * 40.0, b * 40.0, seed + 1)
     if mat == 3:  # painted steel: almost flat, a few scuffs
@@ -631,7 +632,8 @@ def _texture(mat, a, b, h, vv, seed):
     if mat == 4:  # concrete: blotches and vertical stains
         n = 0.6 * _vnoise(h * 0.8, vv * 0.8, seed) + 0.4 * _vnoise(h * 6.0, vv * 6.0, seed + 1)
         stain = _vnoise(h * 2.5, vv * 0.25, seed + 2)
-        return (0.84 + 0.24 * n) * (0.9 + 0.1 * stain)
+        grime = max(0.0, 1.0 - abs(vv) * 1.6) * (0.30 - 0.22 * stain)
+        return (0.84 + 0.24 * n) * (0.9 + 0.1 * stain - grime)
     if mat == 5:  # corrugated cladding: vertical ribs
         r = _tri(h * 5.0)
         return (0.8 + 0.22 * r) * (0.95 + 0.06 * _vnoise(h * 0.5, vv * 0.5, seed))

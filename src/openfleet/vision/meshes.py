@@ -268,6 +268,15 @@ class Mesh:
         self.cylinder_y(cx, cy, radius, radius, width, tyre, sides, M_RUBBER)
         self.cylinder_y(cx, cy, radius, radius * 0.58, width + 0.01, hub, 12, M_STEEL)
         self.cylinder_y(cx, cy, radius, radius * 0.24, width + 0.024, scale(hub, 0.55), 8, M_STEEL)
+        if radius >= 0.18:
+            for a in np.arange(sides) * (2 * math.pi / sides):
+                dx, dz = math.sin(a), math.cos(a)
+                if dz < -0.94:
+                    continue
+                x, z = cx + radius * dx, radius * (1 + dz)
+                self.beam((x, cy - width * 0.43, z),
+                          (x + dz * 0.034, cy + width * 0.43, z - dx * 0.034),
+                          0.014, scale(tyre, 1.4), M_RUBBER)
 
     def disc(
         self, centre, normal, radius, thickness, color: Color, sides: int = 8, mat: int | None = None
@@ -344,7 +353,17 @@ def pick(rng: np.random.Generator, options: list[Color], wild: float = 0.0) -> C
     return jitter(rng, options[int(rng.integers(len(options)))])
 
 
-WOOD = [(105, 160, 195), (85, 135, 170), (130, 175, 205), (70, 105, 135), (125, 140, 150)]
+WOOD = [
+    (105, 160, 195),
+    (85, 135, 170),
+    (130, 175, 205),
+    (70, 105, 135),
+    (125, 140, 150),
+    (95, 108, 120),  # weathered grey-brown EUR wood
+    (75, 88, 100),  # dark aged timber
+    (155, 185, 208),  # pale fresh pine
+    (175, 200, 220),  # bright bleached wood under fluorescent light
+]
 CARDBOARD = [(80, 135, 175), (100, 155, 190), (60, 110, 150), (170, 190, 205), (200, 205, 205)]
 GOODS = CARDBOARD + [(150, 90, 40), (60, 60, 170), (70, 140, 60), (60, 60, 60), (215, 215, 215)]
 METAL = [(150, 148, 145), (95, 95, 95), (190, 188, 185), (140, 90, 40), (60, 140, 220)]
@@ -372,25 +391,71 @@ def pick_goods(rng: np.random.Generator, wild: float = 0.0) -> tuple[Color, int]
 
 
 # ------------------------------------------------------------------ loads
-def pallet(rng: np.random.Generator, wild: float = 0.05) -> Mesh:
+def pallet(rng: np.random.Generator, wild: float = 0.05, *, damaged: bool = False) -> Mesh:
     """EUR pallet, 1.2 x 0.8 x 0.144 m: top boards, cross boards, 9 blocks, bottom boards."""
     m = Mesh(M_WOOD)
     base = pick(rng, WOOD, wild)
+    # Keep unusual finishes muted enough for the timber to show through.
+    mean = sum(base) / 3
+    if max(base) - min(base) > 100:
+        base = tuple(int(0.4 * c + 0.6 * mean) for c in base)
+    # Exchange pools include weathered timber and painted rental pallets (BGR).
+    finish = rng.random()
+    if finish < 0.12:
+        base = pick(rng, [(145, 80, 26), (42, 43, 155)])
+    elif finish < 0.45:
+        base = scale(base, float(rng.uniform(0.52, 0.82)))
+    wear = float(rng.uniform(0.002, 0.018))
 
     def board(cx, cy, z0, lx, ly, lz):
         m.box(cx, cy, z0, lx, ly, lz, scale(base, float(rng.uniform(0.85, 1.12))))
 
     for y in (-0.350, 0.0, 0.350):  # bottom boards
         board(0.0, y, 0.0, PALLET_LENGTH, 0.145 if y == 0 else 0.100, 0.022)
-    dark = scale(base, 0.88)
+    dark = scale(base, float(rng.uniform(0.60, 0.95)))
     for x in (-0.5275, 0.0, 0.5275):  # 9 blocks
         for y in (-0.350, 0.0, 0.350):
-            m.box(x, y, 0.022, 0.145, 0.145 if y == 0 else 0.100, 0.078, dark)
+            # Recess worn blocks slightly under the deck, keeping fork openings clear.
+            inset = float(rng.uniform(0, wear))
+            m.box(x, y, 0.022, 0.145 - inset, (0.145 if y == 0 else 0.100) - inset,
+                  0.078, jitter(rng, dark, 12))
     for x in (-0.5275, 0.0, 0.5275):  # cross boards
         board(x, 0.0, 0.100, 0.145, PALLET_WIDTH, 0.022)
-    for y, w in ((-0.3275, 0.145), (-0.165, 0.100), (0.0, 0.145), (0.165, 0.100), (0.3275, 0.145)):
-        board(0.0, y, 0.122, PALLET_LENGTH, w, 0.022)
+    # Narrow replacement boards change the visible gaps without moving the load plane.
+    inner = float(rng.uniform(0.080, 0.112))
+    for y, w in ((-0.3275, 0.145), (-0.165, inner), (0.0, 0.145), (0.165, inner), (0.3275, 0.145)):
+        loss = 0.37 if damaged and y == 0.165 else 0.0
+        board(-loss / 2, y, 0.122, PALLET_LENGTH - loss, w, 0.022)
     return m
+
+
+def mixed_pallet(rng: np.random.Generator, wild: float = 0.05) -> tuple[Mesh, bool]:
+    """Mesh and whether the standard EUR docking points apply."""
+    style = rng.random()
+    if style > 0.45:
+        return pallet(rng, wild), True
+    if style < 0.16:
+        m = Mesh(M_PLASTIC)
+        col = pick(rng, [(98, 56, 22), (48, 50, 48), (68, 98, 42)])
+        for y in (-0.34, 0, 0.34):
+            m.box(0, y, 0, 1.2, 0.12, 0.02, col)
+            for x in (-0.52, 0, 0.52):
+                m.box(x, y, 0.02, 0.14, 0.11, 0.09, col)
+        for x in np.linspace(-0.57, 0.57, 11):
+            m.box(x, 0, 0.11, 0.06, 0.8, 0.034, col)
+        for y in np.linspace(-0.38, 0.38, 8):
+            m.box(0, y, 0.11, 1.2, 0.04, 0.033, col)
+        return m, False
+    if style < 0.32:  # 48 x 40 inch stringer pallet
+        m = Mesh(M_WOOD)
+        col = pick(rng, WOOD)
+        for y in (-0.48, 0, 0.48):
+            m.box(0, y, 0.02, 1.2192, 0.055, 0.104, scale(col, 0.78))
+        for z, count in ((0, 5), (0.124, 7)):
+            for x in np.linspace(-0.54, 0.54, count):
+                m.box(x, 0, z, 0.1392, 1.016, 0.02, jitter(rng, col))
+        return m, False
+    return pallet(rng, wild, damaged=True), True
 
 
 def pallet_goods(rng: np.random.Generator) -> Mesh:
@@ -419,6 +484,9 @@ def pallet_goods(rng: np.random.Generator) -> Mesh:
                 (x, y - 0.09 * sx, zl + 0.12),
             ]
             m.quad(*pts, (225, 228, 230), M_PLAIN)
+            for i in (0, 1, 3, 6, 7, 10, 13, 14):
+                m.box(x + sx * 0.001, y + (i - 7) * 0.009, zl + 0.025,
+                      0.001, 0.004 + 0.002 * (i % 2), 0.055, (32, 32, 32), mat=M_PLAIN)
     elif style < 0.75:  # stacked cartons
         nx, ny, nz = int(rng.integers(1, 4)), int(rng.integers(1, 3)), int(rng.integers(1, 4))
         bx, by, bz = lx / nx, ly / ny, h / nz
@@ -440,7 +508,11 @@ def pallet_goods(rng: np.random.Generator) -> Mesh:
     else:  # stretch-wrapped load: pale tint with glossy bands
         wrap = tuple(0.45 * np.array(col) + 0.55 * np.array((220, 215, 205)))
         m.mat = M_WRAP
-        m.box(0, 0, z, lx, ly, h, wrap)
+        # Preblend the film over individual carton layers for the opaque renderer.
+        layers = max(1, round(h / 0.32))
+        for i in range(layers):
+            m.box(0, 0, z + i * h / layers, lx, ly, h / layers - 0.003,
+                  scale(wrap, 0.94 + 0.09 * (i % 2)))
         for _ in range(int(rng.integers(2, 7))):
             zb = z + float(rng.uniform(0.02, h - 0.03))
             m.box(
@@ -714,6 +786,7 @@ def _arm(m: Mesh, look: dict, shoulder, elbow, wrist, hold: bool = False) -> Non
     h_mat = M_FABRIC if glove else M_SKIN
     # hand aligned with forearm axis (palm + tapered fingers)
     palm_end = wrist + 0.065 * d
+    m.tube(wrist + 0.025 * d, palm_end + (0.028, 0, 0), 0.014, 0.010, h_col, sides=6, mat=h_mat)
     tip_end = wrist + 0.115 * d
     m.tube(wrist - 0.005 * d, palm_end, 0.031, 0.036, h_col, sides=8, squash=0.62, caps=(True, False), mat=h_mat)
     m.tube(palm_end, tip_end, 0.036, 0.020, h_col, sides=8, squash=0.58, caps=(False, True), mat=h_mat)
@@ -769,6 +842,9 @@ def _leg_mesh(m: Mesh, look: dict, hip, knee, ankle, foot_pitch: float = 0.0) ->
     m.ellipsoid(
         (fx - 0.005, fy, sole_z + 0.024), 0.124, 0.048, 0.062, boot, sides=12, rings=4, lo=0.0, mat=M_RUBBER
     )
+    for dx in (0.0, 0.022, 0.044):
+        m.box(fx + dx, fy, sole_z + 0.079 - dx * 0.13, 0.008, 0.053, 0.006,
+              scale(boot, 1.7), mat=M_FABRIC)
     if abs(foot_pitch) > 1e-6:
         for i in range(start, len(m.quads)):
             m.quads[i] = _rot_xz(m.quads[i], ankle, foot_pitch)
@@ -783,6 +859,12 @@ def _head(m: Mesh, look: dict, neck) -> None:
     head = neck + (0.017, 0.0, 0.2)
     m.ellipsoid(head, 0.1, 0.082, 0.112, skin, sides=12, rings=6, mat=M_SKIN)
     kind = look["headwear"]
+    if kind == "hard_hat" and look["gloves"]:
+        for side in (-1, 1):
+            m.ellipsoid(head + (0.093, side * 0.034, 0.016), 0.012, 0.035, 0.021,
+                        (72, 66, 52), sides=8, rings=4, mat=M_PLASTIC)
+            m.beam(head + (0.09, side * 0.061, 0.02), head + (0, side * 0.085, 0.014),
+                   0.008, (43, 43, 43), M_PLASTIC)
     if kind == "hard_hat":
         # neatly tucked back-of-head hair under the hard hat (no chunky sideburn cutout)
         m.ellipsoid(
@@ -863,7 +945,7 @@ def person(rng: np.random.Generator, phase: float) -> Mesh:
     m = Mesh(M_FABRIC)
     look = worker_look(rng)
     k, bw = look["k"], look["bw"]
-    amp = 0.34
+    amp = float(rng.uniform(0.14, 0.41))
     thigh, shin, ankle_h = 0.42 * k, 0.4 * k, 0.075
     hip_z = thigh + shin + ankle_h
     legs = []
@@ -874,7 +956,7 @@ def person(rng: np.random.Generator, phase: float) -> Mesh:
     drop = min(leg[3][2] for leg in legs) - ankle_h  # the stance foot stays on the floor
     hip_z -= drop
     sh_z = hip_z + 0.53 * k
-    lean = 0.025
+    lean = float(rng.uniform(0.01, 0.085))
     for side, _angle, knee, ankle in legs:
         kn = knee - (0, 0, drop)
         an = ankle - (0, 0, drop)
@@ -895,7 +977,7 @@ def person(rng: np.random.Generator, phase: float) -> Mesh:
         bend = 0.25 + 0.35 * max(0.0, fwd / amp)
         out = math.copysign(0.048, y)
         elbow = shoulder + 0.29 * k * np.array([math.sin(fwd), 0.0, -math.cos(fwd)]) + (0, out, 0)
-        a2 = fwd + bend
+        a2 = 1.75 if look["scanner"] and y < 0 else fwd + bend
         wrist = elbow + 0.25 * k * np.array([math.sin(a2), 0.0, -math.cos(a2)]) + (0, out * 0.25, 0)
         _arm(m, look, shoulder, elbow, wrist, hold=look["scanner"] and y < 0)
     _head(m, look, (lean, 0.0, sh_z - 0.01))
@@ -921,14 +1003,101 @@ def _seated_driver(m: Mesh, rng: np.random.Generator, hip_x: float, seat_z: floa
     _head(m, look, (hip_x - 0.05, 0.0, sh_z - 0.01))
 
 
-def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15) -> Mesh:
-    """Manual counterbalance forklift, forks towards +x.
+def _reach_forklift(rng: np.random.Generator, length: float = 2.2, width: float = 1.15) -> Mesh:
+    """Compact warehouse reach truck (STILL/Linde/Jungheinrich style), forks towards +x."""
+    m = Mesh(M_PAINT)
+    width = float(rng.uniform(0.95, min(width, 1.14)))
+    # Typical European reach-truck liveries: bright orange/red/yellow upper + silver/grey lower skirt
+    paint = pick(
+        rng,
+        [(20, 115, 240), (25, 95, 235), (30, 45, 210), (20, 185, 240), (60, 160, 70), (175, 178, 182)],
+        0.05,
+    )
+    skirt = pick(rng, [(150, 152, 156), (178, 180, 184), (70, 72, 75), scale(paint, 0.78)])
+    black, dark = (24, 24, 24), (36, 36, 40)
+    steel, fork_col = (68, 68, 72), (48, 48, 52)
+    back, front, hw = -length / 2, length / 2, width / 2
+    mast_x = front - 0.92
+    cab_x0 = back + 0.04
+    cab_x1 = mast_x - 0.05
+    cab_len = cab_x1 - cab_x0
 
-    Counterweight over the steered rear wheels, hood under the seat, fenders over the
-    drive wheels, a cowl with the steering wheel, an overhead guard with a slatted roof,
-    a two-stage mast (inner rails rise with the forks) carrying the fork carriage,
-    optional load backrest, LPG cylinder and rear warning stripes.
-    """
+    # Straddle / outrigger legs extending forward along the floor with small load wheels
+    for s in (-1, 1):
+        ly = s * (hw - 0.085)
+        m.box((mast_x + front - 0.14) / 2, ly, 0.035, front - mast_x - 0.14, 0.11, 0.12, skirt)
+        m.wheel(front - 0.15, ly, 0.07, 0.085, black, steel)
+    # Rear drive/caster wheels under the compact power unit
+    for s in (-1, 1):
+        m.wheel(cab_x0 + 0.22, s * (hw - 0.11), 0.145, 0.11, black, steel)
+
+    # Rounded/chamfered two-tone lower skirt + tall narrow upper body
+    lo_ring = chamfered(cab_x0, cab_x1, hw - 0.02, 0.12, 0.06)
+    hi_ring = chamfered(cab_x0 + 0.02, cab_x1 - 0.02, hw - 0.03, 0.13, 0.06)
+    m.loft([(x, y, 0.07) for x, y in lo_ring], [(x, y, 0.42) for x, y in lo_ring], skirt, True, True)
+    # Upper colored wrap on rear/side battery & motor housing
+    up_ring = chamfered(cab_x0 + 0.02, cab_x0 + cab_len * 0.68, hw - 0.035, 0.12, 0.05)
+    m.loft([(x, y, 0.42) for x, y in up_ring], [(x, y, 1.18) for x, y in up_ring], paint, False, True)
+    m.loft([(x, y, 0.42) for x, y in hi_ring], [(x, y, 0.88) for x, y in hi_ring], paint, False, True)
+    # Dark bumper strip at rear base
+    m.box(cab_x0 - 0.01, 0.0, 0.10, 0.05, width - 0.12, 0.18, dark, mat=M_RUBBER)
+
+    # Slim overhead guard pillars and roof grid
+    roof_z = float(rng.uniform(2.05, 2.25))
+    for px in (cab_x0 + 0.08, cab_x1 - 0.05):
+        for s in (-1, 1):
+            m.box(px, s * (hw - 0.075), 0.95, 0.055, 0.055, roof_z - 0.95, dark, mat=M_STEEL)
+    m.box((cab_x0 + cab_x1) / 2, 0.0, roof_z, cab_len - 0.04, width - 0.08, 0.05, dark, mat=M_STEEL)
+    m.prism(cab_x0 + 0.22, 0.0, roof_z + 0.05, 0.05, 0.10, (20, 150, 250), 8, M_EMISSIVE)
+
+    # Tall high-reach multi-stage mast (2.6-3.4 m, often clipped at top of camera frame)
+    mast_h = float(rng.uniform(2.6, 3.4))
+    fork_z = float(rng.uniform(0.05, 0.45))
+    for s in (-1, 1):
+        m.box(mast_x, s * 0.25, 0.10, 0.11, 0.075, mast_h - 0.10, dark, mat=M_STEEL)
+        m.box(mast_x + 0.05, s * 0.19, 0.16, 0.065, 0.055, mast_h - 0.16, steel, mat=M_STEEL)
+    for z in (0.35, mast_h * 0.40, mast_h * 0.72, mast_h - 0.08):
+        m.box(mast_x, 0.0, z, 0.08, 0.52, 0.06, dark, skip_bottom=False, mat=M_STEEL)
+    m.prism(mast_x + 0.04, 0.0, 0.15, 0.032, mast_h * 0.85, (185, 188, 190), 8, M_STEEL)
+    # Carriage and forks
+    m.box(mast_x + 0.10, 0.0, fork_z + 0.08, 0.05, 0.76, 0.36, dark, skip_bottom=False, mat=M_STEEL)
+    for s in (-1, 1):
+        m.box(mast_x + 0.14, s * 0.20, fork_z, 0.045, 0.10, 0.38, fork_col, skip_bottom=False, mat=M_STEEL)
+        m.box(mast_x + 0.62, s * 0.20, fork_z, 0.96, 0.10, 0.04, fork_col, skip_bottom=False, mat=M_STEEL)
+
+    # Optional operator inside the compartment
+    if rng.random() < 0.7:
+        _seated_driver(
+            m,
+            rng,
+            cab_x0 + cab_len * 0.48,
+            0.96,
+            [(cab_x1 - 0.16, 0.16, 1.24), (cab_x1 - 0.16, -0.16, 1.24)],
+        )
+    return m
+
+
+def electric_jack(rng: np.random.Generator) -> Mesh:
+    """Walk-behind electric pallet truck, forks towards +x."""
+    m = Mesh(M_PAINT)
+    paint = pick(rng, FORKLIFT_PAINT)
+    black = (35, 35, 38)
+    m.box(-0.59, 0, 0.07, 0.52, 0.72, 0.46, paint)
+    m.box(-0.59, 0, 0.53, 0.49, 0.68, 0.09, black, mat=M_PLASTIC)
+    m.wheel(-0.72, 0, 0.11, 0.13, black, paint)
+    for s in (-1, 1):
+        m.box(0.23, s * 0.21, 0.05, 1.15, 0.16, 0.055, paint)
+        m.wheel(0.69, s * 0.21, 0.045, 0.11, black, paint)
+    m.beam((-0.71, 0, 0.58), (-0.97, 0, 1.21), 0.07, black)
+    m.box(-0.97, 0, 1.19, 0.1, 0.42, 0.06, black, mat=M_RUBBER)
+    m.box(-0.97, 0, 1.25, 0.08, 0.12, 0.04, (30, 38, 190))
+    return m
+
+
+def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15) -> Mesh:
+    """Manual warehouse forklift (counterbalance or compact reach truck), forks towards +x."""
+    if rng.random() < 0.50:
+        return _reach_forklift(rng, min(length, 2.25), width)
     m = Mesh(M_PAINT)
     paint = pick(rng, FORKLIFT_PAINT, 0.06)
     cw_paint = paint if rng.random() < 0.7 else pick(rng, [(55, 55, 58), (35, 35, 35)])
@@ -956,7 +1125,17 @@ def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15)
     m.loft([(x, y, 0.54) for x, y in cw_mid], [(x, y, 0.91) for x, y in cw_mid], cw_paint, False, False)
     m.loft([(x, y, 0.91) for x, y in cw_mid], [(x, y, 1.00) for x, y in cw_hi], cw_paint, False, True)
     m.box(back + 0.31, 0, 0.12, 0.54, width - 0.4, 0.3, scale(cw_paint, 0.85))
+    # Scuffed paint along the lower edge, exposing oxidised steel.
+    if cw_paint == paint:
+        for i, x in enumerate((0.17, 0.23, 0.36, 0.41)):
+            m.box(back + x, hw - 0.01, 0.56 + 0.018 * (i % 3), 0.056 + i * 0.012,
+                  0.003, 0.009 + 0.005 * (i % 2), (48, 72, 113), mat=M_STEEL)
     # recessed radiator grille on upper rear face
+    if rng.random() < 0.45:
+        # Contrasting rubber impact strip wrapping around the counterweight.
+        bumper = chamfered(back - 0.015, back + 0.50, hw, 0.13, 0.025)
+        m.loft([(x, y, 0.55) for x, y in bumper], [(x, y, 0.63) for x, y in bumper],
+               black, True, True, mat=M_RUBBER)
     grille_w = width * 0.36
     m.box(back + 0.005, 0, 0.72, 0.02, grille_w, 0.16, dark, skip_bottom=False, mat=M_STEEL)
     for z_slat in (0.75, 0.79, 0.83):
@@ -1032,6 +1211,17 @@ def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15)
 
     # overhead guard: vertical rear posts, raked front posts, grab handle, slatted roof
     roof_z, gx0, gx1 = 2.1, back + 0.52, mast_x - 0.2
+    enclosed = rng.random() < 0.32
+    for s in (-1, 1):
+        m.beam((gx1, s * (hw - 0.08), 1.93), (gx1, s * (hw + 0.08), 1.83), 0.023, black)
+        m.box(gx1, s * (hw + 0.08), 1.70, 0.04, 0.10, 0.15, black)
+        m.box(gx1 - 0.022, s * (hw + 0.08), 1.71, 0.006, 0.085, 0.13, chrome, mat=M_STEEL)
+        if enclosed:
+            y = s * (hw - 0.045)
+            m.box((gx0 + gx1) / 2, y, 0.66, gx1 - gx0, 0.04, 0.58, paint)
+            m.beam((gx0, y, 1.24), (gx1, y, 1.24), 0.045, guard)
+            m.beam((gx0, y, 1.24), (gx0, y, roof_z), 0.05, guard)
+            m.box(gx0 + 0.14, y + s * 0.03, 1.12, 0.15, 0.03, 0.035, black)
     gy = hw - 0.1
     for s in (-1, 1):
         y = s * gy
@@ -1082,6 +1272,13 @@ def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15)
             (mast_x + 0.205, s * 0.15, top_inner - 0.04),
         )
         m.beam(chain_lo, chain_hi, 0.025, black)
+        hose = [(mast_x + 0.09, s * 0.105, 0.72),
+                (mast_x + 0.09, s * 0.105, top_inner - 0.16),
+                (mast_x + 0.15, s * 0.105, top_inner - 0.10),
+                (mast_x + 0.21, s * 0.105, top_inner - 0.16),
+                (mast_x + 0.21, s * 0.105, lift + 0.45)]
+        for p, q in zip(hose[:-1], hose[1:], strict=True):
+            m.tube(p, q, 0.013, None, black, sides=6, mat=M_RUBBER)
     for z in (0.7, top_outer - 0.09):
         m.box(mast_x + 0.06, 0, z, 0.06, 0.6, 0.09, steel, skip_bottom=False)
     m.box(mast_x + 0.155, 0, top_inner - 0.08, 0.06, 0.46, 0.08, inner, skip_bottom=False)
@@ -1663,7 +1860,7 @@ def roof(
 def rack(rng: np.random.Generator, length: float, width: float, height: float) -> Mesh:
     """Pallet racking along local x: uprights, beams and stored goods."""
     m = Mesh(M_PAINT)
-    upright = pick(rng, [(150, 80, 25), (120, 60, 20), (90, 90, 90)])
+    upright = pick(rng, [(150, 80, 25), (120, 60, 20), (90, 90, 90), (38, 38, 42), (55, 58, 62)])
     m.mat = M_PERFORATED
     beam_c = pick(rng, [(30, 130, 240), (40, 180, 235), (140, 80, 30)])
     n = max(1, int(round(length / 2.9)))
@@ -1675,6 +1872,16 @@ def rack(rng: np.random.Generator, length: float, width: float, height: float) -
         x = min(max(x, -length / 2 + 0.05), length / 2 - 0.05)
         for y in (-hy, hy):
             m.box(x, y, 0.0, 0.09, 0.09, height, upright)
+            m.box(x, y, 0, 0.16, 0.14, 0.024, (68, 69, 70), mat=M_STEEL)
+            m.box(x, y, 0.024, 0.125, 0.125, 0.32, YELLOW, mat=M_PAINT)
+            m.box(x, y, 0.22, 0.128, 0.128, 0.055, (32, 33, 34), mat=M_RUBBER)
+        # Zigzag bracing stays in the transverse frame, clear of pallet bays.
+        spans = max(1, round(height / 1.2))
+        for j in range(spans):
+            side = hy if j % 2 else -hy
+            step = (height - 0.24) / spans
+            z = 0.16 + j * step
+            m.beam((x, side, z), (x, -side, z + step), 0.045, upright, M_PAINT)
     m.mat = M_PAINT
     for x in (-length / 2 - 0.1, length / 2 + 0.1):  # end-of-aisle protectors
         m.box(x, 0, 0.0, 0.12, width + 0.12, 0.4, YELLOW)
@@ -1805,6 +2012,15 @@ def dock_door(
         for y in (-width / 2, width / 2):  # the opening, seen from either side
             m.box(0, y, 0.0, length, 0.002, 0.9, (175, 182, 188), mat=M_EMISSIVE)  # yard and trailer bed
             m.box(0, y, 0.9, length, 0.002, clear - 0.9, (250, 248, 242), mat=M_EMISSIVE)  # sky
+            # Trailer side, sill, riveted posts and reflective conspicuity tape.
+            side = math.copysign(1, y)
+            m.box(0, y + side * 0.01, 0.72, length, 0.012, 0.18, (78, 81, 85), mat=M_STEEL)
+            m.box(0, y + side * 0.01, 0.90, length, 0.012, 1.65, (182, 180, 177), mat=M_EMISSIVE)
+            for i in range(8):
+                x = length * ((i + 0.5) / 8 - 0.5)
+                m.box(x, y + side * 0.02, 0.9, 0.032, 0.01, 1.65, (150, 150, 148), mat=M_STEEL)
+                tape = (36, 42, 204) if i % 2 else (208, 212, 216)
+                m.box(x, y + side * 0.02, 0.79, length / 8, 0.01, 0.055, tape)
         top = min(height, 4.0)
         m.box(0, 0, clear, length, width, top - clear, scale(col, 0.85), skip_bottom=False)  # rolled up
         for x in (-length / 2 - 0.08, length / 2 + 0.08):
@@ -1842,7 +2058,74 @@ STATIC_BUILDERS = {
 def distractor(rng: np.random.Generator) -> Mesh:
     """Unlabelled clutter that must not be mistaken for any class."""
     m = Mesh(M_PAINT)
-    kind = int(rng.integers(11))
+    kind = int(rng.integers(15))
+    if kind == 14:  # low wheeled metal dolly / roll-trolley — hard negative for pallet
+        col = pick(rng, [(35, 55, 205), (30, 105, 225), (140, 80, 35), (95, 98, 102)])
+        dark = (28, 28, 32)
+        lx, ly = float(rng.uniform(0.95, 1.3)), float(rng.uniform(0.65, 0.85))
+        hx, hy = lx / 2, ly / 2
+        # 4 dark caster wheels raising the steel frame ~0.12 m off the floor
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                m.wheel(sx * (hx - 0.11), sy * (hy - 0.10), 0.06, 0.04, dark, (140, 140, 145))
+        # Low horizontal steel perimeter frame (looks pallet-like if not trained as negative)
+        m.box(0.0, 0.0, 0.12, lx, ly, 0.065, col, skip_bottom=False, mat=M_STEEL)
+        if rng.random() < 0.6:
+            # Optional vertical mesh end-frames or stacked crates
+            for sx in (-1, 1):
+                for sy in (-1, 1):
+                    m.box(sx * (hx - 0.03), sy * (hy - 0.03), 0.18, 0.03, 0.03, 1.25, col, mat=M_STEEL)
+        elif rng.random() < 0.7:
+            m.box(0.0, 0.0, 0.185, lx * 0.85, ly * 0.85, float(rng.uniform(0.3, 0.8)), pick(rng, GOODS, 0.2))
+        return m
+    if kind == 11:  # manual pallet truck (transpaleta) — hard negative for forklift
+        col = pick(rng, [(20, 175, 240), (30, 120, 235), (40, 40, 200), (60, 155, 65)])
+        dark = (35, 35, 38)
+        for s in (-1, 1):  # twin low forks + load rollers
+            m.box(0.45, s * 0.19, 0.04, 1.12, 0.15, 0.055, col, skip_bottom=False)
+            m.wheel(0.88, s * 0.19, 0.04, 0.07, dark, (140, 140, 140))
+        m.box(-0.14, 0.0, 0.08, 0.18, 0.52, 0.24, col)  # chassis yoke
+        m.prism(-0.22, 0.0, 0.10, 0.065, 0.34, dark, 8, M_STEEL)  # hydraulic cylinder
+        for s in (-1, 1):  # steer wheels
+            m.wheel(-0.22, s * 0.09, 0.09, 0.05, dark, (160, 160, 160))
+        # Tiller handle angled slightly back
+        m.tube((-0.24, 0.0, 0.32), (-0.42, 0.0, 1.12), 0.018, 0.016, dark, sides=6, mat=M_STEEL)
+        m.box(-0.43, 0.0, 1.12, 0.05, 0.24, 0.04, col, skip_bottom=False)
+        return m
+    if kind == 12:  # wire mesh stillage / Gitterbox — hard negative for cart/pallet
+        col = pick(rng, [(115, 118, 122), (140, 110, 75), (85, 90, 95)])
+        lx, ly, h = 1.2, 0.8, 0.95
+        hx, hy = lx / 2, ly / 2
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                m.box(sx * (hx - 0.04), sy * (hy - 0.04), 0.0, 0.07, 0.07, h, col, mat=M_STEEL)
+        for z in (0.12, h - 0.04):
+            for sy in (-1, 1):
+                m.box(0.0, sy * (hy - 0.02), z, lx, 0.04, 0.04, col, skip_bottom=False, mat=M_STEEL)
+            for sx in (-1, 1):
+                m.box(sx * (hx - 0.02), 0.0, z, 0.04, ly, 0.04, col, skip_bottom=False, mat=M_STEEL)
+        # Floor deck + wire grid bars
+        m.box(0.0, 0.0, 0.12, lx - 0.04, ly - 0.04, 0.03, pick(rng, WOOD), skip_bottom=False, mat=M_WOOD)
+        for x in np.linspace(-hx + 0.15, hx - 0.15, 6):
+            for sy in (-1, 1):
+                m.box(float(x), sy * (hy - 0.02), 0.15, 0.01, 0.01, h - 0.19, col, mat=M_STEEL)
+        for y in np.linspace(-hy + 0.15, hy - 0.15, 4):
+            for sx in (-1, 1):
+                m.box(sx * (hx - 0.02), float(y), 0.15, 0.01, 0.01, h - 0.19, col, mat=M_STEEL)
+        if rng.random() < 0.55:
+            m.box(0.0, 0.0, 0.16, lx * 0.75, ly * 0.75, float(rng.uniform(0.25, 0.65)), pick(rng, GOODS, 0.25))
+        return m
+    if kind == 13:  # low yellow/black rack-end guard — hard negative for pallet
+        col = (20, 195, 240)
+        dark = (30, 30, 32)
+        length = float(rng.uniform(0.8, 1.5))
+        h = float(rng.uniform(0.32, 0.50))
+        for y in (-length / 2, length / 2):
+            m.box(0.0, y, 0.0, 0.14, 0.14, 0.02, dark)
+            m.box(0.0, y, 0.02, 0.09, 0.09, h, col)
+        m.box(0.0, 0.0, h - 0.08, 0.08, length, 0.08, col, skip_bottom=False)
+        m.box(0.0, 0.0, 0.12, 0.08, length, 0.08, dark, skip_bottom=False)
+        return m
     if kind >= 8:  # wheelie bin, step ladder or a stretch of mesh fence
         if kind < 10:
             return floor_item(rng, "bin" if kind == 8 else "ladder")

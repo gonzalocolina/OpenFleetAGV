@@ -16,6 +16,7 @@ import functools
 import math
 import zlib
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -70,6 +71,7 @@ class Effects:
     k1: float = 0.0  # radial lens distortion, < 0 barrel
     k2: float = 0.0
     rolling: float = 0.0  # rolling shutter: horizontal shift (output pixels) of the last row vs the first
+    auto_meter: bool = False
 
     @property
     def warped(self) -> bool:
@@ -128,7 +130,9 @@ class DomainParams:
         fx.sharpen = float(rng.uniform(0.0, 0.5)) if rng.random() < 0.5 else 0.0
         fx.jpeg_quality = int(rng.integers(70, 96)) if rng.random() < 0.3 else 0
         if out.style == "shaded":  # its noise is stronger in the shadows: a lower level at mid grey
-            fx.noise_sigma *= 0.5
+            fx.noise_sigma *= 0.34
+            fx.auto_meter = True
+            fx.saturation *= 0.84
         if rng.random() < 0.6:  # residual distortion of a cheap or badly calibrated lens
             fx.k1 = float(rng.uniform(-0.05, 0.04) * s)  # stronger barrel would smear the corners
             fx.k2 = float(rng.uniform(-0.02, 0.02) * s)
@@ -150,6 +154,7 @@ class Entity:
     smooth: np.ndarray | None = None  # (N,) quad of a rounded surface (GPU backend), None = none
     casts: np.ndarray | None = None  # (N,) quad casts baked static shadows, None = all
     vnormals: np.ndarray | None = None  # (N,4,3) corner normals of smooth quads (filled on first use)
+    standard_load: bool = True  # non-EUR pallets have boxes but no calibrated docking points
 
     def corner_normals(self) -> np.ndarray | None:
         """Normals at the four corners of every quad, averaged where rounded (smooth) quads
@@ -235,6 +240,36 @@ class _Geometry:
 
 
 # ---------------------------------------------------------------------- floor
+@functools.lru_cache(maxsize=1)
+def _concrete_detail() -> np.ndarray:
+    # CC0 https://polyhaven.com/a/concrete_floor_02 (grayscale diffuse).
+    path = Path(__file__).with_name("concrete_floor_02.jpg")
+    tile = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+    size = round(4.0 / FLOOR_RES)
+    tile = cv2.resize(tile, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32)
+    return np.clip(tile - tile.mean(), -65, 65)
+
+
+def _surface_detail(tex, finish=None):
+    tile = _concrete_detail()
+    h, w = tex.shape[:2]
+    n = len(tile)
+    detail = np.tile(tile, ((h + n - 1) // n, (w + n - 1) // n))[:h, :w]
+    if finish is not None:
+        # Dark, porous patches scatter the lamp reflections more strongly.
+        rough = finish[..., 1]
+        rough[:] = np.clip(rough + np.maximum(-detail - 18, 0) * 0.65, 0, 255)
+    # Hairline cracks on a few slabs, without advancing the scene RNG.
+    rng = np.random.default_rng(int(tex[0, 0, 0]) + w * h)
+    for _ in range(int(w * h * FLOOR_RES**2 / 55)):
+        start = rng.uniform((0, 0), (w, h))
+        direction = rng.normal(0, 0.07, 2)
+        steps = rng.normal(direction, 0.036, (16, 2)) / FLOOR_RES
+        pts = np.rint(start + steps.cumsum(axis=0)).astype(np.int32)
+        cv2.polylines(detail, [pts], False, -120.0, 1)
+    return np.clip(tex + detail[..., None] * 0.23, 0, 255).astype(np.uint8)
+
+
 def floor_texture(
     width: float,
     height: float,
@@ -259,7 +294,7 @@ def floor_texture(
         k = float(rng.uniform(0.6, 0.9))
         axes = (int(rng.integers(2, 25)), int(rng.integers(1, 10)))
         cv2.ellipse(tex, c, axes, float(rng.uniform(0, 180)), 0, 360, tuple(v * k for v in base), -1)
-    return tex
+    return _surface_detail(tex)
 
 
 # floor finishes of the shaded style: how strongly and how sharply the floor reflects, and how
@@ -481,6 +516,7 @@ def shaded_floor_textures(
         fin = finish[y0:y1, x0:x1].astype(np.float32)
         finish[y0:y1, x0:x1] = np.rint(fin * (1.0 - a) + finish_value("puddle") * a).astype(np.uint8)
 
+    tex = _surface_detail(tex, finish)
     painted = np.zeros((h, w), bool)
     tex = paint_layout(tex, layout, rng, painted)
     finish[painted] = finish_value("paint")
@@ -1283,7 +1319,7 @@ def annotate(
             float(dist),
             (rel.x, rel.y),
         )
-        if ent.cls in LOAD_CLASSES:
+        if ent.cls in LOAD_CLASSES and ent.standard_load:
             local_cam = cam_robot.relative_to(rel)
             theta = wrap_angle(rel.theta + (math.pi if local_cam.x > 0 else 0.0))
             half = abs(KEYPOINTS_3D[ent.cls][0, 0])
@@ -1427,6 +1463,17 @@ class LensWarp:
 def camera_output(img: np.ndarray, fx: Effects) -> np.ndarray:
     """What the camera's processing does at its output resolution: sharpening (halos at
     edges, amplified noise) and JPEG compression."""
+    if fx.auto_meter:
+        # Partial grey-world correction: retain the illuminant without letting
+        # coloured walls or one bright doorway dominate the camera response.
+        sample = cv2.resize(img, (24, 18), interpolation=cv2.INTER_AREA)
+        channels = np.clip(sample, 23, 225).mean(axis=(0, 1))
+        grey = channels.mean()
+        exposure = np.clip((126 / grey) ** 0.62, 0.83, 1.48)
+        gain = exposure * np.clip((grey / channels) ** 0.45, 0.89, 1.13)
+        signal = np.arange(256)[:, None] * gain
+        lut = np.clip((signal - 80) * 1.09 + 80, 0, 255).astype(np.uint8)
+        img = cv2.LUT(img, lut.reshape(256, 1, 3))
     if fx.sharpen > 0:
         blur = cv2.GaussianBlur(img, (0, 0), 1.0)
         img = cv2.addWeighted(img, 1.0 + fx.sharpen, blur, -fx.sharpen, 0.0)

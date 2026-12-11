@@ -1,0 +1,597 @@
+{
+ "dataset": {
+  "name": "LOCO (Logistics Objects in Context) v1",
+  "license": "CC0-1.0",
+  "source": "https://github.com/tum-fml/loco",
+  "shared_classes": [
+   "pallet",
+   "forklift"
+  ],
+  "note": "Zero-shot evaluation of the synthetic-trained model with no real-image fine-tuning."
+ },
+ "model": {
+  "file": "detector.onnx",
+  "size_mb": 4.36,
+  "training": {
+   "minutes": 45.1,
+   "steps": 6921,
+   "images_seen": 166104,
+   "epochs": 11.07,
+   "train_images": 15000,
+   "threads": 4,
+   "device": "AMD Radeon Graphics",
+   "mixed_precision": true,
+   "batch": 24,
+   "train_crop": [
+    256,
+    192
+   ],
+   "parameters": 1002513
+  }
+ },
+ "protocol": {
+  "AP": "IoU 0.5, all-point interpolation, matching scripts/eval_vision.py.",
+  "all": "All LOCO images; GT boxes with min(w, h) < 4 px at 320x240 are ignored.",
+  "near_floor": "Same images; only floor-level near pallets (w >= 28 px, h >= 8 px, bottom_y/H >= 0.55) and near forklifts (h >= 40 px, w >= 16 px) are scored; smaller or high-rack boxes are ignored.",
+  "operating_conf": 0.35,
+  "low_conf": 0.1
+ },
+ "direct_resize": {
+  "all": {
+   "images": 5097,
+   "objects": {
+    "pallet": 103696,
+    "forklift": 598
+   },
+   "ignored_objects": {
+    "pallet": 16749,
+    "forklift": 0
+   },
+   "AP50": {
+    "pallet": 0.0129,
+    "forklift": 0.0474
+   },
+   "mAP50_shared": 0.0302,
+   "operating_point": {
+    "conf": 0.35,
+    "tp": {
+     "pallet": 1050,
+     "forklift": 53
+    },
+    "fp": {
+     "pallet": 1592,
+     "forklift": 340
+    },
+    "precision": {
+     "pallet": 0.3974,
+     "forklift": 0.1349
+    },
+    "recall": {
+     "pallet": 0.0101,
+     "forklift": 0.0886
+    }
+   },
+   "low_conf_point": {
+    "conf": 0.1,
+    "precision": {
+     "pallet": 0.1115,
+     "forklift": 0.0126
+    },
+    "recall": {
+     "pallet": 0.0433,
+     "forklift": 0.4465
+    }
+   }
+  },
+  "near_floor": {
+   "images": 5097,
+   "objects": {
+    "pallet": 12106,
+    "forklift": 434
+   },
+   "ignored_objects": {
+    "pallet": 108339,
+    "forklift": 164
+   },
+   "AP50": {
+    "pallet": 0.0792,
+    "forklift": 0.0614
+   },
+   "mAP50_shared": 0.0703,
+   "operating_point": {
+    "conf": 0.35,
+    "tp": {
+     "pallet": 919,
+     "forklift": 53
+    },
+    "fp": {
+     "pallet": 1538,
+     "forklift": 340
+    },
+    "precision": {
+     "pallet": 0.374,
+     "forklift": 0.1349
+    },
+    "recall": {
+     "pallet": 0.0759,
+     "forklift": 0.1221
+    }
+   },
+   "low_conf_point": {
+    "conf": 0.1,
+    "precision": {
+     "pallet": 0.0889,
+     "forklift": 0.0108
+    },
+    "recall": {
+     "pallet": 0.2761,
+     "forklift": 0.5276
+    }
+   }
+  },
+  "native_4_3_all": {
+   "images": 1422,
+   "objects": {
+    "pallet": 16580,
+    "forklift": 47
+   },
+   "ignored_objects": {
+    "pallet": 793,
+    "forklift": 0
+   },
+   "AP50": {
+    "pallet": 0.0209,
+    "forklift": 0.0497
+   },
+   "mAP50_shared": 0.0353,
+   "operating_point": {
+    "conf": 0.35,
+    "tp": {
+     "pallet": 269,
+     "forklift": 7
+    },
+    "fp": {
+     "pallet": 408,
+     "forklift": 120
+    },
+    "precision": {
+     "pallet": 0.3973,
+     "forklift": 0.0551
+    },
+    "recall": {
+     "pallet": 0.0162,
+     "forklift": 0.1489
+    }
+   },
+   "low_conf_point": {
+    "conf": 0.1,
+    "precision": {
+     "pallet": 0.1019,
+     "forklift": 0.0047
+    },
+    "recall": {
+     "pallet": 0.0718,
+     "forklift": 0.5745
+    }
+   }
+  },
+  "native_4_3_near_floor": {
+   "images": 1422,
+   "objects": {
+    "pallet": 3005,
+    "forklift": 42
+   },
+   "ignored_objects": {
+    "pallet": 14368,
+    "forklift": 5
+   },
+   "AP50": {
+    "pallet": 0.0747,
+    "forklift": 0.0556
+   },
+   "mAP50_shared": 0.0651,
+   "operating_point": {
+    "conf": 0.35,
+    "tp": {
+     "pallet": 217,
+     "forklift": 7
+    },
+    "fp": {
+     "pallet": 393,
+     "forklift": 120
+    },
+    "precision": {
+     "pallet": 0.3557,
+     "forklift": 0.0551
+    },
+    "recall": {
+     "pallet": 0.0722,
+     "forklift": 0.1667
+    }
+   },
+   "low_conf_point": {
+    "conf": 0.1,
+    "precision": {
+     "pallet": 0.0789,
+     "forklift": 0.0047
+    },
+    "recall": {
+     "pallet": 0.2862,
+     "forklift": 0.6429
+    }
+   }
+  },
+  "by_subset_near_floor": {
+   "subset-1": {
+    "images": 1075,
+    "objects": {
+     "pallet": 1889,
+     "forklift": 3
+    },
+    "ignored_objects": {
+     "pallet": 11386,
+     "forklift": 2
+    },
+    "AP50": {
+     "pallet": 0.1062,
+     "forklift": 0.0
+    },
+    "mAP50_shared": 0.0531,
+    "operating_point": {
+     "conf": 0.35,
+     "tp": {
+      "pallet": 210,
+      "forklift": 0
+     },
+     "fp": {
+      "pallet": 338,
+      "forklift": 68
+     },
+     "precision": {
+      "pallet": 0.3832,
+      "forklift": 0.0
+     },
+     "recall": {
+      "pallet": 0.1112,
+      "forklift": 0.0
+     }
+    },
+    "low_conf_point": {
+     "conf": 0.1,
+     "precision": {
+      "pallet": 0.0726,
+      "forklift": 0.0
+     },
+     "recall": {
+      "pallet": 0.3626,
+      "forklift": 0.0
+     }
+    }
+   },
+   "subset-2": {
+    "images": 1070,
+    "objects": {
+     "pallet": 2597,
+     "forklift": 118
+    },
+    "ignored_objects": {
+     "pallet": 31419,
+     "forklift": 20
+    },
+    "AP50": {
+     "pallet": 0.0832,
+     "forklift": 0.1794
+    },
+    "mAP50_shared": 0.1313,
+    "operating_point": {
+     "conf": 0.35,
+     "tp": {
+      "pallet": 202,
+      "forklift": 22
+     },
+     "fp": {
+      "pallet": 286,
+      "forklift": 47
+     },
+     "precision": {
+      "pallet": 0.4139,
+      "forklift": 0.3188
+     },
+     "recall": {
+      "pallet": 0.0778,
+      "forklift": 0.1864
+     }
+    },
+    "low_conf_point": {
+     "conf": 0.1,
+     "precision": {
+      "pallet": 0.09,
+      "forklift": 0.0195
+     },
+     "recall": {
+      "pallet": 0.2484,
+      "forklift": 0.6186
+     }
+    }
+   },
+   "subset-3": {
+    "images": 873,
+    "objects": {
+     "pallet": 2140,
+     "forklift": 141
+    },
+    "ignored_objects": {
+     "pallet": 21308,
+     "forklift": 47
+    },
+    "AP50": {
+     "pallet": 0.0588,
+     "forklift": 0.1164
+    },
+    "mAP50_shared": 0.0876,
+    "operating_point": {
+     "conf": 0.35,
+     "tp": {
+      "pallet": 103,
+      "forklift": 13
+     },
+     "fp": {
+      "pallet": 178,
+      "forklift": 38
+     },
+     "precision": {
+      "pallet": 0.3665,
+      "forklift": 0.2549
+     },
+     "recall": {
+      "pallet": 0.0481,
+      "forklift": 0.0922
+     }
+    },
+    "low_conf_point": {
+     "conf": 0.1,
+     "precision": {
+      "pallet": 0.0829,
+      "forklift": 0.0198
+     },
+     "recall": {
+      "pallet": 0.1916,
+      "forklift": 0.539
+     }
+    }
+   },
+   "subset-4": {
+    "images": 1202,
+    "objects": {
+     "pallet": 4085,
+     "forklift": 76
+    },
+    "ignored_objects": {
+     "pallet": 34937,
+     "forklift": 43
+    },
+    "AP50": {
+     "pallet": 0.0815,
+     "forklift": 0.0481
+    },
+    "mAP50_shared": 0.0648,
+    "operating_point": {
+     "conf": 0.35,
+     "tp": {
+      "pallet": 292,
+      "forklift": 10
+     },
+     "fp": {
+      "pallet": 477,
+      "forklift": 94
+     },
+     "precision": {
+      "pallet": 0.3797,
+      "forklift": 0.0962
+     },
+     "recall": {
+      "pallet": 0.0715,
+      "forklift": 0.1316
+     }
+    },
+    "low_conf_point": {
+     "conf": 0.1,
+     "precision": {
+      "pallet": 0.1111,
+      "forklift": 0.0063
+     },
+     "recall": {
+      "pallet": 0.2842,
+      "forklift": 0.4605
+     }
+    }
+   },
+   "subset-5": {
+    "images": 877,
+    "objects": {
+     "pallet": 1395,
+     "forklift": 96
+    },
+    "ignored_objects": {
+     "pallet": 9289,
+     "forklift": 52
+    },
+    "AP50": {
+     "pallet": 0.0755,
+     "forklift": 0.0313
+    },
+    "mAP50_shared": 0.0534,
+    "operating_point": {
+     "conf": 0.35,
+     "tp": {
+      "pallet": 112,
+      "forklift": 8
+     },
+     "fp": {
+      "pallet": 259,
+      "forklift": 93
+     },
+     "precision": {
+      "pallet": 0.3019,
+      "forklift": 0.0792
+     },
+     "recall": {
+      "pallet": 0.0803,
+      "forklift": 0.0833
+     }
+    },
+    "low_conf_point": {
+     "conf": 0.1,
+     "precision": {
+      "pallet": 0.0791,
+      "forklift": 0.0112
+     },
+     "recall": {
+      "pallet": 0.3168,
+      "forklift": 0.4688
+     }
+    }
+   }
+  },
+  "predictions_at_operating_conf": {
+   "pallet": 2642,
+   "cart": 679,
+   "person": 1842,
+   "forklift": 393,
+   "robot": 198
+  },
+  "prediction_overlap_with_loco_gt_iou03": {
+   "pallet": {
+    "pallet": 1775,
+    "background": 818,
+    "small_load_carrier": 39,
+    "stillage": 7,
+    "pallet_truck": 3
+   },
+   "cart": {
+    "background": 567,
+    "stillage": 42,
+    "pallet": 41,
+    "pallet_truck": 17,
+    "small_load_carrier": 6,
+    "forklift": 6
+   },
+   "person": {
+    "background": 1568,
+    "pallet_truck": 208,
+    "forklift": 30,
+    "stillage": 26,
+    "pallet": 9,
+    "small_load_carrier": 1
+   },
+   "forklift": {
+    "background": 249,
+    "pallet_truck": 70,
+    "forklift": 65,
+    "stillage": 6,
+    "pallet": 3
+   },
+   "robot": {
+    "background": 131,
+    "pallet": 30,
+    "pallet_truck": 28,
+    "stillage": 5,
+    "forklift": 4
+   }
+  }
+ },
+ "center_crop_4_3": {
+  "all": {
+   "images": 5097,
+   "objects": {
+    "pallet": 93316,
+    "forklift": 552
+   },
+   "ignored_objects": {
+    "pallet": 14649,
+    "forklift": 3
+   },
+   "AP50": {
+    "pallet": 0.0146,
+    "forklift": 0.0527
+   },
+   "mAP50_shared": 0.0337,
+   "operating_point": {
+    "conf": 0.35,
+    "tp": {
+     "pallet": 1166,
+     "forklift": 55
+    },
+    "fp": {
+     "pallet": 1906,
+     "forklift": 340
+    },
+    "precision": {
+     "pallet": 0.3796,
+     "forklift": 0.1392
+    },
+    "recall": {
+     "pallet": 0.0125,
+     "forklift": 0.0996
+    }
+   },
+   "low_conf_point": {
+    "conf": 0.1,
+    "precision": {
+     "pallet": 0.1094,
+     "forklift": 0.0122
+    },
+    "recall": {
+     "pallet": 0.0505,
+     "forklift": 0.462
+    }
+   }
+  },
+  "near_floor": {
+   "images": 5097,
+   "objects": {
+    "pallet": 12131,
+    "forklift": 398
+   },
+   "ignored_objects": {
+    "pallet": 95834,
+    "forklift": 157
+   },
+   "AP50": {
+    "pallet": 0.0794,
+    "forklift": 0.0689
+   },
+   "mAP50_shared": 0.0741,
+   "operating_point": {
+    "conf": 0.35,
+    "tp": {
+     "pallet": 1001,
+     "forklift": 55
+    },
+    "fp": {
+     "pallet": 1830,
+     "forklift": 340
+    },
+    "precision": {
+     "pallet": 0.3536,
+     "forklift": 0.1392
+    },
+    "recall": {
+     "pallet": 0.0825,
+     "forklift": 0.1382
+    }
+   },
+   "low_conf_point": {
+    "conf": 0.1,
+    "precision": {
+     "pallet": 0.0874,
+     "forklift": 0.0108
+    },
+    "recall": {
+     "pallet": 0.2901,
+     "forklift": 0.5678
+    }
+   }
+  }
+ }
+}

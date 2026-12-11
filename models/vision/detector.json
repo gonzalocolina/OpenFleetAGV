@@ -145,14 +145,14 @@
  },
  "min_visibility_label": 0.2,
  "naive_baseline_k_m_px": {
-  "pallet": 62.2386,
-  "cart": 252.84945000000002
+  "pallet": 62.274550000000005,
+  "cart": 276.88649999999996
  },
  "training": {
-  "minutes": 77.8,
-  "steps": 10302,
-  "images_seen": 247248,
-  "epochs": 16.48,
+  "minutes": 45.1,
+  "steps": 6921,
+  "images_seen": 166104,
+  "epochs": 11.07,
   "train_images": 15000,
   "threads": 4,
   "device": "AMD Radeon Graphics",

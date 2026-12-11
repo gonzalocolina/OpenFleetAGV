@@ -12,6 +12,7 @@ The pieces that are redistributed inside this repository:
 1. VDA 5050 JSON schemas
 2. Inter, the dashboard font
 3. MobileNetV3-Small weights used to initialise the detector
+4. LOCO warehouse sample frames in `docs/img/vision_real_samples.jpg`
 
 ------------------------------------------------------------------------
 1. VDA 5050 v3.0.0 JSON schemas
@@ -170,3 +171,11 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------
+4. LOCO (Logistics Objects in Context) sample frames
+
+`docs/img/vision_real_samples.jpg` is a contact sheet of nine annotated frames
+drawn from the LOCO dataset (https://github.com/tum-fml/loco), created by
+Mayershofer et al. (ICMLA 2020) and dedicated to the public domain under
+CC0 1.0 Universal.

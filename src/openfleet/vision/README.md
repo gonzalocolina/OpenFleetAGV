@@ -223,6 +223,48 @@ from the CPU rasteriser; the robots' own camera, without labels or effects, take
 ![samples](../../../docs/img/vision_samples.jpg)
 ![pose error](../../../docs/img/vision_pose_error.png)
 
+### Zero-shot on real warehouse images (LOCO)
+
+To measure the sim-to-real gap rather than just state it, `scripts/eval_vision_real.py` evaluates the exact same
+`models/vision/detector.onnx` **zero-shot** (no real-image training or fine-tuning) on the public-domain (CC0 1.0)
+[LOCO](https://github.com/tum-fml/loco) (*Logistics Objects in Context*) dataset: 5,097 annotated frames across five
+real warehouses. Only `pallet` and `forklift` overlap with OpenFleetAGV's classes (`cart` and `robot` are specific to
+this simulator, and LOCO does not annotate people). Results are in [`results/vision_real_eval.json`](../../../results/vision_real_eval.json).
+
+```bash
+uv run python scripts/eval_vision_real.py --download   # fetches LOCO (~733 MB, CC0 1.0) into data/loco/
+```
+
+| Evaluation slice (5,097 images) | pallet AP@0.5 | forklift AP@0.5 | shared mAP@0.5 | pallet P / R @ 0.35 | forklift P / R @ 0.35 |
+|---|---|---|---|---|---|
+| Full LOCO (`all`, min side ≥ 4 px) | 0.013 | 0.047 | **0.030** | 0.40 / 0.010 | 0.13 / 0.089 |
+| Near floor-level (`near_floor`) | 0.079 | 0.061 | **0.070** | 0.37 / 0.076 | 0.13 / 0.122 |
+| Near floor-level, center-cropped 4:3 | 0.079 | 0.069 | **0.074** | 0.35 / 0.072 | 0.13 / 0.143 |
+
+What the numbers and samples show:
+
+* **Making the synthetic generator more warehouse-like nearly doubled zero-shot mAP on real images** (from `0.016` /
+  `0.041` to `0.030` / `0.070` on `all` / `near_floor`), while keeping synthetic `test_realistic` mAP at `0.78` and
+  sub-centimetre docking entry-face accuracy (`0.47 cm` median at 1–2 m). Adding reach-truck forklifts, weathered
+  wood, stacked empty pallets, elevated/pitched camera viewpoints in `train_clutter`, and hard-negative distractors
+  (pallet trucks, wire stillages, yellow rack guards) cut background `forklift` false positives by 67 % (761 → 249,
+  doubling precision from 6.1 % to 13.5 %) and nearly doubled `near_floor` pallet recall at `conf ≥ 0.10` (14.5 % →
+  27.6 %).
+* **Even after those improvements, the sim-to-real gap remains large** (`0.070` near-floor vs `0.80–0.83` in
+  simulation) for a 100 % synthetic 1 M-parameter detector at 320×240. Center-cropping 16:9 frames to 4:3 moves the
+  score only slightly (`0.070 → 0.074`), confirming that visual domain shift — not aspect ratio — is the remaining
+  bottleneck.
+* **Pallets keep ~0.40 precision at IoU 0.5** (1,775 `pallet` predictions overlap a real LOCO pallet at IoU ≥ 0.3) and
+  now fire on stacked empty pallets as well as single floor pallets, though recall is still low in dense racking.
+  **Forklifts** reach 52.8 % recall at `conf ≥ 0.10` (`near_floor`), with remaining false positives mostly on racks
+  and 70 `pallet_truck` instances.
+
+![real warehouse zero-shot samples](../../../docs/img/vision_real_samples.jpg)
+
+*Top row: zero-shot hits; middle row: mixed frames (hits + misses/FPs); bottom row: typical failure modes (stacked
+empty pallets, rack guards and clutter). Thin white boxes: LOCO ground truth (`near_floor`); coloured boxes:
+`detector.onnx` at `conf ≥ 0.35`. Images from LOCO (CC0 1.0).*
+
 ## Limitations and the sim-to-real gap
 
 * **Everything is synthetic.** The test sets come from the same renderer as the training

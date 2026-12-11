@@ -6,10 +6,14 @@ should know about, in rough order of importance.
 ## Data and sim-to-real
 
 * **All learned models are trained on synthetic data from this simulator** (camera images, telemetry,
-  plant demand). The numbers measure how well the pipeline works *inside* the simulation; they say
-  nothing yet about a real camera, real batteries or a real plant. Closing the gap would need real
-  labelled images (or at least domain adaptation and real-image fine-tuning), real telemetry with
-  failure labels, and real order logs.
+  plant demand). The synthetic benchmarks measure how well the pipeline works *inside* the simulation;
+  evaluated zero-shot on the 5,097 real warehouse images of LOCO (`scripts/eval_vision_real.py`), the
+  shipped detector drops from 0.80 / 0.83 AP (`pallet` / `forklift`) in simulation to **0.013 / 0.047**
+  overall and **0.079 / 0.061** on near floor-level objects (up from 0.008 / 0.024 and 0.053 / 0.030
+  after adding reach trucks, stacked pallets, varied camera viewpoints and hard-negative distractors;
+  see `src/openfleet/vision/README.md`).
+  Closing the gap further would need real labelled images (or at least domain adaptation and real-image
+  fine-tuning), real telemetry with failure labels, and real order logs.
 * **The renderer is a rasteriser, not a path tracer.** The shaded style has overhead lamps (LED
   battens or high-bay bells, neutral, cool, warm or sodium, some of them off), daylight from
   skylights and as a patch of sun through open dock doors, light that fades up the walls and

@@ -16,6 +16,7 @@ Timings are for the development machine (Ryzen 5 6600H, 6 cores, no GPU).
 | Fleet sizing | `fleet_sizing.py` | `results/dispatch_fleet_sizing.json`, `docs/img/dispatch_fleet_sizing.png` | Smallest fleet meeting p95 lead time ≤ 10 min with ≥ 98 % of orders delivered. |
 | Docking | `bench_docking.py --trials 20` | `results/docking_benchmark.json` | Each trial: a load placed with σ = 6 cm / 3° error, robot at the pre-dock node with σ = 3 cm / 1.5° error, a VDA 5050 order with a `pick` action. Success is decided by the physics (fork/under-ride tolerance, no impact). |
 | Vision | `gen_vision_dataset.py`, `train_detector.py`, `eval_vision.py` | `results/vision_eval.json`, `docs/img/vision_*.{png,jpg}` | Held-out "realistic" (approach views from the real layout) and "clutter" (domain-randomised) test sets. |
+| Vision (real, zero-shot) | `eval_vision_real.py --download` | `results/vision_real_eval.json`, `docs/img/vision_real_samples.jpg` | Zero-shot check of `detector.onnx` on the 5,097 real warehouse images of LOCO (CC0 1.0) for the shared `pallet` and `forklift` classes; measures the sim-to-real gap (`mAP50` 0.030 overall, 0.070 on near floor-level objects; up from 0.016 / 0.041 before adding reach trucks, stacked pallets, camera-height jitter and hard-negative distractors). |
 | SLAM & localisation | `run_mapping.py`, `eval_slam.py` | `maps/hall_1.{pgm,yaml}`, `results/slam_eval.json`, `docs/img/slam_*.png` | Map F1 against the ground-truth occupancy; localisation with 6 robots, people and forklifts; global localisation and kidnapped-robot trials. |
 | Predictive maintenance & battery | `gen_telemetry.py`, `train_predictive.py`, `eval_predictive.py` | `results/predict_eval.json`, `docs/img/predict_*.png` | Train/test split by robot (no leakage); thresholds chosen on validation robots only. |
 | ROS 2 | `cd ros2 && pixi run slam`, `pixi run eval-map` | `ros2/results.json`, `docs/img/ros2_slam_toolbox_map.png` | ROS 2 Lyrical from RoboStack; see `docs/ros2.md`. |
@@ -23,19 +24,29 @@ Timings are for the development machine (Ryzen 5 6600H, 6 cores, no GPU).
 
 ## Optional GPU training (AMD ROCm or NVIDIA CUDA)
 
-Everything above runs on the CPU. Only the vision detector training benefits from a GPU
-(`scripts/train_detector.py --device auto` picks it up when PyTorch sees one). On the development
-machine the integrated **AMD Radeon 680M** works with a ROCm 7.14 build of PyTorch, which does not
-officially support this GPU (gfx1035) but runs with the usual override:
+Everything above runs on the CPU. Only the vision detector training benefits from a GPU: the
+simulator, the onboard stack and the inference all work on small arrays, where launching GPU work
+costs more than the arithmetic (one detector frame: 4.5 ms in ONNX Runtime on one CPU thread,
+8.7 ms on the integrated GPU including the copy), and the benchmarks must give the same numbers on
+any machine.
+
+`scripts/train_detector.py --device auto` (the default) trains on the GPU whenever it can find one.
+If the PyTorch it was started with is a CPU build (the `uv` environment), it re-runs itself with
+`$OPENFLEET_GPU_PYTHON` or `.venv-rocm/bin/python`, whichever sees a GPU, so `reproduce_all.py
+--retrain` picks the GPU up too. On the GPU it trains in fp16 mixed precision (`--amp off` for fp32).
+On the development machine the integrated **AMD Radeon 680M** works with a ROCm 7.2 build of
+PyTorch, which does not officially support this GPU (gfx1035) but runs with the usual override:
 
 ```bash
 HSA_OVERRIDE_GFX_VERSION=10.3.0 HSA_ENABLE_SDMA=0 \
   .venv-rocm/bin/python scripts/train_detector.py --resume --minutes 45 --workers 4
 ```
 
-Measured on that machine: 44 images/s on the iGPU vs 15 images/s on 4 CPU threads (≈3×). `.venv-rocm`
-is a separate, git-ignored environment (Python 3.13 + ROCm wheels + `pip install -e .`); the project
-environment managed by `uv` stays CPU-only so that the demo and CI never depend on a GPU.
+Measured on that machine, steady state with 4 loader workers: 67 images/s on the iGPU in mixed
+precision, 46 images/s in fp32, 15 images/s on 4 CPU threads. The first minute is slower while MIOpen
+searches for kernels. `.venv-rocm` is a separate, git-ignored environment (Python 3.13, a ROCm build
+of PyTorch and torchvision, `onnx`, `onnxscript` and `pip install -e .`); the project environment
+managed by `uv` stays CPU-only so that the demo and CI never depend on a GPU.
 
 ## The tables
 

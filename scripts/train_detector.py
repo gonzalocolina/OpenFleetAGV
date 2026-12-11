@@ -1,7 +1,12 @@
 #!/usr/bin/env python
-"""Train the detector on data/vision (CPU) and export it to models/vision/detector.onnx.
+"""Train the detector on data/vision and export it to models/vision/detector.onnx.
 
 uv run --group train python scripts/train_detector.py --minutes 45 --threads 4
+
+With `--device auto` (the default) training runs on the GPU when PyTorch sees one. If the
+current interpreter only has a CPU build of PyTorch (the `uv` environment), the script
+re-runs itself with a GPU-enabled one: `$OPENFLEET_GPU_PYTHON`, or `.venv-rocm/bin/python`
+(see docs/benchmarks.md). On the GPU it trains in mixed precision (fp16) unless `--amp off`.
 """
 
 from __future__ import annotations
@@ -11,6 +16,8 @@ import copy
 import json
 import math
 import os
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -83,20 +90,21 @@ def augment(
             new["kp"], new["kpv"] = kp, kpv.tolist()
         out.append(new)
 
-    # photometric
+    # photometric (stronger colour/contrast jitter reduces overfitting to synthetic textures)
     img = img.astype(np.float32)
     img *= (
-        rng.uniform(0.75, 1.25, 3).astype(np.float32) if rng.random() < 0.5 else float(rng.uniform(0.7, 1.3))
+        rng.uniform(0.65, 1.35, 3).astype(np.float32) if rng.random() < 0.6 else float(rng.uniform(0.6, 1.4))
     )
-    img += float(rng.uniform(-20, 20))
-    if rng.random() < 0.3:
+    img += float(rng.uniform(-28, 28))
+    if rng.random() < 0.45:
         gray = img.mean(2, keepdims=True)
-        img = gray + (img - gray) * float(rng.uniform(0.3, 1.5))
-    if rng.random() < 0.2:
-        img += rng.standard_normal((h, w, 1), dtype=np.float32) * float(rng.uniform(1, 8))
+        sat = 0.0 if rng.random() < 0.12 else float(rng.uniform(0.2, 1.6))
+        img = gray + (img - gray) * sat
+    if rng.random() < 0.25:
+        img += rng.standard_normal((h, w, 1), dtype=np.float32) * float(rng.uniform(1, 10))
     img = np.clip(img, 0, 255).astype(np.uint8)
-    if rng.random() < 0.2:
-        img = cv2.GaussianBlur(img, (3, 3), float(rng.uniform(0.3, 1.2)))
+    if rng.random() < 0.25:
+        img = cv2.GaussianBlur(img, (3, 3), float(rng.uniform(0.3, 1.4)))
     return img, out
 
 
@@ -133,6 +141,22 @@ def _to(obj, dev):
     if isinstance(obj, list | tuple):
         return type(obj)(_to(v, dev) for v in obj)
     return obj
+
+
+def _gpu_python() -> str | None:
+    """Another interpreter whose PyTorch sees a GPU, or None."""
+    candidates = [os.environ.get("OPENFLEET_GPU_PYTHON", ""), str(ROOT / ".venv-rocm" / "bin" / "python")]
+    for exe in filter(None, candidates):
+        path = Path(exe)
+        if not path.is_file() or path.absolute() == Path(sys.executable).absolute():
+            continue
+        probe = "import sys, torch; sys.exit(0 if torch.cuda.is_available() else 1)"
+        try:
+            if subprocess.run([exe, "-c", probe], capture_output=True, timeout=120).returncode == 0:
+                return exe
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+    return None
 
 
 def _worker_init(_):
@@ -191,6 +215,12 @@ def main() -> None:
         help="training crop (multiples of 32); inference runs on the full frame",
     )
     ap.add_argument("--lr", type=float, default=2.5e-3)
+    ap.add_argument(
+        "--backbone-lr-scale",
+        type=float,
+        default=0.15,
+        help="LR multiplier for the ImageNet-pretrained backbone (lower preserves real-image features)",
+    )
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--seed", type=int, default=0)
@@ -199,12 +229,30 @@ def main() -> None:
     ap.add_argument(
         "--device",
         default="auto",
-        help="auto | cpu | cuda. 'cuda' also covers AMD GPUs with a ROCm build of PyTorch (see docs/benchmarks.md)",
+        help="auto | cpu | cuda. 'cuda' also covers AMD GPUs with a ROCm build of PyTorch (see docs/benchmarks.md). "
+        "'auto' switches to $OPENFLEET_GPU_PYTHON or .venv-rocm when this interpreter has no GPU",
+    )
+    ap.add_argument(
+        "--amp",
+        choices=("auto", "on", "off"),
+        default="auto",
+        help="mixed precision (fp16 autocast + gradient scaling); auto = on for GPU training",
     )
     args = ap.parse_args()
+    if args.device == "auto" and not args.export_only and not torch.cuda.is_available():
+        exe = _gpu_python()
+        if exe:
+            print(f"no GPU in this PyTorch; re-running with {exe}", flush=True)
+            os.execv(exe, [exe, str(Path(__file__).resolve()), *sys.argv[1:]])
     dev = torch.device("cuda" if args.device in ("auto", "cuda") and torch.cuda.is_available() else "cpu")
+    amp = dev.type == "cuda" and args.amp != "off"
     print(
-        f"training on {dev}" + (f" ({torch.cuda.get_device_name(0)})" if dev.type == "cuda" else ""),
+        f"training on {dev}"
+        + (
+            f" ({torch.cuda.get_device_name(0)}, {'fp16 mixed precision' if amp else 'fp32'})"
+            if dev.type == "cuda"
+            else ""
+        ),
         flush=True,
     )
     torch.set_num_threads(args.threads)
@@ -244,10 +292,18 @@ def main() -> None:
         backbone = list(model.backbone.parameters())
         rest = [p for n, p in model.named_parameters() if not n.startswith("backbone")]
         opt = torch.optim.AdamW(
-            [{"params": backbone, "scale": 0.5}, {"params": rest, "scale": 1.0}],
+            [{"params": backbone, "scale": args.backbone_lr_scale}, {"params": rest, "scale": 1.0}],
             lr=args.lr,
             weight_decay=0.02,
         )
+        scaler = torch.amp.GradScaler(dev.type, enabled=amp)
+
+        def forward(x: torch.Tensor) -> dict[str, torch.Tensor]:
+            # the network runs in fp16 under autocast; the loss is always computed in fp32
+            with torch.autocast(dev.type, dtype=torch.float16, enabled=amp):
+                out = model(x.to(dev, memory_format=torch.channels_last))
+            return {k: v.float() for k, v in out.items()}
+
         total_steps = int(args.epochs * len(loader))
         t0 = time.time()
         step, epoch, done, running = 0, 0, False, []
@@ -264,12 +320,13 @@ def main() -> None:
                 lr = args.lr * warm * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * frac)))
                 for g in opt.param_groups:
                     g["lr"] = lr * g["scale"]
-                out = model(x.to(dev, memory_format=torch.channels_last))
-                loss, parts = detection_loss(out, _to(tgt, dev))
+                loss, parts = detection_loss(forward(x), _to(tgt, dev))
                 opt.zero_grad(set_to_none=True)
-                loss.backward()
+                scaler.scale(loss).backward()
+                scaler.unscale_(opt)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 20.0)
-                opt.step()
+                scaler.step(opt)
+                scaler.update()
                 step += 1
                 decay = min(0.995, step / (step + 20))
                 with torch.no_grad():
@@ -323,6 +380,7 @@ def main() -> None:
             "train_images": len(records),
             "threads": args.threads,
             "device": torch.cuda.get_device_name(0) if dev.type == "cuda" else "cpu",
+            "mixed_precision": amp,
             "batch": args.batch,
             "train_crop": list(args.crop),
             "parameters": sum(p.numel() for p in model.parameters()),

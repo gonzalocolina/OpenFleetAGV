@@ -210,7 +210,7 @@ def evaluate(split: Path, perception: Perception, baseline_k: dict) -> tuple[dic
                 tally[1] += 1
         for o in objects:
             name = CLASSES[o["cls"]]
-            if name not in LOAD_CLASSES or is_ignored(o) or o["view_angle"] > MAX_VIEW_ANGLE:
+            if name not in LOAD_CLASSES or is_ignored(o) or "kp" not in o or o["view_angle"] > MAX_VIEW_ANGLE:
                 continue
             if sum(f == 2 for f in o["kpv"]) < MIN_VISIBLE_KP:
                 continue

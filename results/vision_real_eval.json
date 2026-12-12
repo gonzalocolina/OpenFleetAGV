@@ -14,9 +14,9 @@
   "size_mb": 4.36,
   "training": {
    "minutes": 45.1,
-   "steps": 6921,
-   "images_seen": 166104,
-   "epochs": 11.07,
+   "steps": 6926,
+   "images_seen": 166224,
+   "epochs": 11.08,
    "train_images": 15000,
    "threads": 4,
    "device": "AMD Radeon Graphics",
@@ -48,38 +48,38 @@
     "forklift": 0
    },
    "AP50": {
-    "pallet": 0.0129,
-    "forklift": 0.0474
+    "pallet": 0.0187,
+    "forklift": 0.0419
    },
-   "mAP50_shared": 0.0302,
+   "mAP50_shared": 0.0303,
    "operating_point": {
     "conf": 0.35,
     "tp": {
-     "pallet": 1050,
-     "forklift": 53
+     "pallet": 1246,
+     "forklift": 45
     },
     "fp": {
-     "pallet": 1592,
-     "forklift": 340
+     "pallet": 1861,
+     "forklift": 199
     },
     "precision": {
-     "pallet": 0.3974,
-     "forklift": 0.1349
+     "pallet": 0.401,
+     "forklift": 0.1844
     },
     "recall": {
-     "pallet": 0.0101,
-     "forklift": 0.0886
+     "pallet": 0.012,
+     "forklift": 0.0753
     }
    },
    "low_conf_point": {
     "conf": 0.1,
     "precision": {
-     "pallet": 0.1115,
-     "forklift": 0.0126
+     "pallet": 0.1446,
+     "forklift": 0.0115
     },
     "recall": {
-     "pallet": 0.0433,
-     "forklift": 0.4465
+     "pallet": 0.0601,
+     "forklift": 0.3813
     }
    }
   },
@@ -94,38 +94,38 @@
     "forklift": 164
    },
    "AP50": {
-    "pallet": 0.0792,
-    "forklift": 0.0614
+    "pallet": 0.0984,
+    "forklift": 0.0518
    },
-   "mAP50_shared": 0.0703,
+   "mAP50_shared": 0.0751,
    "operating_point": {
     "conf": 0.35,
     "tp": {
-     "pallet": 919,
-     "forklift": 53
+     "pallet": 1050,
+     "forklift": 44
     },
     "fp": {
-     "pallet": 1538,
-     "forklift": 340
+     "pallet": 1746,
+     "forklift": 198
     },
     "precision": {
-     "pallet": 0.374,
-     "forklift": 0.1349
+     "pallet": 0.3755,
+     "forklift": 0.1818
     },
     "recall": {
-     "pallet": 0.0759,
-     "forklift": 0.1221
+     "pallet": 0.0867,
+     "forklift": 0.1014
     }
    },
    "low_conf_point": {
     "conf": 0.1,
     "precision": {
-     "pallet": 0.0889,
-     "forklift": 0.0108
+     "pallet": 0.1061,
+     "forklift": 0.0099
     },
     "recall": {
-     "pallet": 0.2761,
-     "forklift": 0.5276
+     "pallet": 0.3314,
+     "forklift": 0.4516
     }
    }
   },
@@ -140,38 +140,38 @@
     "forklift": 0
    },
    "AP50": {
-    "pallet": 0.0209,
-    "forklift": 0.0497
+    "pallet": 0.0332,
+    "forklift": 0.0195
    },
-   "mAP50_shared": 0.0353,
+   "mAP50_shared": 0.0263,
    "operating_point": {
     "conf": 0.35,
     "tp": {
-     "pallet": 269,
-     "forklift": 7
+     "pallet": 391,
+     "forklift": 6
     },
     "fp": {
-     "pallet": 408,
-     "forklift": 120
+     "pallet": 548,
+     "forklift": 76
     },
     "precision": {
-     "pallet": 0.3973,
-     "forklift": 0.0551
+     "pallet": 0.4164,
+     "forklift": 0.0732
     },
     "recall": {
-     "pallet": 0.0162,
-     "forklift": 0.1489
+     "pallet": 0.0236,
+     "forklift": 0.1277
     }
    },
    "low_conf_point": {
     "conf": 0.1,
     "precision": {
-     "pallet": 0.1019,
-     "forklift": 0.0047
+     "pallet": 0.1228,
+     "forklift": 0.0033
     },
     "recall": {
-     "pallet": 0.0718,
-     "forklift": 0.5745
+     "pallet": 0.1065,
+     "forklift": 0.383
     }
    }
   },
@@ -186,38 +186,38 @@
     "forklift": 5
    },
    "AP50": {
-    "pallet": 0.0747,
-    "forklift": 0.0556
+    "pallet": 0.0965,
+    "forklift": 0.0218
    },
-   "mAP50_shared": 0.0651,
+   "mAP50_shared": 0.0591,
    "operating_point": {
     "conf": 0.35,
     "tp": {
-     "pallet": 217,
-     "forklift": 7
+     "pallet": 284,
+     "forklift": 6
     },
     "fp": {
-     "pallet": 393,
-     "forklift": 120
+     "pallet": 496,
+     "forklift": 76
     },
     "precision": {
-     "pallet": 0.3557,
-     "forklift": 0.0551
+     "pallet": 0.3641,
+     "forklift": 0.0732
     },
     "recall": {
-     "pallet": 0.0722,
-     "forklift": 0.1667
+     "pallet": 0.0945,
+     "forklift": 0.1429
     }
    },
    "low_conf_point": {
     "conf": 0.1,
     "precision": {
-     "pallet": 0.0789,
-     "forklift": 0.0047
+     "pallet": 0.0838,
+     "forklift": 0.0033
     },
     "recall": {
-     "pallet": 0.2862,
-     "forklift": 0.6429
+     "pallet": 0.3458,
+     "forklift": 0.4286
     }
    }
   },
@@ -233,38 +233,38 @@
      "forklift": 2
     },
     "AP50": {
-     "pallet": 0.1062,
-     "forklift": 0.0
+     "pallet": 0.1484,
+     "forklift": 0.0017
     },
-    "mAP50_shared": 0.0531,
+    "mAP50_shared": 0.0751,
     "operating_point": {
      "conf": 0.35,
      "tp": {
-      "pallet": 210,
+      "pallet": 254,
       "forklift": 0
      },
      "fp": {
-      "pallet": 338,
-      "forklift": 68
+      "pallet": 344,
+      "forklift": 41
      },
      "precision": {
-      "pallet": 0.3832,
+      "pallet": 0.4247,
       "forklift": 0.0
      },
      "recall": {
-      "pallet": 0.1112,
+      "pallet": 0.1345,
       "forklift": 0.0
      }
     },
     "low_conf_point": {
      "conf": 0.1,
      "precision": {
-      "pallet": 0.0726,
-      "forklift": 0.0
+      "pallet": 0.0845,
+      "forklift": 0.0003
      },
      "recall": {
-      "pallet": 0.3626,
-      "forklift": 0.0
+      "pallet": 0.4256,
+      "forklift": 0.3333
      }
     }
    },
@@ -279,38 +279,38 @@
      "forklift": 20
     },
     "AP50": {
-     "pallet": 0.0832,
-     "forklift": 0.1794
+     "pallet": 0.1112,
+     "forklift": 0.0795
     },
-    "mAP50_shared": 0.1313,
+    "mAP50_shared": 0.0954,
     "operating_point": {
      "conf": 0.35,
      "tp": {
-      "pallet": 202,
-      "forklift": 22
+      "pallet": 286,
+      "forklift": 11
      },
      "fp": {
-      "pallet": 286,
-      "forklift": 47
+      "pallet": 467,
+      "forklift": 23
      },
      "precision": {
-      "pallet": 0.4139,
-      "forklift": 0.3188
+      "pallet": 0.3798,
+      "forklift": 0.3235
      },
      "recall": {
-      "pallet": 0.0778,
-      "forklift": 0.1864
+      "pallet": 0.1101,
+      "forklift": 0.0932
      }
     },
     "low_conf_point": {
      "conf": 0.1,
      "precision": {
-      "pallet": 0.09,
-      "forklift": 0.0195
+      "pallet": 0.1054,
+      "forklift": 0.018
      },
      "recall": {
-      "pallet": 0.2484,
-      "forklift": 0.6186
+      "pallet": 0.3408,
+      "forklift": 0.4915
      }
     }
    },
@@ -325,38 +325,38 @@
      "forklift": 47
     },
     "AP50": {
-     "pallet": 0.0588,
-     "forklift": 0.1164
+     "pallet": 0.0543,
+     "forklift": 0.0739
     },
-    "mAP50_shared": 0.0876,
+    "mAP50_shared": 0.0641,
     "operating_point": {
      "conf": 0.35,
      "tp": {
-      "pallet": 103,
-      "forklift": 13
+      "pallet": 97,
+      "forklift": 10
      },
      "fp": {
-      "pallet": 178,
-      "forklift": 38
+      "pallet": 207,
+      "forklift": 19
      },
      "precision": {
-      "pallet": 0.3665,
-      "forklift": 0.2549
+      "pallet": 0.3191,
+      "forklift": 0.3448
      },
      "recall": {
-      "pallet": 0.0481,
-      "forklift": 0.0922
+      "pallet": 0.0453,
+      "forklift": 0.0709
      }
     },
     "low_conf_point": {
      "conf": 0.1,
      "precision": {
-      "pallet": 0.0829,
-      "forklift": 0.0198
+      "pallet": 0.0905,
+      "forklift": 0.0164
      },
      "recall": {
-      "pallet": 0.1916,
-      "forklift": 0.539
+      "pallet": 0.2285,
+      "forklift": 0.383
      }
     }
    },
@@ -371,38 +371,38 @@
      "forklift": 43
     },
     "AP50": {
-     "pallet": 0.0815,
-     "forklift": 0.0481
+     "pallet": 0.1022,
+     "forklift": 0.0844
     },
-    "mAP50_shared": 0.0648,
+    "mAP50_shared": 0.0933,
     "operating_point": {
      "conf": 0.35,
      "tp": {
-      "pallet": 292,
-      "forklift": 10
+      "pallet": 276,
+      "forklift": 9
      },
      "fp": {
-      "pallet": 477,
-      "forklift": 94
+      "pallet": 420,
+      "forklift": 46
      },
      "precision": {
-      "pallet": 0.3797,
-      "forklift": 0.0962
+      "pallet": 0.3966,
+      "forklift": 0.1636
      },
      "recall": {
-      "pallet": 0.0715,
-      "forklift": 0.1316
+      "pallet": 0.0676,
+      "forklift": 0.1184
      }
     },
     "low_conf_point": {
      "conf": 0.1,
      "precision": {
-      "pallet": 0.1111,
+      "pallet": 0.1532,
       "forklift": 0.0063
      },
      "recall": {
-      "pallet": 0.2842,
-      "forklift": 0.4605
+      "pallet": 0.3163,
+      "forklift": 0.4868
      }
     }
    },
@@ -417,86 +417,86 @@
      "forklift": 52
     },
     "AP50": {
-     "pallet": 0.0755,
-     "forklift": 0.0313
+     "pallet": 0.0973,
+     "forklift": 0.0652
     },
-    "mAP50_shared": 0.0534,
+    "mAP50_shared": 0.0812,
     "operating_point": {
      "conf": 0.35,
      "tp": {
-      "pallet": 112,
-      "forklift": 8
+      "pallet": 137,
+      "forklift": 14
      },
      "fp": {
-      "pallet": 259,
-      "forklift": 93
+      "pallet": 308,
+      "forklift": 69
      },
      "precision": {
-      "pallet": 0.3019,
-      "forklift": 0.0792
+      "pallet": 0.3079,
+      "forklift": 0.1687
      },
      "recall": {
-      "pallet": 0.0803,
-      "forklift": 0.0833
+      "pallet": 0.0982,
+      "forklift": 0.1458
      }
     },
     "low_conf_point": {
      "conf": 0.1,
      "precision": {
-      "pallet": 0.0791,
-      "forklift": 0.0112
+      "pallet": 0.0891,
+      "forklift": 0.0122
      },
      "recall": {
-      "pallet": 0.3168,
-      "forklift": 0.4688
+      "pallet": 0.3885,
+      "forklift": 0.4792
      }
     }
    }
   },
   "predictions_at_operating_conf": {
-   "pallet": 2642,
-   "cart": 679,
-   "person": 1842,
-   "forklift": 393,
-   "robot": 198
+   "pallet": 3107,
+   "cart": 864,
+   "person": 1434,
+   "forklift": 244,
+   "robot": 208
   },
   "prediction_overlap_with_loco_gt_iou03": {
    "pallet": {
-    "pallet": 1775,
-    "background": 818,
-    "small_load_carrier": 39,
-    "stillage": 7,
-    "pallet_truck": 3
+    "pallet": 2133,
+    "background": 949,
+    "stillage": 15,
+    "small_load_carrier": 8,
+    "pallet_truck": 2
    },
    "cart": {
-    "background": 567,
-    "stillage": 42,
-    "pallet": 41,
-    "pallet_truck": 17,
-    "small_load_carrier": 6,
-    "forklift": 6
+    "background": 707,
+    "stillage": 59,
+    "pallet": 47,
+    "pallet_truck": 28,
+    "small_load_carrier": 16,
+    "forklift": 7
    },
    "person": {
-    "background": 1568,
-    "pallet_truck": 208,
-    "forklift": 30,
-    "stillage": 26,
+    "background": 1183,
+    "pallet_truck": 185,
+    "forklift": 29,
+    "stillage": 24,
     "pallet": 9,
-    "small_load_carrier": 1
+    "small_load_carrier": 4
    },
    "forklift": {
-    "background": 249,
-    "pallet_truck": 70,
-    "forklift": 65,
-    "stillage": 6,
-    "pallet": 3
+    "background": 124,
+    "forklift": 62,
+    "pallet_truck": 53,
+    "stillage": 3,
+    "pallet": 2
    },
    "robot": {
-    "background": 131,
-    "pallet": 30,
-    "pallet_truck": 28,
-    "stillage": 5,
-    "forklift": 4
+    "background": 147,
+    "pallet_truck": 20,
+    "stillage": 20,
+    "pallet": 18,
+    "forklift": 3
    }
   }
  },
@@ -512,38 +512,38 @@
     "forklift": 3
    },
    "AP50": {
-    "pallet": 0.0146,
-    "forklift": 0.0527
+    "pallet": 0.0216,
+    "forklift": 0.0464
    },
-   "mAP50_shared": 0.0337,
+   "mAP50_shared": 0.034,
    "operating_point": {
     "conf": 0.35,
     "tp": {
-     "pallet": 1166,
-     "forklift": 55
+     "pallet": 1471,
+     "forklift": 51
     },
     "fp": {
-     "pallet": 1906,
-     "forklift": 340
+     "pallet": 2259,
+     "forklift": 191
     },
     "precision": {
-     "pallet": 0.3796,
-     "forklift": 0.1392
+     "pallet": 0.3944,
+     "forklift": 0.2107
     },
     "recall": {
-     "pallet": 0.0125,
-     "forklift": 0.0996
+     "pallet": 0.0158,
+     "forklift": 0.0924
     }
    },
    "low_conf_point": {
     "conf": 0.1,
     "precision": {
-     "pallet": 0.1094,
-     "forklift": 0.0122
+     "pallet": 0.1381,
+     "forklift": 0.0119
     },
     "recall": {
-     "pallet": 0.0505,
-     "forklift": 0.462
+     "pallet": 0.0705,
+     "forklift": 0.4022
     }
    }
   },
@@ -558,38 +558,38 @@
     "forklift": 157
    },
    "AP50": {
-    "pallet": 0.0794,
-    "forklift": 0.0689
+    "pallet": 0.1008,
+    "forklift": 0.0583
    },
-   "mAP50_shared": 0.0741,
+   "mAP50_shared": 0.0796,
    "operating_point": {
     "conf": 0.35,
     "tp": {
-     "pallet": 1001,
-     "forklift": 55
+     "pallet": 1212,
+     "forklift": 49
     },
     "fp": {
-     "pallet": 1830,
-     "forklift": 340
+     "pallet": 2101,
+     "forklift": 190
     },
     "precision": {
-     "pallet": 0.3536,
-     "forklift": 0.1392
+     "pallet": 0.3658,
+     "forklift": 0.205
     },
     "recall": {
-     "pallet": 0.0825,
-     "forklift": 0.1382
+     "pallet": 0.0999,
+     "forklift": 0.1231
     }
    },
    "low_conf_point": {
     "conf": 0.1,
     "precision": {
-     "pallet": 0.0874,
-     "forklift": 0.0108
+     "pallet": 0.1002,
+     "forklift": 0.0105
     },
     "recall": {
-     "pallet": 0.2901,
-     "forklift": 0.5678
+     "pallet": 0.3463,
+     "forklift": 0.4925
     }
    }
   }

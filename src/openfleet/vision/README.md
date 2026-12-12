@@ -237,27 +237,28 @@ uv run python scripts/eval_vision_real.py --download   # fetches LOCO (~733 MB, 
 
 | Evaluation slice (5,097 images) | pallet AP@0.5 | forklift AP@0.5 | shared mAP@0.5 | pallet P / R @ 0.35 | forklift P / R @ 0.35 |
 |---|---|---|---|---|---|
-| Full LOCO (`all`, min side ≥ 4 px) | 0.013 | 0.047 | **0.030** | 0.40 / 0.010 | 0.13 / 0.089 |
-| Near floor-level (`near_floor`) | 0.079 | 0.061 | **0.070** | 0.37 / 0.076 | 0.13 / 0.122 |
-| Near floor-level, center-cropped 4:3 | 0.079 | 0.069 | **0.074** | 0.35 / 0.072 | 0.13 / 0.143 |
+| Full LOCO (`all`, min side ≥ 4 px) | 0.019 | 0.042 | **0.030** | 0.40 / 0.012 | 0.18 / 0.075 |
+| Near floor-level (`near_floor`) | 0.098 | 0.052 | **0.075** | 0.38 / 0.087 | 0.18 / 0.101 |
+| Near floor-level, center-cropped 4:3 | 0.101 | 0.058 | **0.080** | 0.37 / 0.100 | 0.21 / 0.123 |
 
 What the numbers and samples show:
 
 * **Making the synthetic generator more warehouse-like nearly doubled zero-shot mAP on real images** (from `0.016` /
-  `0.041` to `0.030` / `0.070` on `all` / `near_floor`), while keeping synthetic `test_realistic` mAP at `0.78` and
-  sub-centimetre docking entry-face accuracy (`0.47 cm` median at 1–2 m). Adding reach-truck forklifts, weathered
-  wood, stacked empty pallets, elevated/pitched camera viewpoints in `train_clutter`, and hard-negative distractors
-  (pallet trucks, wire stillages, yellow rack guards) cut background `forklift` false positives by 67 % (761 → 249,
-  doubling precision from 6.1 % to 13.5 %) and nearly doubled `near_floor` pallet recall at `conf ≥ 0.10` (14.5 % →
-  27.6 %).
-* **Even after those improvements, the sim-to-real gap remains large** (`0.070` near-floor vs `0.80–0.83` in
+  `0.041` to `0.030` / `0.075` on `all` / `near_floor`, and `0.080` center-cropped 4:3), while keeping synthetic
+  `test_realistic` mAP at `0.75` (`0.80` on pallets, `0.79` on forklifts) and sub-centimetre docking entry-face
+  accuracy (`0.55 cm` median for pallets and `0.23 cm` for carts at 1–2 m). Improving warehouse geometry, materials,
+  lighting, camera response, reach-truck forklifts, weathered wood, stacked empty pallets, elevated/pitched camera
+  viewpoints in `train_clutter`, and hard-negative distractors (pallet trucks, wire stillages, yellow rack guards) cut
+  background `forklift` false positives by 84 % (761 → 124, tripling precision from 6.1 % to 18.4 %, or 21.1 % in 4:3)
+  and more than doubled `near_floor` pallet recall at `conf ≥ 0.10` (14.5 % → 33.1 %, 34.6 % in 4:3).
+* **Even after those improvements, the sim-to-real gap remains large** (`0.075` near-floor vs `0.79–0.80` in
   simulation) for a 100 % synthetic 1 M-parameter detector at 320×240. Center-cropping 16:9 frames to 4:3 moves the
-  score only slightly (`0.070 → 0.074`), confirming that visual domain shift — not aspect ratio — is the remaining
+  score only slightly (`0.075 → 0.080`), confirming that visual domain shift — not aspect ratio — is the remaining
   bottleneck.
-* **Pallets keep ~0.40 precision at IoU 0.5** (1,775 `pallet` predictions overlap a real LOCO pallet at IoU ≥ 0.3) and
-  now fire on stacked empty pallets as well as single floor pallets, though recall is still low in dense racking.
-  **Forklifts** reach 52.8 % recall at `conf ≥ 0.10` (`near_floor`), with remaining false positives mostly on racks
-  and 70 `pallet_truck` instances.
+* **Pallets keep ~0.40 precision at IoU 0.5** (2,133 `pallet` predictions overlap a real LOCO pallet at IoU ≥ 0.3,
+  crossing `0.10` AP@0.5 on 4:3 near-floor frames) and fire on stacked empty pallets as well as single floor pallets,
+  though recall is still low in dense racking. **Forklifts** reach 45.2 % recall at `conf ≥ 0.10` (`near_floor`, 49.3 %
+  in 4:3), with remaining false positives mostly on racks and 53 `pallet_truck` instances.
 
 ![real warehouse zero-shot samples](../../../docs/img/vision_real_samples.jpg)
 

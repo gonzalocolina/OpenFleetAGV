@@ -1,5 +1,6 @@
 // Pure canvas drawing of the warehouse twin. Geometry is drawn in world metres,
 // text and markers of constant size in screen pixels.
+import { analyzeLidar, safetyFieldBoxes, type LidarHitKind } from '../lib/lidar'
 import { fieldStatus } from '../lib/safety'
 import type { Forklift, Human, Layout, Load, Point, Pose, RobotState, RobotView, Station } from '../types'
 import { FIELD_COLORS, STATE_COLORS, type MapPalette } from './palette'
@@ -70,11 +71,6 @@ export interface DrawInput {
 // Drawing sizes mirroring openfleet.world.layout / openfleet.common.specs.
 const LOAD_SIZE = { pallet: [1.2, 0.8], cart: [1.0, 0.8] } as const
 const CARRY_OFFSET = { pallet: 0.6, cart: 0 } as const
-// Schematic safety field fallback margins when the backend does not report field lengths.
-const PROTECTIVE_MARGIN = 0.4
-const WARNING_MARGIN = 1.2
-const PROTECTIVE_SIDE = 0.12
-const WARNING_SIDE = 0.32
 const HUMAN_RADIUS = 0.3
 const FONT = "'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif"
 const MONO = "'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace"
@@ -323,21 +319,9 @@ function drawSafety(ctx: Ctx, robot: RobotView, px: number) {
   const standby = fieldStatus(robot) === 'standby'
   const active = robot.safety.field
   const base = ctx.globalAlpha
-  const protLen = robot.safety.protectiveLength
-  const warnLen = robot.safety.warningLength
-  const hasDynamic = typeof protLen === 'number' && Number.isFinite(protLen) && typeof warnLen === 'number' && Number.isFinite(warnLen)
-  const dir = robot.velocity.v < -0.02 ? -1 : 1
+  const boxes = safetyFieldBoxes(robot)
   withPose(ctx, robot.pose, () => {
-    const specs = hasDynamic
-      ? ([
-          ['warning', warnLen, WARNING_SIDE, 0.25],
-          ['protective', protLen, PROTECTIVE_SIDE, 0.12],
-        ] as const)
-      : ([
-          ['warning', WARNING_MARGIN, WARNING_MARGIN, WARNING_MARGIN],
-          ['protective', PROTECTIVE_MARGIN, PROTECTIVE_MARGIN, PROTECTIVE_MARGIN],
-        ] as const)
-    for (const [field, front, side, rear] of specs) {
+    for (const { field, front, side, rear, dir } of boxes) {
       const on = active === field && !standby
       const color = on ? FIELD_COLORS[field] : '#8b98a9'
       const totalLen = length + front + rear
@@ -389,12 +373,41 @@ function focusRobots({ scene, selectedId }: DrawInput) {
   return selected.length ? selected : scene.robots
 }
 
+function lidarColor(kind: LidarHitKind, palette: MapPalette): string {
+  if (kind === 'protective') return FIELD_COLORS.protective
+  if (kind === 'warning') return FIELD_COLORS.warning
+  if (kind === 'dynamic') return palette.human
+  return palette.lidar
+}
+
 function drawLidar(ctx: Ctx, input: DrawInput, px: number) {
-  ctx.fillStyle = input.palette.lidar
-  ctx.globalAlpha = 0.85
-  const s = 2.2 * px
-  for (const robot of focusRobots(input)) {
-    for (const [x, y] of robot.scan) ctx.fillRect(x - s / 2, y - s / 2, s, s)
+  const robots = focusRobots(input)
+  const single = robots.length === 1
+  const baseR = (single ? 2.4 : 1.9) * px
+  ctx.lineWidth = px
+  for (const robot of robots) {
+    if (!robot.scan.length) continue
+    const summary = analyzeLidar(robot)
+    // Rays only for a single selected robot; showing rays for the whole fleet clutters the map.
+    if (single) {
+      ctx.strokeStyle = input.palette.lidar
+      ctx.globalAlpha = 0.14
+      ctx.beginPath()
+      for (const pt of summary.points) {
+        ctx.moveTo(robot.pose.x, robot.pose.y)
+        ctx.lineTo(pt.wx, pt.wy)
+      }
+      ctx.stroke()
+    }
+
+    ctx.globalAlpha = 0.9
+    for (const pt of summary.points) {
+      const r = pt.kind === 'static' ? baseR : baseR * 1.35
+      ctx.fillStyle = lidarColor(pt.kind, input.palette)
+      ctx.beginPath()
+      ctx.arc(pt.wx, pt.wy, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
   }
   ctx.globalAlpha = 1
 }

@@ -82,25 +82,86 @@ const segments = layout.boxes.flatMap((b) => {
   return corners.map((p, i) => [p, corners[(i + 1) % 4]])
 })
 
-function lidarScan(pose, rays = 90, range = 12) {
-  const out = []
+function boxSegments(x, y, theta, length, width) {
+  const c = Math.cos(theta)
+  const s = Math.sin(theta)
+  const corners = [
+    [1, 1],
+    [-1, 1],
+    [-1, -1],
+    [1, -1],
+  ].map(([i, j]) => {
+    const lx = (i * length) / 2
+    const ly = (j * width) / 2
+    return [x + lx * c - ly * s, y + lx * s + ly * c]
+  })
+  return corners.map((p, i) => [p, corners[(i + 1) % 4]])
+}
+
+function lidarScan(robot, rays = 90, range = 12) {
+  const dynSegs = [
+    ...boxSegments(forklift.x, forklift.y, forklift.theta, forklift.length, forklift.width),
+    ...fleet
+      .filter((o) => o.id !== robot.id)
+      .flatMap((o) => {
+        const sp = SPECS[o.kind]
+        return boxSegments(o.x, o.y, o.theta, sp.length, sp.width)
+      }),
+  ]
+  const scan = []
+  const scanUnmapped = []
   for (let i = 0; i < rays; i++) {
-    const a = pose.theta + (i / rays) * 2 * Math.PI
+    const a = robot.theta + (i / rays) * 2 * Math.PI
     const dx = Math.cos(a)
     const dy = Math.sin(a)
     let t = range
+    let unmapped = false
     for (const [[x1, y1], [x2, y2]] of segments) {
       const ex = x2 - x1
       const ey = y2 - y1
       const den = dx * ey - dy * ex
       if (Math.abs(den) < 1e-9) continue
-      const along = ((x1 - pose.x) * ey - (y1 - pose.y) * ex) / den
-      const u = ((x1 - pose.x) * dy - (y1 - pose.y) * dx) / den
+      const along = ((x1 - robot.x) * ey - (y1 - robot.y) * ex) / den
+      const u = ((x1 - robot.x) * dy - (y1 - robot.y) * dx) / den
       if (along > 0 && along < t && u >= 0 && u <= 1) t = along
     }
-    if (t < range) out.push([round(pose.x + t * dx + rand(-0.02, 0.02)), round(pose.y + t * dy + rand(-0.02, 0.02))])
+    for (const [[x1, y1], [x2, y2]] of dynSegs) {
+      const ex = x2 - x1
+      const ey = y2 - y1
+      const den = dx * ey - dy * ex
+      if (Math.abs(den) < 1e-9) continue
+      const along = ((x1 - robot.x) * ey - (y1 - robot.y) * ex) / den
+      const u = ((x1 - robot.x) * dy - (y1 - robot.y) * dx) / den
+      if (along > 0 && along < t && u >= 0 && u <= 1) {
+        t = along
+        unmapped = true
+      }
+    }
+    for (const h of humans) {
+      const ox = h.x - robot.x
+      const oy = h.y - robot.y
+      const proj = ox * dx + oy * dy
+      if (proj <= 0 || proj > t) continue
+      const perp2 = ox * ox + oy * oy - proj * proj
+      const r2 = 0.3 * 0.3
+      if (perp2 <= r2) {
+        const hit = proj - Math.sqrt(Math.max(0, r2 - perp2))
+        if (hit > 0.05 && hit < t) {
+          t = hit
+          unmapped = true
+        }
+      }
+    }
+    if (t < range) {
+      if (unmapped) scanUnmapped.push(scan.length)
+      scan.push([round(robot.x + t * dx + rand(-0.02, 0.02)), round(robot.y + t * dy + rand(-0.02, 0.02))])
+    }
   }
-  return out
+  return {
+    scan,
+    scanUnmapped,
+    scanPose: { x: round(robot.x), y: round(robot.y), theta: round(robot.theta, 4) },
+  }
 }
 
 // --------------------------------------------------------------------- state
@@ -580,7 +641,7 @@ function robotView(r) {
     localization: { error: round(r.error), confidence: round(1 - r.error * 1.5, 2) },
     load: r.load,
     detections: detections(r),
-    scan: lidarScan(r),
+    ...lidarScan(r),
   }
 }
 

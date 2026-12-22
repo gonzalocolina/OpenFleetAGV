@@ -85,6 +85,8 @@ def robot_view(fm: FleetManager, r: RobotRecord) -> dict[str, Any]:
         "load": (st.get("loads") or [{}])[0].get("loadId") if st.get("loads") else None,
         "detections": r.perception.get("detections", []),
         "scan": r.perception.get("scan", []),
+        "scanUnmapped": r.perception.get("scanUnmapped", []),
+        "scanPose": r.perception.get("scanPose"),
         "errors": st.get("errors", []),
         "lastNode": r.last_node,
         "docking": tel.get("docking", []),

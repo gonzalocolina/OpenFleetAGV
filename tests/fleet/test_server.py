@@ -101,3 +101,22 @@ def test_robot_view_reports_speed_limit_and_nearest_human(client):
     assert client.get("/api/robots/AMR-01").json()["safety"]["speedLimit"] == 0.3
     rec.telemetry["safety"]["field"] = "protective"
     assert client.get("/api/robots/AMR-01").json()["safety"]["speedLimit"] == 0.0
+
+
+def test_robot_view_exposes_lidar_scan_and_unmapped_indices(client):
+    fm = client.app.state.manager
+    rec = fm._robot("AMR-01")
+    rec.perception = {
+        "scan": [[1.0, 2.0], [3.5, 4.5]],
+        "scanUnmapped": [1],
+        "scanPose": {"x": 1.0, "y": 1.0, "theta": 0.5},
+        "detections": [],
+        "path": [],
+    }
+    robots = client.get("/api/robots").json()
+    amr = next(r for r in robots if r["id"] == "AMR-01")
+    assert amr["scan"] == [[1.0, 2.0], [3.5, 4.5]]
+    assert amr["scanUnmapped"] == [1]
+    assert amr["scanPose"] == {"x": 1.0, "y": 1.0, "theta": 0.5}
+    single = client.get("/api/robots/AMR-01").json()
+    assert "scan" not in single and "scanUnmapped" not in single and "scanPose" not in single

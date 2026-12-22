@@ -300,6 +300,8 @@ export function App() {
               picking={pick !== null}
               onPickStation={pickStation}
               onOpenOrder={openOrder}
+              lidarOnMap={layers.lidar}
+              onToggleLidarOnMap={() => setLayers((l) => ({ ...l, lidar: !l.lidar }))}
             />
           ) : (
             <>

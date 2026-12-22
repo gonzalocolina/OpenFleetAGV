@@ -125,6 +125,8 @@ class RobotAgent:
         self._scan_pts = np.zeros((0, 2))
         self._unmapped: np.ndarray | None = None
         self._scan_map = np.zeros((0, 2))
+        self._scan_map_unmapped: list[int] = []
+        self._scan_pose: Pose2D | None = None
         self.detections: list[dict] = []
         self.person_ahead_until = -1.0
         self.last_image = None
@@ -382,7 +384,17 @@ class RobotAgent:
                 pose, _cov, conf = self.localizer.update(odom, angles, ranges, t)
                 self._loc_pose, self._loc_odom, self.loc_conf = pose, odom, float(conf)
             pose = self._loc_pose.compose(odom.relative_to(self._loc_odom))
-            self._scan_map = pose.transform_points(pts[:: max(1, len(pts) // 90)]) if len(pts) else pts
+            self._scan_pose = pose
+            if len(pts):
+                step = max(1, len(pts) // 90)
+                self._scan_map = pose.transform_points(pts[::step])
+                if self._unmapped is not None and len(self._unmapped) == len(pts):
+                    self._scan_map_unmapped = [int(i) for i in np.flatnonzero(self._unmapped[::step])]
+                else:
+                    self._scan_map_unmapped = []
+            else:
+                self._scan_map = pts
+                self._scan_map_unmapped = []
         # dead-reckon between lidar updates
         self.pose = self._loc_pose.compose(odom.relative_to(self._loc_odom))
 
@@ -874,6 +886,16 @@ class RobotAgent:
         return {
             "t": t,
             "scan": [[round(x, 2), round(y, 2)] for x, y in np.asarray(self._scan_map).tolist()],
+            "scanUnmapped": self._scan_map_unmapped,
+            "scanPose": (
+                {
+                    "x": round(self._scan_pose.x, 3),
+                    "y": round(self._scan_pose.y, 3),
+                    "theta": round(float(wrap_angle(self._scan_pose.theta)), 4),
+                }
+                if self._scan_pose is not None
+                else None
+            ),
             "detections": self.detections,
             "path": path,
             "mode": self.mode,

@@ -61,7 +61,7 @@ class FleetService:
             if rid is None:
                 return {"ok": False, "error": f"unknown robot {robot_id}"}
             v = self.m.robot_view(self.m.robots[rid])
-            for k in ("scan", "path"):
+            for k in ("scan", "scanUnmapped", "scanPose", "path"):
                 v.pop(k, None)
             return {"ok": True, "robot": v}
 

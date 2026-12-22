@@ -57,6 +57,10 @@ export interface RobotView {
   load: string | null
   detections: { cls: DetectionClass; conf: number; x: number; y: number }[]
   scan: Point[]
+  /** Indices into `scan` for hits not on the static commissioning map (people, forklifts, loads, other AGVs). */
+  scanUnmapped?: number[]
+  /** Pose at the instant `scan` was captured (avoids ego-frame drift when pose updates faster than scan). */
+  scanPose?: Pose | null
 }
 
 export interface TransportOrder {

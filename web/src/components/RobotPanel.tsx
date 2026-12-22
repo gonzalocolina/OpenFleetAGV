@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BatteryCharging,
+  Camera as CameraIcon,
   CameraOff,
   ChevronLeft,
   ChevronRight,
@@ -11,6 +12,7 @@ import {
   Navigation,
   Pause,
   Play,
+  Radar,
   TriangleAlert,
   Zap,
 } from 'lucide-react'
@@ -18,10 +20,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { formatDuration, formatNumber, formatPercent } from '../lib/format'
 import { fieldStatus } from '../lib/safety'
+import { load, save } from '../lib/storage'
 import { usePrefs } from '../prefs'
 import type { Layout, RobotView } from '../types'
 import { useDashboard } from '../useStore'
 import { KIND_ICON } from './FleetOverview'
+import { LidarView } from './LidarView'
 import { StationOptions } from './StationOptions'
 import { batteryColor, Chip, FieldChip, Meter, OrderStatusChip, PriorityLabel, severityColor, StateChip, useAction } from './ui'
 
@@ -316,6 +320,8 @@ export function RobotPanel({
   picking,
   onPickStation,
   onOpenOrder,
+  lidarOnMap,
+  onToggleLidarOnMap,
 }: {
   robotId: string
   layout: Layout | null
@@ -323,10 +329,17 @@ export function RobotPanel({
   picking: boolean
   onPickStation: (done: ((station: string) => void) | null) => void
   onOpenOrder: (id: string) => void
+  lidarOnMap: boolean
+  onToggleLidarOnMap: () => void
 }) {
   const { t, tv } = usePrefs()
   const robot = useDashboard((s) => s.snapshot?.robots.find((r) => r.id === robotId) ?? null)
   const ids = useDashboard((s) => s.snapshot?.robots.map((r) => r.id).join('|') ?? '')
+  const [sensorTab, setSensorTab] = useState<'camera' | 'lidar'>(() => {
+    const saved = load<string>('robotSensorTab', 'camera')
+    return saved === 'lidar' ? 'lidar' : 'camera'
+  })
+  useEffect(() => save('robotSensorTab', sensorTab), [sensorTab])
 
   if (!robot) {
     return (
@@ -431,39 +444,71 @@ export function RobotPanel({
           <Mission robot={robot} layout={layout} onOpenOrder={onOpenOrder} />
         </Section>
 
-        {/* What the camera sees and what the robot made of it, together: boxes and list cannot disagree unseen. */}
-        <Section
-          title={t('robot.section.camera')}
-          end={
-            people > 0 ? (
-              <Chip color="var(--warning)" strong>
-                {t('robot.detections.people', { n: people })}
-              </Chip>
+        {/* Onboard sensors (camera and 2D lidar) share one slot so diagnostics stay above the fold. */}
+        <section className="border-b border-line px-3 pt-1.5 pb-2.5 last:border-b-0">
+          <div className="mb-1.5 flex h-6 items-center gap-2">
+            <div className="inline-flex border border-line-strong bg-panel-2" role="tablist" aria-label={t('robot.section.sensors')}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sensorTab === 'camera'}
+                className={`inline-flex h-5.5 cursor-pointer items-center gap-1.5 px-2 text-[11px] font-medium transition-colors ${
+                  sensorTab === 'camera' ? 'bg-panel-3 text-ink' : 'text-muted hover:text-ink'
+                }`}
+                onClick={() => setSensorTab('camera')}
+              >
+                <CameraIcon size={12} />
+                {t('robot.sensor.camera')}
+                {robot.detections.length > 0 && <span className="count">{robot.detections.length}</span>}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sensorTab === 'lidar'}
+                className={`inline-flex h-5.5 cursor-pointer items-center gap-1.5 border-l border-line-strong px-2 text-[11px] font-medium transition-colors ${
+                  sensorTab === 'lidar' ? 'bg-panel-3 text-ink' : 'text-muted hover:text-ink'
+                }`}
+                onClick={() => setSensorTab('lidar')}
+              >
+                <Radar size={12} />
+                {t('robot.sensor.lidar')}
+              </button>
+            </div>
+            <span className="flex-1" />
+            {sensorTab === 'camera' ? (
+              people > 0 ? (
+                <Chip color="var(--warning)" strong>
+                  {t('robot.detections.people', { n: people })}
+                </Chip>
+              ) : null
             ) : (
-              <span className="count" title={t('robot.section.detections')}>
-                {robot.detections.length}
-              </span>
-            )
-          }
-        >
-          <Camera robotId={robot.id} />
-          {robot.detections.length > 0 && (
-            <ul className="mt-2 flex flex-col gap-1">
-              {robot.detections.map((d, i) => (
-                <li key={i} className="flex items-center gap-2 text-xs tabular-nums">
-                  <span className="w-20 text-ink-2">{tv('cls', d.cls)}</span>
-                  <div className="flex-1">
-                    <Meter value={d.conf} color="var(--ink-2)" label={tv('cls', d.cls)} height={3} />
-                  </div>
-                  <span className="w-9 text-right font-mono text-[11px]">{formatPercent(d.conf)}</span>
-                  <span className="w-24 text-right font-mono text-[11px] text-muted">
-                    {d.x.toFixed(1)}, {d.y.toFixed(1)} m
-                  </span>
-                </li>
-              ))}
-            </ul>
+              <FieldChip robot={robot} />
+            )}
+          </div>
+          {sensorTab === 'camera' ? (
+            <>
+              <Camera robotId={robot.id} />
+              {robot.detections.length > 0 && (
+                <ul className="mt-2 flex flex-col gap-1">
+                  {robot.detections.map((d, i) => (
+                    <li key={i} className="flex items-center gap-2 text-xs tabular-nums">
+                      <span className="w-20 text-ink-2">{tv('cls', d.cls)}</span>
+                      <div className="flex-1">
+                        <Meter value={d.conf} color="var(--ink-2)" label={tv('cls', d.cls)} height={3} />
+                      </div>
+                      <span className="w-9 text-right font-mono text-[11px]">{formatPercent(d.conf)}</span>
+                      <span className="w-24 text-right font-mono text-[11px] text-muted">
+                        {d.x.toFixed(1)}, {d.y.toFixed(1)} m
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : (
+            <LidarView robot={robot} lidarOnMap={lidarOnMap} onToggleLidarOnMap={onToggleLidarOnMap} />
           )}
-        </Section>
+        </section>
 
         <Section
           title={t('robot.section.diagnostics')}

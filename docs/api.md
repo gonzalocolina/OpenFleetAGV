@@ -78,7 +78,9 @@ The server pushes one JSON message ~5 times per second:
   "localization": {"error": 0.03, "confidence": 0.97},   // error vs ground truth (m), twin only
   "load": "PAL-0007" | null,
   "detections": [{"cls": "person"|"pallet"|"cart"|"forklift", "conf": 0.9, "x": 1, "y": 2}],
-  "scan": [[x, y], ...]                           // ~90 lidar endpoints in map frame
+  "scan": [[x, y], ...],                          // ~90 lidar endpoints in map frame
+  "scanUnmapped": [3, 4, 17],                     // indices into `scan` not on the static map (dynamic obstacles)
+  "scanPose": {"x": 0, "y": 0, "theta": 0}        // robot pose when `scan` was captured (optional)
 }
 ```
 

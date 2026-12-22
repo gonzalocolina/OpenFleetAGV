@@ -54,7 +54,7 @@ Integration notes:
 
 ```bash
 uv run python scripts/gen_telemetry.py                    # data/telemetry, about 3 GB
-uv run python scripts/train_predictive.py                 # models/predict, about 2.8 MB
+uv run --group train python scripts/train_predictive.py   # models/predict, about 2.8 MB
 uv run --group train python scripts/eval_predictive.py    # results/, docs/img/ (needs matplotlib)
 ```
 

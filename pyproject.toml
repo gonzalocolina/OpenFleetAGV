@@ -30,7 +30,7 @@ keywords = [
     "onnx",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Environment :: Web Environment",
     "Intended Audience :: Developers",
@@ -58,15 +58,13 @@ dependencies = [
     "opencv-python-headless>=4.11",
     "onnxruntime>=1.22",
     "lightgbm>=4.6",
-    "scikit-learn>=1.7",
     "pyyaml>=6",
     "pydantic>=2.11",
     "fastapi>=0.120",
     "uvicorn[standard]>=0.35",
     "amqtt>=0.11",
-    "aiomqtt>=2.4",
+    "paho-mqtt>=2.1",
     "jsonschema>=4.25",
-    "httpx>=0.28",
     "numba>=0.61",
     "moderngl>=5.13.0",
 ]
@@ -76,9 +74,11 @@ openfleet = "openfleet.cli:main"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28",
     "pytest>=8.4",
     "pytest-asyncio>=1.0",
     "pytest-timeout>=2.4",
+    "pytest-xdist>=3.6",
     "ruff>=0.13",
 ]
 train = [
@@ -87,6 +87,7 @@ train = [
     "onnx>=1.19",
     "onnxscript>=0.5",
     "matplotlib>=3.10",
+    "scikit-learn>=1.7",
 ]
 
 [tool.uv]

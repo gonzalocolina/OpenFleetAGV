@@ -146,75 +146,82 @@ uv run pytest tests/vision
 
 All numbers come from `scripts/eval_vision.py` ([`results/vision_eval.json`](../../../results/vision_eval.json)) on held-out synthetic data.
 
-Training: 16.5 epochs (247 248 images seen) on the integrated **AMD Radeon 680M via ROCm**, 78 min in fp16 mixed
-precision, continuing from the previous weights (see `docs/benchmarks.md`); the ONNX file is 4.4 MB and inference
+Training: 11.1 epochs (166 224 images seen) on the integrated **AMD Radeon 680M via ROCm**, 45 min in fp16 mixed
+precision, on the updated warehouse dataset (see `docs/benchmarks.md`); the ONNX file is 4.4 MB and inference
 stays on the CPU.
 
 The data comes from the shaded renderer (lamps and daylight, walls, roof structure, clutter, wear, lens
-distortion and rolling shutter) with the detailed forklift, robot and people meshes. The previous model, trained
-on the earlier, blockier meshes, scores mAP 0.70 (realistic) and 0.74 (clutter) on these test sets, against 0.79
-and 0.81 on its own; it loses most on robots (AP 0.43 realistic), whose shape changed the most. This model, in
-turn, scores 0.71 and 0.74 on the old test sets (robot AP 0.48), so the two looks do not transfer to each
-other. These are single training runs; differences of 1–2 points may be noise.
+distortion and rolling shutter) with the detailed forklift, robot and people meshes, reach trucks, stacked
+pallets, varied camera viewpoints in `train_clutter`, and hard-negative distractors. Tables below are filled from
+`results/vision_eval.json` by `scripts/render_readme.py`.
 
 ### Detection (AP@0.5)
 
+<!-- vision_detection:start -->
 | Test set | pallet | cart | person | forklift | robot | **mAP** |
 |---|---|---|---|---|---|---|
-| realistic (2000) | 0.83 | 0.80 | 0.79 | 0.85 | 0.75 | **0.80** |
-| clutter (1000) | 0.83 | 0.87 | 0.79 | 0.88 | 0.75 | **0.83** |
-| realistic: recall at conf 0.35 | 0.79 | 0.75 | 0.74 | 0.78 | 0.69 | |
+| realistic (2000) | 0.80 | 0.75 | 0.75 | 0.79 | 0.68 | **0.75** |
+| clutter (1000) | 0.65 | 0.81 | 0.74 | 0.78 | 0.62 | **0.72** |
+| realistic: recall at conf 0.35 | 0.76 | 0.69 | 0.69 | 0.64 | 0.59 | |
 
-Keypoint error on matched, visible keypoints (median / p95 px): pallet 1.39 / 20.46 (realistic), 4.74 / 37.84 (clutter); cart 1.72 / 18.68 (realistic), 6.78 / 47.08 (clutter).
+Keypoint error on matched, visible keypoints (median / p95 px): pallet 1.44 / 23.67 (realistic), 11.82 / 51.68 (clutter); cart 1.44 / 19.51 (realistic), 9.03 / 49.34 (clutter).
+<!-- vision_detection:end -->
 
 ### Load pose (realistic test set, median / p95)
 
 Loads whose entry face is within 45° of the line of sight, with at least 4 visible keypoints. Distance is camera to
 load centre. *Entry face* is the lateral error of the face centre, where the forks go in.
 
+<!-- vision_pose:start -->
 | Load, distance (n) | Method | lateral cm | longitudinal cm | yaw deg | entry face cm |
 |---|---|---|---|---|---|
-| pallet 1–2 m (91/92) | keypoints + fit | 1.1 / 8.2 | 1.1 / 11.5 | 1.3 / 10.4 | 0.4 / 2.2 |
-| | naive box baseline | 4.6 / 21.7 | 46.8 / 60.0 | 6.4 / 25.0 | 2.6 / 7.8 |
-| pallet 2–3 m (184/185) | keypoints + fit | 2.1 / 9.3 | 1.6 / 8.2 | 2.2 / 9.7 | 0.5 / 2.3 |
-| | naive box baseline | 4.2 / 15.2 | 19.8 / 51.3 | 4.5 / 20.4 | 3.7 / 12.7 |
-| pallet 3–5 m (307/310) | keypoints + fit | 5.2 / 23.5 | 7.3 / 35.0 | 5.3 / 20.5 | 1.3 / 10.9 |
-| | naive box baseline | 5.7 / 30.3 | 38.4 / 124.6 | 5.2 / 22.0 | 9.7 / 35.7 |
-| cart 1–2 m (76/76) | keypoints + fit | 0.2 / 1.1 | 0.7 / 3.8 | 0.2 / 1.1 | 0.2 / 0.9 |
-| | naive box baseline | 3.6 / 10.2 | 16.9 / 31.2 | 6.2 / 19.7 | 4.2 / 9.9 |
-| cart 2–3 m (134/137) | keypoints + fit | 0.3 / 1.8 | 1.1 / 5.1 | 0.4 / 2.4 | 0.3 / 1.2 |
-| | naive box baseline | 3.4 / 12.4 | 17.8 / 41.0 | 5.6 / 21.6 | 3.5 / 10.7 |
-| cart 3–5 m (294/299) | keypoints + fit | 0.8 / 10.7 | 3.9 / 25.8 | 0.8 / 21.7 | 0.8 / 9.3 |
-| | naive box baseline | 3.5 / 19.0 | 16.8 / 54.0 | 6.6 / 23.0 | 6.6 / 20.8 |
+| pallet 1–2 m (91/92) | keypoints + fit | 1.5 / 11.1 | 1.1 / 17.7 | 1.9 / 12.5 | 0.6 / 2.4 |
+| | naive box baseline | 5.9 / 22.2 | 45.0 / 74.2 | 6.4 / 24.9 | 2.5 / 9.4 |
+| pallet 2–3 m (182/185) | keypoints + fit | 2.4 / 10.4 | 1.7 / 10.0 | 2.7 / 11.0 | 0.6 / 2.3 |
+| | naive box baseline | 4.5 / 14.3 | 22.8 / 56.9 | 4.4 / 20.5 | 4.4 / 16.0 |
+| pallet 3–5 m (302/310) | keypoints + fit | 4.9 / 24.9 | 6.1 / 32.6 | 5.2 / 24.3 | 1.2 / 8.2 |
+| | naive box baseline | 6.6 / 21.0 | 35.5 / 103.8 | 5.2 / 22.3 | 10.7 / 32.2 |
+| cart 1–2 m (76/76) | keypoints + fit | 0.1 / 1.6 | 0.9 / 3.9 | 0.2 / 4.8 | 0.2 / 1.1 |
+| | naive box baseline | 3.0 / 7.9 | 11.4 / 28.0 | 6.2 / 19.7 | 5.0 / 12.5 |
+| cart 2–3 m (135/138) | keypoints + fit | 0.2 / 5.1 | 0.9 / 4.6 | 0.3 / 5.6 | 0.2 / 1.2 |
+| | naive box baseline | 3.3 / 11.7 | 11.8 / 31.3 | 5.4 / 21.6 | 3.8 / 11.5 |
+| cart 3–5 m (293/300) | keypoints + fit | 0.8 / 12.2 | 2.6 / 38.0 | 0.7 / 24.8 | 0.5 / 13.1 |
+| | naive box baseline | 3.5 / 21.7 | 21.3 / 64.8 | 6.6 / 23.9 | 6.5 / 22.2 |
+<!-- vision_pose:end -->
 
-What keypoints buy: range error drops by roughly 4–45× at the median and the entry-face error by 7–18×. For pallets at
-3–5 m the centre lateral error is only just below the naive guess and the yaw error matches the naive guess of yaw = 0,
-which is flattered by approach views in which the true yaw is small. Pallet yaw from one frame is the weakest output.
+What keypoints buy: range error drops by roughly 6–39× at the median and the entry-face error by 4–22×. For pallets at
+3–5 m the yaw error matches the naive guess of yaw = 0, which is flattered by approach views in which the true yaw is
+small. Pallet yaw from one frame is the weakest output.
 
 With ground-truth keypoints the same fit gives, at the median over all bins, at most 1.3° of yaw and 0.2 cm at the
 entry face, so almost all of the remaining error comes from the detector, not from the geometry.
 
-The clutter set is much harder (oblique views, wild colours, strong effects): median entry-face error pallet 1.2–7.5 cm, cart 0.7–6.3 cm.
+The clutter set is much harder (oblique views, wild colours, elevated viewpoints, strong effects): median entry-face
+error is 9.2–27.8 cm for pallets (2.8–4.8 cm quality-gated at `quality ≥ 0.4`) and 6.1–15.8 cm for carts (0.5 cm
+quality-gated).
 
 ### People and vehicles by distance (realistic test set)
 
+<!-- vision_actors:start -->
 | | 0–3 m | 3–5 m | 5–8 m |
 |---|---|---|---|
-| person recall | 0.84 | 0.86 | 0.72 |
-| forklift recall | 0.90 | 0.89 | 0.78 |
-| robot recall | 0.84 | 0.80 | 0.62 |
-| person floor position error, median / p95 m | 0.27 / 0.86 | 0.50 / 2.13 | 1.11 / 3.38 |
-| forklift floor position error, median / p95 m | 0.83 / 1.27 | 1.01 / 1.86 | 1.08 / 4.22 |
+| person recall | 0.81 | 0.79 | 0.69 |
+| forklift recall | 0.85 | 0.77 | 0.61 |
+| robot recall | 0.76 | 0.68 | 0.51 |
+| person floor position error, median / p95 m | 0.28 / 1.03 | 0.66 / 2.68 | 1.16 / 5.23 |
+| forklift floor position error, median / p95 m | 0.92 / 1.34 | 1.08 / 2.91 | 1.56 / 6.88 |
+<!-- vision_actors:end -->
 
-### Speed (AMD Ryzen 5 6600H with Radeon Graphics, load average ≈ 2)
+### Speed (AMD Ryzen 5 6600H with Radeon Graphics, load average ≈ 1.7)
 
+<!-- vision_speed:start -->
 | Step | median | p95 |
 |---|---|---|
-| `detect`, 1 thread | 6.11 ms | 6.52 ms |
-| `detect`, 4 threads | 3.71 ms | 4.39 ms |
-| load pose fit, per load | 2.74 ms | 6.69 ms |
-| render a training frame with ground truth, GPU | 48.9 ms | 96.0 ms |
-| render a training frame with ground truth, CPU | 74.1 ms | 132.0 ms |
+| `detect`, 1 thread | 6.03 ms | 6.37 ms |
+| `detect`, 4 threads | 3.69 ms | 4.77 ms |
+| load pose fit, per load | 3.07 ms | 7.02 ms |
+| render a training frame with ground truth | 52.03 ms | 112.60 ms |
+<!-- vision_speed:end -->
 
 Training frames are rendered at twice the resolution with every effect and then downsampled, and their labels come
 from the CPU rasteriser; the robots' own camera, without labels or effects, takes about 11 ms per frame on the GPU and
@@ -235,11 +242,13 @@ this simulator, and LOCO does not annotate people). Results are in [`results/vis
 uv run python scripts/eval_vision_real.py --download   # fetches LOCO (~733 MB, CC0 1.0) into data/loco/
 ```
 
+<!-- vision_real:start -->
 | Evaluation slice (5,097 images) | pallet AP@0.5 | forklift AP@0.5 | shared mAP@0.5 | pallet P / R @ 0.35 | forklift P / R @ 0.35 |
 |---|---|---|---|---|---|
 | Full LOCO (`all`, min side ≥ 4 px) | 0.019 | 0.042 | **0.030** | 0.40 / 0.012 | 0.18 / 0.075 |
 | Near floor-level (`near_floor`) | 0.098 | 0.052 | **0.075** | 0.38 / 0.087 | 0.18 / 0.101 |
-| Near floor-level, center-cropped 4:3 | 0.101 | 0.058 | **0.080** | 0.37 / 0.100 | 0.21 / 0.123 |
+| Near floor-level, center-cropped 4:3 | 0.101 | 0.058 | **0.080** | 0.37 / 0.100 | 0.20 / 0.123 |
+<!-- vision_real:end -->
 
 What the numbers and samples show:
 
@@ -293,7 +302,7 @@ empty pallets, rack guards and clutter). Thin white boxes: LOCO ground truth (`n
   it is not valid when the feet are outside the image.
 * Recall for people is well below 1 even at close range. **The camera is not a safety
   sensor**: stopping for people must rely on the lidar and certified safety scanners.
-* The detector saw 12.7 epochs; longer training is still the cheapest improvement,
+* The detector saw 11.1 epochs; longer training is still the cheapest improvement,
   notably for robots, duplicate boxes on large objects, and keypoint outliers.
 
 Closing the gap on a real robot would take: calibrating intrinsics and extrinsics;

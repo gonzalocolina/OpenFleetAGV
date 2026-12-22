@@ -248,8 +248,16 @@ def _entity(
     if z != 0.0:
         verts = verts.copy()
         verts[..., 2] += z
-    return Entity(verts, cols, cls, oid, Pose2D(x, y, theta),
-                  mats=mesh.materials(), smooth=mesh.smooth_flags(), casts=mesh.shadow_flags())
+    return Entity(
+        verts,
+        cols,
+        cls,
+        oid,
+        Pose2D(x, y, theta),
+        mats=mesh.materials(),
+        smooth=mesh.smooth_flags(),
+        casts=mesh.shadow_flags(),
+    )
 
 
 class ClutterEpisode:
@@ -262,13 +270,14 @@ class ClutterEpisode:
         # The lighting cache binds a single floor per plant. Keep it fixed over
         # the episode and use a separate stream for the lighting and fixtures.
         floors = [_random_floor(self.rng).texture for _ in range(4)]
-        self.floor = Floor(np.vstack([np.hstack([floors[(i + j) % 4] for i in range(3)])
-                                      for j in range(3)]))
+        self.floor = Floor(np.vstack([np.hstack([floors[(i + j) % 4] for i in range(3)]) for j in range(3)]))
         layout = SimpleNamespace(width=30, height=30, boxes=[])
         lights = np.random.default_rng(seed + 12345)
         self.plant = shading.PlantLights(layout, [], seed, shading.PlantLook.sample(lights, layout))
         lamps = self.plant.lamps
-        roof = meshes.roof(lights, 30, 30, self.plant.roof, [], np.unique(lamps[:, 0]), np.unique(lamps[:, 1]))
+        roof = meshes.roof(
+            lights, 30, 30, self.plant.roof, [], np.unique(lamps[:, 0]), np.unique(lamps[:, 1])
+        )
         self.roof = _entity(roof, 0, 0, 0, None, "roof")
         self.roof.pose = None
 
@@ -356,12 +365,18 @@ class ClutterEpisode:
                         off = (k - (n_row - 1) / 2) * step
                         px, py = x + off * ux, y + off * uy
                         pt = theta + float(rng.normal(0, 0.04))
-                        ents.append(_entity(meshes.pallet(seed_rng, wild=0.2), px, py, pt, "pallet", f"{oid}_r{k}"))
+                        ents.append(
+                            _entity(meshes.pallet(seed_rng, wild=0.2), px, py, pt, "pallet", f"{oid}_r{k}")
+                        )
                         if rng.random() < 0.7:
-                            ents.append(_entity(meshes.pallet_goods(seed_rng), px, py, pt, None, f"{oid}_r{k}:g"))
+                            ents.append(
+                                _entity(meshes.pallet_goods(seed_rng), px, py, pt, None, f"{oid}_r{k}:g")
+                            )
                 else:
                     # Occasionally place a pallet at rack-beam height so detector learns elevated pallets
-                    z_off = float(rng.uniform(1.1, 1.9)) if (what == "pallet" and rng.random() < 0.15) else 0.0
+                    z_off = (
+                        float(rng.uniform(1.1, 1.9)) if (what == "pallet" and rng.random() < 0.15) else 0.0
+                    )
                     if z_off:
                         stand = meshes.Mesh(meshes.M_PAINT)
                         for side in (-1, 1):
@@ -387,7 +402,9 @@ class ClutterEpisode:
             elif what == "forklift":
                 if rng.random() < 0.40:
                     # Front/rear narrow viewpoints (w/h < 0.5) that dominate real aisle photos
-                    theta = a + float(rng.normal(0, math.radians(18))) + (math.pi if rng.random() < 0.5 else 0.0)
+                    theta = (
+                        a + float(rng.normal(0, math.radians(18))) + (math.pi if rng.random() < 0.5 else 0.0)
+                    )
                 ents.append(_entity(meshes.forklift(seed_rng), x, y, theta, what, oid))
             elif what == "robot":
                 from openfleet.common.specs import SPECS

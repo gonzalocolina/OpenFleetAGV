@@ -2,7 +2,7 @@
 """Train the predictive models from data/telemetry into models/predict/.
 
     uv run python scripts/gen_telemetry.py
-    uv run python scripts/train_predictive.py
+    uv run --group train python scripts/train_predictive.py
 
 Robots are split by id into train / validation / test. Models see only the train
 robots; alarm thresholds are chosen on the validation robots; test robots are left

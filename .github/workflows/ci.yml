@@ -26,8 +26,9 @@ jobs:
         run: |
           uv run ruff check src tests scripts
           uv run ruff format --check src tests scripts
+          uv run python scripts/render_readme.py --check
       - name: Tests
-        run: uv run pytest -q -m "not slow" --timeout 900
+        run: uv run pytest -n auto -q -m "not slow" --timeout 900
 
   web:
     runs-on: ubuntu-24.04

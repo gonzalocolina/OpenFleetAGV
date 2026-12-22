@@ -53,7 +53,7 @@ should know about, in rough order of importance.
 * The safety scanner is an **emulation** of the logic (speed-dependent fields, protective stop,
   warning slow-down, muting during docking). It is not a safety function and has none of the
   properties of a certified one (dual channel, diagnostics, PL d). The camera is never used as a safety
-  sensor: person recall within 3 m is ~0.84 (see `src/openfleet/vision/README.md`).
+  sensor: person recall within 3 m is ~0.81 (see `src/openfleet/vision/README.md`).
 * **Contacts with people are rare but not excluded.** In the last 48 simulated fleet-hours (288
   robot-hours) of the full-system benchmark there was one: a robot putting a pallet down at a line
   pushed it into a person standing on the drop spot, because the scanner muted the whole drop

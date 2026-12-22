@@ -274,9 +274,13 @@ class Mesh:
                 if dz < -0.94:
                     continue
                 x, z = cx + radius * dx, radius * (1 + dz)
-                self.beam((x, cy - width * 0.43, z),
-                          (x + dz * 0.034, cy + width * 0.43, z - dx * 0.034),
-                          0.014, scale(tyre, 1.4), M_RUBBER)
+                self.beam(
+                    (x, cy - width * 0.43, z),
+                    (x + dz * 0.034, cy + width * 0.43, z - dx * 0.034),
+                    0.014,
+                    scale(tyre, 1.4),
+                    M_RUBBER,
+                )
 
     def disc(
         self, centre, normal, radius, thickness, color: Color, sides: int = 8, mat: int | None = None
@@ -417,8 +421,9 @@ def pallet(rng: np.random.Generator, wild: float = 0.05, *, damaged: bool = Fals
         for y in (-0.350, 0.0, 0.350):
             # Recess worn blocks slightly under the deck, keeping fork openings clear.
             inset = float(rng.uniform(0, wear))
-            m.box(x, y, 0.022, 0.145 - inset, (0.145 if y == 0 else 0.100) - inset,
-                  0.078, jitter(rng, dark, 12))
+            m.box(
+                x, y, 0.022, 0.145 - inset, (0.145 if y == 0 else 0.100) - inset, 0.078, jitter(rng, dark, 12)
+            )
     for x in (-0.5275, 0.0, 0.5275):  # cross boards
         board(x, 0.0, 0.100, 0.145, PALLET_WIDTH, 0.022)
     # Narrow replacement boards change the visible gaps without moving the load plane.
@@ -485,8 +490,16 @@ def pallet_goods(rng: np.random.Generator) -> Mesh:
             ]
             m.quad(*pts, (225, 228, 230), M_PLAIN)
             for i in (0, 1, 3, 6, 7, 10, 13, 14):
-                m.box(x + sx * 0.001, y + (i - 7) * 0.009, zl + 0.025,
-                      0.001, 0.004 + 0.002 * (i % 2), 0.055, (32, 32, 32), mat=M_PLAIN)
+                m.box(
+                    x + sx * 0.001,
+                    y + (i - 7) * 0.009,
+                    zl + 0.025,
+                    0.001,
+                    0.004 + 0.002 * (i % 2),
+                    0.055,
+                    (32, 32, 32),
+                    mat=M_PLAIN,
+                )
     elif style < 0.75:  # stacked cartons
         nx, ny, nz = int(rng.integers(1, 4)), int(rng.integers(1, 3)), int(rng.integers(1, 4))
         bx, by, bz = lx / nx, ly / ny, h / nz
@@ -511,8 +524,7 @@ def pallet_goods(rng: np.random.Generator) -> Mesh:
         # Preblend the film over individual carton layers for the opaque renderer.
         layers = max(1, round(h / 0.32))
         for i in range(layers):
-            m.box(0, 0, z + i * h / layers, lx, ly, h / layers - 0.003,
-                  scale(wrap, 0.94 + 0.09 * (i % 2)))
+            m.box(0, 0, z + i * h / layers, lx, ly, h / layers - 0.003, scale(wrap, 0.94 + 0.09 * (i % 2)))
         for _ in range(int(rng.integers(2, 7))):
             zb = z + float(rng.uniform(0.02, h - 0.03))
             m.box(
@@ -539,9 +551,29 @@ def cart(rng: np.random.Generator, wild: float = 0.08) -> Mesh:
         for y in (-ly, ly):
             m.box(x, y, 0.085, leg_w, leg_w, CART_HEIGHT - 0.085, frame, skip_bottom=False)
             # swivel castor: steel mounting plate, fork and round rubber wheel on the floor
-            m.box(x, y, 0.072, leg_w * 1.45, leg_w * 1.45, 0.014, (150, 152, 155), skip_bottom=False, mat=M_STEEL)
+            m.box(
+                x,
+                y,
+                0.072,
+                leg_w * 1.45,
+                leg_w * 1.45,
+                0.014,
+                (150, 152, 155),
+                skip_bottom=False,
+                mat=M_STEEL,
+            )
             for sy in (-1, 1):
-                m.box(x, y + sy * 0.021, 0.036, 0.024, 0.008, 0.038, (130, 132, 135), skip_bottom=False, mat=M_STEEL)
+                m.box(
+                    x,
+                    y + sy * 0.021,
+                    0.036,
+                    0.024,
+                    0.008,
+                    0.038,
+                    (130, 132, 135),
+                    skip_bottom=False,
+                    mat=M_STEEL,
+                )
             m.cylinder_y(x, y, 0.036, 0.036, 0.030, (32, 32, 35), 12, M_RUBBER)
             m.cylinder_y(x, y, 0.036, 0.017, 0.034, (165, 168, 170), 8, M_STEEL)
     shelf_zs = [0.45, 0.70] if rng.random() < 0.7 else [0.55]
@@ -552,10 +584,24 @@ def cart(rng: np.random.Generator, wild: float = 0.08) -> Mesh:
             m.box(x, 0, z, 0.03, 2 * ly - leg_w, 0.04, frame, skip_bottom=False)
     # push handle bar on the rear (-x) end
     for y in (-ly, ly):
-        m.tube((-lx, y, CART_HEIGHT), (-lx - 0.04, y, CART_HEIGHT + 0.08), 0.014, 0.014,
-               (35, 35, 38), sides=8, mat=M_RUBBER)
-    m.tube((-lx - 0.04, -ly, CART_HEIGHT + 0.08), (-lx - 0.04, ly, CART_HEIGHT + 0.08), 0.016, 0.016,
-           (35, 35, 38), sides=8, mat=M_RUBBER)
+        m.tube(
+            (-lx, y, CART_HEIGHT),
+            (-lx - 0.04, y, CART_HEIGHT + 0.08),
+            0.014,
+            0.014,
+            (35, 35, 38),
+            sides=8,
+            mat=M_RUBBER,
+        )
+    m.tube(
+        (-lx - 0.04, -ly, CART_HEIGHT + 0.08),
+        (-lx - 0.04, ly, CART_HEIGHT + 0.08),
+        0.016,
+        0.016,
+        (35, 35, 38),
+        sides=8,
+        mat=M_RUBBER,
+    )
     shelf_col = pick(rng, [(120, 120, 120), (180, 180, 175), (90, 150, 180)], wild)
     bin_col = pick(rng, [(170, 90, 30), (40, 40, 190), (40, 190, 230), (70, 150, 60), (110, 110, 110)], 0.2)
     for z in shelf_zs:
@@ -571,11 +617,29 @@ def cart(rng: np.random.Generator, wild: float = 0.08) -> Mesh:
             bc = bin_col if rng.random() < 0.8 else any_color(rng)
             m.box(bx, by, z + 0.015, blx, bly, bh, bc, skip_bottom=True, mat=M_PLASTIC)
             # Euro-tote top rim lip
-            m.box(bx, by, z + 0.015 + bh - 0.018, blx + 0.014, bly + 0.014, 0.018,
-                  scale(bc, 0.88), skip_bottom=False, mat=M_PLASTIC)
+            m.box(
+                bx,
+                by,
+                z + 0.015 + bh - 0.018,
+                blx + 0.014,
+                bly + 0.014,
+                0.018,
+                scale(bc, 0.88),
+                skip_bottom=False,
+                mat=M_PLASTIC,
+            )
             # small white label card on the front face
-            m.box(bx + blx / 2 + 0.002, by, z + 0.015 + bh * 0.35, 0.003, min(0.09, bly * 0.5),
-                  min(0.045, bh * 0.4), (228, 230, 232), skip_bottom=False, mat=M_PLAIN)
+            m.box(
+                bx + blx / 2 + 0.002,
+                by,
+                z + 0.015 + bh * 0.35,
+                0.003,
+                min(0.09, bly * 0.5),
+                min(0.045, bh * 0.4),
+                (228, 230, 232),
+                skip_bottom=False,
+                mat=M_PLAIN,
+            )
     return m
 
 
@@ -658,15 +722,29 @@ def _torso(m: Mesh, look: dict, x0: float, hip_z: float, sh_z: float, lean: floa
     _stack(m, [(x(hip_z + dz) + dx, hip_z + dz, rx, ry * bw) for dz, rx, ry, dx in pelvis], look["pants"],
            M_FABRIC, cap0=True)  # fmt: skip
     _stack(m, [sec(0.06, 0.103, 0.161), sec(0.095, 0.103, 0.161)], (30, 30, 32), M_PLASTIC)  # belt
-    m.box(x(hip_z + 0.078) + 0.104, 0.0, hip_z + 0.063, 0.008, 0.042, 0.03, (165, 168, 170),
-          skip_bottom=False, mat=M_STEEL)  # buckle
+    m.box(
+        x(hip_z + 0.078) + 0.104,
+        0.0,
+        hip_z + 0.063,
+        0.008,
+        0.042,
+        0.03,
+        (165, 168, 170),
+        skip_bottom=False,
+        mat=M_STEEL,
+    )  # buckle
     top = [sec(0.07, 0.098, 0.155), sec(0.2, 0.096, 0.15), sec(-0.2, 0.112, 0.178, sh_z),
            sec(-0.08, 0.108, 0.188, sh_z), sec(-0.025, 0.101, 0.184, sh_z), sec(0.005, 0.084, 0.156, sh_z),
            sec(0.028, 0.064, 0.108, sh_z), sec(0.048, 0.052, 0.064, sh_z)]  # fmt: skip
     _stack(m, top, look["top"], M_FABRIC, cap1=True)
     # collar band at base of neck
-    _stack(m, [sec(0.034, 0.058, 0.078, sh_z), sec(0.058, 0.054, 0.064, sh_z)],
-           scale(look["top"], 0.85), M_FABRIC, cap1=True)
+    _stack(
+        m,
+        [sec(0.034, 0.058, 0.078, sh_z), sec(0.058, 0.054, 0.064, sh_z)],
+        scale(look["top"], 0.85),
+        M_FABRIC,
+        cap1=True,
+    )
     vest = look["vest"]
     if vest is not None:
         shell = [sec(0.09, 0.107, 0.163), sec(0.2, 0.104, 0.158), sec(-0.2, 0.121, 0.187, sh_z),
@@ -690,12 +768,14 @@ def _torso(m: Mesh, look: dict, x0: float, hip_z: float, sh_z: float, lean: floa
         for za, zb in zip(zip_zs[:-1], zip_zs[1:], strict=False):
             rxa, _ = radii(za)
             rxb, _ = radii(zb)
-            p = np.array([
-                (x(za) + rxa + 0.002, -0.007, za),
-                (x(za) + rxa + 0.002, 0.007, za),
-                (x(zb) + rxb + 0.002, 0.007, zb),
-                (x(zb) + rxb + 0.002, -0.007, zb),
-            ])
+            p = np.array(
+                [
+                    (x(za) + rxa + 0.002, -0.007, za),
+                    (x(za) + rxa + 0.002, 0.007, za),
+                    (x(zb) + rxb + 0.002, 0.007, zb),
+                    (x(zb) + rxb + 0.002, -0.007, zb),
+                ]
+            )
             m.loft(p, p + (0.004, 0.0, 0.0), scale(vest, 0.45), mat=M_PLASTIC)
         # continuous over-the-shoulder reflective braces (front -> shoulder top -> back)
         hw_b = 0.020
@@ -717,18 +797,22 @@ def _torso(m: Mesh, look: dict, x0: float, hip_z: float, sh_z: float, lean: floa
                 d = rx * math.sqrt(max(0.0, 1.0 - (yc / ry) ** 2)) + 0.002
                 prof.append((x(z) - d, z, -1.0, 0.0))
             for (xa, za, nxa, nza), (xb, zb, nxb, nzb) in zip(prof[:-1], prof[1:], strict=False):
-                base_q = np.array([
-                    (xa, yc - hw_b, za),
-                    (xa, yc + hw_b, za),
-                    (xb, yc + hw_b, zb),
-                    (xb, yc - hw_b, zb),
-                ])
-                off_q = np.array([
-                    (xa + nxa * 0.004, yc - hw_b, za + nza * 0.004),
-                    (xa + nxa * 0.004, yc + hw_b, za + nza * 0.004),
-                    (xb + nxb * 0.004, yc + hw_b, zb + nzb * 0.004),
-                    (xb + nxb * 0.004, yc - hw_b, zb + nzb * 0.004),
-                ])
+                base_q = np.array(
+                    [
+                        (xa, yc - hw_b, za),
+                        (xa, yc + hw_b, za),
+                        (xb, yc + hw_b, zb),
+                        (xb, yc - hw_b, zb),
+                    ]
+                )
+                off_q = np.array(
+                    [
+                        (xa + nxa * 0.004, yc - hw_b, za + nza * 0.004),
+                        (xa + nxa * 0.004, yc + hw_b, za + nza * 0.004),
+                        (xb + nxb * 0.004, yc + hw_b, zb + nzb * 0.004),
+                        (xb + nxb * 0.004, yc - hw_b, zb + nzb * 0.004),
+                    ]
+                )
                 m.loft(base_q, off_q, tape, mat=M_REFLECTIVE)
     elif look["jacket"]:  # zip and a chest pocket conforming to the curved torso
         tzs = [s[1] for s in top]
@@ -745,20 +829,24 @@ def _torso(m: Mesh, look: dict, x0: float, hip_z: float, sh_z: float, lean: floa
         trim = scale(look["top"], 0.7)
         zip_zs = [hip_z + 0.08, hip_z + 0.22, sh_z - 0.18, sh_z - 0.02]
         for za, zb in zip(zip_zs[:-1], zip_zs[1:], strict=False):
-            p = np.array([
-                (surf_x(za, 0.0), -0.007, za),
-                (surf_x(za, 0.0), 0.007, za),
-                (surf_x(zb, 0.0), 0.007, zb),
-                (surf_x(zb, 0.0), -0.007, zb),
-            ])
+            p = np.array(
+                [
+                    (surf_x(za, 0.0), -0.007, za),
+                    (surf_x(za, 0.0), 0.007, za),
+                    (surf_x(zb, 0.0), 0.007, zb),
+                    (surf_x(zb, 0.0), -0.007, zb),
+                ]
+            )
             m.loft(p, p + (0.004, 0.0, 0.0), trim)
         z0, z1, y0, y1 = sh_z - 0.2, sh_z - 0.12, 0.045 * bw, 0.105 * bw
-        p = np.array([
-            (surf_x(z0, y0), y0, z0),
-            (surf_x(z0, y1), y1, z0),
-            (surf_x(z1, y1), y1, z1),
-            (surf_x(z1, y0), y0, z1),
-        ])
+        p = np.array(
+            [
+                (surf_x(z0, y0), y0, z0),
+                (surf_x(z0, y1), y1, z0),
+                (surf_x(z1, y1), y1, z1),
+                (surf_x(z1, y0), y0, z1),
+            ]
+        )
         m.loft(p, p + (0.004, 0.0, 0.0), trim)
 
 
@@ -788,14 +876,25 @@ def _arm(m: Mesh, look: dict, shoulder, elbow, wrist, hold: bool = False) -> Non
     palm_end = wrist + 0.065 * d
     m.tube(wrist + 0.025 * d, palm_end + (0.028, 0, 0), 0.014, 0.010, h_col, sides=6, mat=h_mat)
     tip_end = wrist + 0.115 * d
-    m.tube(wrist - 0.005 * d, palm_end, 0.031, 0.036, h_col, sides=8, squash=0.62, caps=(True, False), mat=h_mat)
+    m.tube(
+        wrist - 0.005 * d, palm_end, 0.031, 0.036, h_col, sides=8, squash=0.62, caps=(True, False), mat=h_mat
+    )
     m.tube(palm_end, tip_end, 0.036, 0.020, h_col, sides=8, squash=0.58, caps=(False, True), mat=h_mat)
     if hold:
         hand = wrist + 0.055 * d
         m.tube(hand, hand + (0.13, 0.0, 0.02), 0.032, 0.030, (40, 40, 42), sides=4,
                squash=0.45, mat=M_PLASTIC)  # fmt: skip
-        m.box(hand[0] + 0.13, hand[1], hand[2] + 0.01, 0.008, 0.024, 0.018, (40, 210, 80),
-              skip_bottom=False, mat=M_EMISSIVE)
+        m.box(
+            hand[0] + 0.13,
+            hand[1],
+            hand[2] + 0.01,
+            0.008,
+            0.024,
+            0.018,
+            (40, 210, 80),
+            skip_bottom=False,
+            mat=M_EMISSIVE,
+        )
 
 
 def _rot_xz(pts: np.ndarray, origin: np.ndarray, pitch: float) -> np.ndarray:
@@ -843,8 +942,7 @@ def _leg_mesh(m: Mesh, look: dict, hip, knee, ankle, foot_pitch: float = 0.0) ->
         (fx - 0.005, fy, sole_z + 0.024), 0.124, 0.048, 0.062, boot, sides=12, rings=4, lo=0.0, mat=M_RUBBER
     )
     for dx in (0.0, 0.022, 0.044):
-        m.box(fx + dx, fy, sole_z + 0.079 - dx * 0.13, 0.008, 0.053, 0.006,
-              scale(boot, 1.7), mat=M_FABRIC)
+        m.box(fx + dx, fy, sole_z + 0.079 - dx * 0.13, 0.008, 0.053, 0.006, scale(boot, 1.7), mat=M_FABRIC)
     if abs(foot_pitch) > 1e-6:
         for i in range(start, len(m.quads)):
             m.quads[i] = _rot_xz(m.quads[i], ankle, foot_pitch)
@@ -861,24 +959,61 @@ def _head(m: Mesh, look: dict, neck) -> None:
     kind = look["headwear"]
     if kind == "hard_hat" and look["gloves"]:
         for side in (-1, 1):
-            m.ellipsoid(head + (0.093, side * 0.034, 0.016), 0.012, 0.035, 0.021,
-                        (72, 66, 52), sides=8, rings=4, mat=M_PLASTIC)
-            m.beam(head + (0.09, side * 0.061, 0.02), head + (0, side * 0.085, 0.014),
-                   0.008, (43, 43, 43), M_PLASTIC)
+            m.ellipsoid(
+                head + (0.093, side * 0.034, 0.016),
+                0.012,
+                0.035,
+                0.021,
+                (72, 66, 52),
+                sides=8,
+                rings=4,
+                mat=M_PLASTIC,
+            )
+            m.beam(
+                head + (0.09, side * 0.061, 0.02),
+                head + (0, side * 0.085, 0.014),
+                0.008,
+                (43, 43, 43),
+                M_PLASTIC,
+            )
     if kind == "hard_hat":
         # neatly tucked back-of-head hair under the hard hat (no chunky sideburn cutout)
         m.ellipsoid(
-            head + (-0.016, 0, 0.012), 0.100, 0.083, 0.106, hair, sides=12, rings=5, lo=-0.16, hi=0.65,
+            head + (-0.016, 0, 0.012),
+            0.100,
+            0.083,
+            0.106,
+            hair,
+            sides=12,
+            rings=5,
+            lo=-0.16,
+            hi=0.65,
             mat=M_PLAIN,
         )
     else:
         # natural full hair covering back and crown (no receding forehead gap)
         m.ellipsoid(
-            head + (-0.014, 0, 0.006), 0.102, 0.085, 0.110, hair, sides=12, rings=5, lo=-0.18, hi=0.55,
+            head + (-0.014, 0, 0.006),
+            0.102,
+            0.085,
+            0.110,
+            hair,
+            sides=12,
+            rings=5,
+            lo=-0.18,
+            hi=0.55,
             mat=M_PLAIN,
         )
         m.ellipsoid(
-            head + (-0.006, 0.0, 0.008), 0.104, 0.087, 0.112, hair, sides=12, rings=5, lo=0.22, hi=1.0,
+            head + (-0.006, 0.0, 0.008),
+            0.104,
+            0.087,
+            0.112,
+            hair,
+            sides=12,
+            rings=5,
+            lo=0.22,
+            hi=1.0,
             mat=M_PLAIN,
         )
     for s in (-1, 1):
@@ -889,7 +1024,9 @@ def _head(m: Mesh, look: dict, neck) -> None:
         )
     # subtle natural nose & mouth
     m.tube(head + (0.094, 0, 0.004), head + (0.109, 0, -0.024), 0.014, 0.009, skin, sides=6, mat=M_SKIN)
-    m.ellipsoid(head + (0.092, 0, -0.052), 0.006, 0.020, 0.004, scale(skin, 0.72), sides=6, rings=2, mat=M_SKIN)
+    m.ellipsoid(
+        head + (0.092, 0, -0.052), 0.006, 0.020, 0.004, scale(skin, 0.72), sides=6, rings=2, mat=M_SKIN
+    )
     if kind == "hard_hat":
         hat = look["hat"]
         base = head + (0.005, 0.0, 0.035)
@@ -902,10 +1039,7 @@ def _head(m: Mesh, look: dict, neck) -> None:
         m.loft(ring, ring + (0.0, 0.0, 0.012), hat, mat=M_PLASTIC)
         # curved stiffening ridge hugging the dome arc (no protruding straight horns)
         arc = np.linspace(-1.05, 1.05, 7)
-        pts = [
-            base + (0.126 * math.sin(t), 0.0, 0.108 * math.cos(t) + 0.004)
-            for t in arc
-        ]
+        pts = [base + (0.126 * math.sin(t), 0.0, 0.108 * math.cos(t) + 0.004) for t in arc]
         for p0, p1 in zip(pts[:-1], pts[1:], strict=False):
             m.tube(p0, p1, 0.016, 0.016, hat, sides=6, squash=0.7, caps=(False, False), mat=M_PLASTIC)
         cups = look["ear_defenders"]
@@ -913,8 +1047,16 @@ def _head(m: Mesh, look: dict, neck) -> None:
             for s in (-1, 1):
                 cup = head + (-0.005, s * 0.104, -0.005)
                 m.ellipsoid(cup, 0.04, 0.026, 0.05, cups, sides=8, rings=4, mat=M_PLASTIC)
-                m.ellipsoid(cup + (0.0, -s * 0.014, 0.0), 0.036, 0.012, 0.046, (30, 30, 32),
-                            sides=8, rings=3, mat=M_RUBBER)
+                m.ellipsoid(
+                    cup + (0.0, -s * 0.014, 0.0),
+                    0.036,
+                    0.012,
+                    0.046,
+                    (30, 30, 32),
+                    sides=8,
+                    rings=3,
+                    mat=M_RUBBER,
+                )
                 m.tube(cup + (0, 0, 0.04), base + (-0.005, s * 0.118, 0.0), 0.008, 0.008, (30, 30, 30), sides=4,
                        mat=M_PLASTIC)  # fmt: skip
     else:
@@ -1128,21 +1270,39 @@ def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15)
     # Scuffed paint along the lower edge, exposing oxidised steel.
     if cw_paint == paint:
         for i, x in enumerate((0.17, 0.23, 0.36, 0.41)):
-            m.box(back + x, hw - 0.01, 0.56 + 0.018 * (i % 3), 0.056 + i * 0.012,
-                  0.003, 0.009 + 0.005 * (i % 2), (48, 72, 113), mat=M_STEEL)
+            m.box(
+                back + x,
+                hw - 0.01,
+                0.56 + 0.018 * (i % 3),
+                0.056 + i * 0.012,
+                0.003,
+                0.009 + 0.005 * (i % 2),
+                (48, 72, 113),
+                mat=M_STEEL,
+            )
     # recessed radiator grille on upper rear face
     if rng.random() < 0.45:
         # Contrasting rubber impact strip wrapping around the counterweight.
         bumper = chamfered(back - 0.015, back + 0.50, hw, 0.13, 0.025)
-        m.loft([(x, y, 0.55) for x, y in bumper], [(x, y, 0.63) for x, y in bumper],
-               black, True, True, mat=M_RUBBER)
+        m.loft(
+            [(x, y, 0.55) for x, y in bumper],
+            [(x, y, 0.63) for x, y in bumper],
+            black,
+            True,
+            True,
+            mat=M_RUBBER,
+        )
     grille_w = width * 0.36
     m.box(back + 0.005, 0, 0.72, 0.02, grille_w, 0.16, dark, skip_bottom=False, mat=M_STEEL)
     for z_slat in (0.75, 0.79, 0.83):
-        m.box(back - 0.003, 0, z_slat, 0.008, grille_w - 0.02, 0.014, scale(cw_paint, 0.55), skip_bottom=False)
+        m.box(
+            back - 0.003, 0, z_slat, 0.008, grille_w - 0.02, 0.014, scale(cw_paint, 0.55), skip_bottom=False
+        )
     for s in (-1, 1):  # tail lights and reversing lights in dark bezels (flush on flat rear face)
         m.box(back - 0.002, s * (hw - 0.23), 0.73, 0.012, 0.17, 0.09, black, skip_bottom=False, mat=M_PLASTIC)
-        m.box(back - 0.008, s * (hw - 0.19), 0.742, 0.01, 0.075, 0.064, red, skip_bottom=False, mat=M_EMISSIVE)
+        m.box(
+            back - 0.008, s * (hw - 0.19), 0.742, 0.01, 0.075, 0.064, red, skip_bottom=False, mat=M_EMISSIVE
+        )
         m.box(
             back - 0.008, s * (hw - 0.27), 0.745, 0.01, 0.06, 0.056, lamp, skip_bottom=False, mat=M_EMISSIVE
         )
@@ -1197,7 +1357,16 @@ def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15)
         for i in range(n_rim)
     ]
     for i in range(n_rim):
-        m.tube(rim_pts[i], rim_pts[(i + 1) % n_rim], 0.016, 0.016, black, sides=6, caps=(False, False), mat=M_RUBBER)
+        m.tube(
+            rim_pts[i],
+            rim_pts[(i + 1) % n_rim],
+            0.016,
+            0.016,
+            black,
+            sides=6,
+            caps=(False, False),
+            mat=M_RUBBER,
+        )
     for k in (0, 4, 8):  # 3 spokes
         m.tube(wheel_c, rim_pts[k], 0.011, 0.011, dark, sides=6, mat=M_STEEL)
 
@@ -1233,8 +1402,15 @@ def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15)
         m.box(gx1 + 0.04, y, 1.86, 0.09, 0.12, 0.095, black, skip_bottom=False, mat=M_PLASTIC)
         m.box(gx1 + 0.088, y, 1.872, 0.008, 0.092, 0.07, lamp, skip_bottom=False, mat=M_EMISSIVE)
     # entry grab handle on left front post
-    m.tube((mast_x - 0.16, gy + 0.055, 1.08), (mast_x - 0.19, gy + 0.055, 1.48), 0.014, 0.014, black,
-           sides=6, mat=M_RUBBER)
+    m.tube(
+        (mast_x - 0.16, gy + 0.055, 1.08),
+        (mast_x - 0.19, gy + 0.055, 1.48),
+        0.014,
+        0.014,
+        black,
+        sides=6,
+        mat=M_RUBBER,
+    )
     for x in (gx0 + 0.03, gx1):
         m.box(x, 0, roof_z, 0.07, 2 * gy, 0.07, guard, skip_bottom=False)
     for y in np.linspace(-gy + 0.17, gy - 0.17, 5):
@@ -1272,11 +1448,13 @@ def forklift(rng: np.random.Generator, length: float = 2.4, width: float = 1.15)
             (mast_x + 0.205, s * 0.15, top_inner - 0.04),
         )
         m.beam(chain_lo, chain_hi, 0.025, black)
-        hose = [(mast_x + 0.09, s * 0.105, 0.72),
-                (mast_x + 0.09, s * 0.105, top_inner - 0.16),
-                (mast_x + 0.15, s * 0.105, top_inner - 0.10),
-                (mast_x + 0.21, s * 0.105, top_inner - 0.16),
-                (mast_x + 0.21, s * 0.105, lift + 0.45)]
+        hose = [
+            (mast_x + 0.09, s * 0.105, 0.72),
+            (mast_x + 0.09, s * 0.105, top_inner - 0.16),
+            (mast_x + 0.15, s * 0.105, top_inner - 0.10),
+            (mast_x + 0.21, s * 0.105, top_inner - 0.16),
+            (mast_x + 0.21, s * 0.105, lift + 0.45),
+        ]
         for p, q in zip(hose[:-1], hose[1:], strict=True):
             m.tube(p, q, 0.013, None, black, sides=6, mat=M_RUBBER)
     for z in (0.7, top_outer - 0.09):
@@ -1326,12 +1504,21 @@ def _pallet_amr(m: Mesh, rng, length, width, height, body, accent, light) -> Non
     for zv in (0.71, 0.75, 0.79, 0.83, 0.87):
         m.box(back - 0.002, 0, zv, 0.008, width * 0.44, 0.014, dark, skip_bottom=False, mat=M_STEEL)
     for s in (-1, 1):
-        m.box(back - 0.002, s * 0.09, 0.25, 0.012, 0.055, 0.045, (185, 188, 190),
-              skip_bottom=False, mat=M_STEEL)  # charging pads
+        m.box(
+            back - 0.002, s * 0.09, 0.25, 0.012, 0.055, 0.045, (185, 188, 190), skip_bottom=False, mat=M_STEEL
+        )  # charging pads
     # side inspection panel trim
     for s in (-1, 1):
-        m.box((back + bx1) / 2 + 0.02, s * (hw - 0.004), 0.64, 0.36, 0.008, 0.30,
-              scale(body, 0.88), skip_bottom=False)
+        m.box(
+            (back + bx1) / 2 + 0.02,
+            s * (hw - 0.004),
+            0.64,
+            0.36,
+            0.008,
+            0.30,
+            scale(body, 0.88),
+            skip_bottom=False,
+        )
     for s in (-1, 1):  # safety laser scanners visibly mounted at the rear corners, e-stops on top
         x, y = back + 0.048, s * (hw - 0.048)
         m.prism(x, y, 0.14, 0.062, 0.14, dark, 12, mat=M_RUBBER)
@@ -1408,8 +1595,12 @@ def _cart_amr(m: Mesh, rng, length, width, height, body, accent, light) -> None:
     for s in (-1, 1):
         m.box(hl + 0.002, s * 0.15, 0.25, 0.006, 0.06, 0.02, light, skip_bottom=False, mat=M_EMISSIVE)
         # rear status lights and charging contacts
-        m.box(-hl - 0.002, s * 0.15, 0.25, 0.006, 0.055, 0.018, (40, 40, 210), skip_bottom=False, mat=M_EMISSIVE)
-        m.box(-hl - 0.002, s * 0.07, 0.145, 0.008, 0.04, 0.032, (185, 188, 190), skip_bottom=False, mat=M_STEEL)
+        m.box(
+            -hl - 0.002, s * 0.15, 0.25, 0.006, 0.055, 0.018, (40, 40, 210), skip_bottom=False, mat=M_EMISSIVE
+        )
+        m.box(
+            -hl - 0.002, s * 0.07, 0.145, 0.008, 0.04, 0.032, (185, 188, 190), skip_bottom=False, mat=M_STEEL
+        )
     m.prism(-hl + 0.09, hw - 0.08, height - 0.02, 0.03, 0.01, (20, 200, 240))  # e-stop
     m.prism(-hl + 0.09, hw - 0.08, height - 0.01, 0.022, 0.02, (35, 35, 200))
 
@@ -2113,7 +2304,9 @@ def distractor(rng: np.random.Generator) -> Mesh:
             for sx in (-1, 1):
                 m.box(sx * (hx - 0.02), float(y), 0.15, 0.01, 0.01, h - 0.19, col, mat=M_STEEL)
         if rng.random() < 0.55:
-            m.box(0.0, 0.0, 0.16, lx * 0.75, ly * 0.75, float(rng.uniform(0.25, 0.65)), pick(rng, GOODS, 0.25))
+            m.box(
+                0.0, 0.0, 0.16, lx * 0.75, ly * 0.75, float(rng.uniform(0.25, 0.65)), pick(rng, GOODS, 0.25)
+            )
         return m
     if kind == 13:  # low yellow/black rack-end guard — hard negative for pallet
         col = (20, 195, 240)

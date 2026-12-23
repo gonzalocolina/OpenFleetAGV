@@ -36,7 +36,6 @@ function useConnection() {
   return useCallback(() => socket.current?.reconnect(), [])
 }
 
-/** Fetch the layout, retrying until it works; refetch after every reconnection. */
 function useLayout() {
   const [layout, setLayout] = useState<Layout | null>(null)
   const online = useDashboard((s) => s.status === 'online')
@@ -62,10 +61,6 @@ function useLayout() {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
-/**
- * A draggable edge between two panes. `onResize` receives the pointer travel since the drag
- * started (pixels, positive = right/down); double-click restores the default size.
- */
 function ResizeHandle({
   axis,
   label,
@@ -106,8 +101,8 @@ function ResizeHandle({
   )
 }
 
-const SIDE_WIDTH = { min: 320, max: 640 }
-const DOCK_HEIGHT = { min: 140 }
+const SIDE_WIDTH = { min: 320, max: 560 }
+const DOCK_HEIGHT = { min: 160 }
 
 export function App() {
   const { t } = usePrefs()
@@ -126,12 +121,11 @@ export function App() {
   const [layers, setLayers] = useState<Layers>(() => ({ ...DEFAULT_LAYERS, ...load('layers', {}) }))
   const [pick, setPick] = useState<{ robot: string; done: (station: string) => void } | null>(null)
   const [focusOrder, setFocusOrder] = useState<{ id: string; seq: number } | null>(null)
-  // null = the default, responsive size
   const [dockHeight, setDockHeight] = useState<number | null>(() => load('dockHeight', null))
   const [sideWidth, setSideWidth] = useState<number | null>(() => load('sideWidth', null))
   const dockRef = useRef<HTMLDivElement>(null)
   const asideRef = useRef<HTMLElement>(null)
-  const mainRef = useRef<HTMLElement>(null)
+  const mainRef = useRef<HTMLDivElement>(null)
   const dragStart = useRef(0)
 
   useEffect(() => save('dockOpen', dockOpen), [dockOpen])
@@ -146,8 +140,6 @@ export function App() {
     setFocusOrder(null)
   }, [])
 
-  // An order picked in the list: its robot (if any) is selected and the map shows only its route.
-  // Picking it again lets go.
   const toggleOrder = useCallback((id: string, robot: string | null) => {
     setSelectedId(robot)
     setPick(null)
@@ -177,17 +169,17 @@ export function App() {
   )
 
   return (
-    <div className="flex h-full min-h-[640px] flex-col">
+    <div className="flex h-full min-h-[640px] flex-col bg-chrome">
       <Header />
       {status === 'offline' && (
         <div
           role="alert"
-          className="flex h-9 items-center gap-3 border-b border-critical bg-critical px-4 text-xs font-medium text-white"
+          className="flex h-8 items-center gap-3 border-b border-critical bg-alarm-bg px-3 text-[12px] font-medium text-critical"
         >
-          <WifiOff size={15} />
+          <WifiOff size={14} />
           <span className="flex-1">{t('conn.banner')}</span>
-          <button type="button" className="btn h-6 border-white/60 bg-transparent text-white hover:bg-white/15" onClick={reconnect}>
-            <RefreshCw size={13} />
+          <button type="button" className="btn h-6 border-critical text-critical hover:bg-critical hover:text-white" onClick={reconnect}>
+            <RefreshCw size={12} />
             {t('conn.retry')}
           </button>
         </div>
@@ -201,9 +193,9 @@ export function App() {
           },
         }}
       />
-      <main ref={mainRef} className="flex min-h-0 flex-1 gap-px bg-line">
-        <div className="flex min-w-0 flex-1 flex-col gap-px">
-          <div className="panel flex min-h-0 flex-1 overflow-hidden">
+      <div ref={mainRef} className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1">
+          <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-workspace">
             <MapView
               layout={layout}
               selectedId={selectedId}
@@ -216,105 +208,106 @@ export function App() {
               onClearOrder={() => setFocusOrder(null)}
             />
           </div>
-          <div
-            ref={dockRef}
-            className={`panel relative flex shrink-0 flex-col overflow-hidden ${dockOpen && dockHeight === null ? 'h-[clamp(210px,30vh,360px)]' : ''}`}
-            style={dockOpen && dockHeight !== null ? { height: dockHeight } : undefined}
+          <aside
+            ref={asideRef}
+            className={`relative flex shrink-0 flex-col overflow-hidden border-l border-line bg-panel ${sideWidth === null ? 'w-[360px]' : ''}`}
+            style={sideWidth === null ? undefined : { width: sideWidth }}
           >
-            {dockOpen && (
-              <ResizeHandle
-                axis="y"
-                label={t('dock.resize')}
-                className="inset-x-0 top-0 h-1"
-                onStart={() => (dragStart.current = dockRef.current?.offsetHeight ?? 0)}
-                onResize={(d) => {
-                  const max = (mainRef.current?.offsetHeight ?? 600) - 160
-                  setDockHeight(clamp(dragStart.current - d, DOCK_HEIGHT.min, Math.max(DOCK_HEIGHT.min, max)))
-                }}
-                onReset={() => setDockHeight(null)}
+            <ResizeHandle
+              axis="x"
+              label={t('side.resize')}
+              className="inset-y-0 left-0 w-1"
+              onStart={() => (dragStart.current = asideRef.current?.offsetWidth ?? 360)}
+              onResize={(d) => setSideWidth(clamp(dragStart.current - d, SIDE_WIDTH.min, SIDE_WIDTH.max))}
+              onReset={() => setSideWidth(null)}
+            />
+            {selectedId ? (
+              <RobotPanel
+                key={selectedId}
+                robotId={selectedId}
+                layout={layout}
+                onSelect={select}
+                picking={pick !== null}
+                onPickStation={pickStation}
+                onOpenOrder={openOrder}
+                lidarOnMap={layers.lidar}
+                onToggleLidarOnMap={() => setLayers((l) => ({ ...l, lidar: !l.lidar }))}
               />
+            ) : (
+              <>
+                <div className="panel-head">
+                  <span className="panel-title">{t('side.overview')}</span>
+                </div>
+                <div className="min-h-0 flex-1">
+                  <FleetOverview layout={layout} onSelect={select} />
+                </div>
+              </>
             )}
-            <Tabs<DockTab>
-              value={dockTab}
-              onChange={(tab) => {
-                setDockTab(tab)
-                setDockOpen(true)
-              }}
-              tabs={[
-                { id: 'fleet', label: t('dock.fleet'), badge: <span className="count">{robotCount}</span> },
-                { id: 'orders', label: t('dock.orders'), badge: <span className="count">{openOrders}</span> },
-                {
-                  id: 'events',
-                  label: t('dock.events'),
-                 
-                  badge:
-                    alerts > 0 ? (
-                      <span className="count !text-warning" title={t('dock.events.alerts')}>
-                        {alerts}
-                      </span>
-                    ) : null,
-                },
-                { id: 'vda', label: t('dock.vda') },
-              ]}
-              end={
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label={dockOpen ? t('dock.collapse') : t('dock.expand')}
-                  title={dockOpen ? t('dock.collapse') : t('dock.expand')}
-                  onClick={() => setDockOpen(!dockOpen)}
-                >
-                  {dockOpen ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
-                </button>
-              }
-            />
-            {dockOpen && (
-              <div className="min-h-0 flex-1" role="tabpanel">
-                {dockTab === 'fleet' && <FleetTable selectedId={selectedId} onSelect={select} onOpenOrder={openOrder} />}
-                {dockTab === 'orders' && <OrdersPanel layout={layout} onSelectRobot={select} focus={focusOrder} onToggleOrder={toggleOrder} />}
-                {dockTab === 'events' && <EventLog onSelectRobot={select} />}
-                {dockTab === 'vda' && <VdaLog />}
-              </div>
-            )}
-          </div>
+          </aside>
         </div>
-        <aside
-          ref={asideRef}
-          className={`panel relative flex shrink-0 flex-col overflow-hidden ${sideWidth === null ? 'w-[360px] 2xl:w-[400px]' : ''}`}
-          style={sideWidth === null ? undefined : { width: sideWidth }}
+
+        {/* Full-width bottom dock (~240px default, min 160, max 40vh) so the plant stays the hero. */}
+        <div
+          ref={dockRef}
+          className={`relative flex shrink-0 flex-col overflow-hidden border-t border-line bg-panel ${dockOpen && dockHeight === null ? 'h-[clamp(200px,26vh,248px)]' : ''}`}
+          style={dockOpen && dockHeight !== null ? { height: dockHeight } : undefined}
         >
-          <ResizeHandle
-            axis="x"
-            label={t('side.resize')}
-            className="inset-y-0 left-0 w-1"
-            onStart={() => (dragStart.current = asideRef.current?.offsetWidth ?? 360)}
-            onResize={(d) => setSideWidth(clamp(dragStart.current - d, SIDE_WIDTH.min, SIDE_WIDTH.max))}
-            onReset={() => setSideWidth(null)}
-          />
-          {selectedId ? (
-            <RobotPanel
-              key={selectedId}
-              robotId={selectedId}
-              layout={layout}
-              onSelect={select}
-              picking={pick !== null}
-              onPickStation={pickStation}
-              onOpenOrder={openOrder}
-              lidarOnMap={layers.lidar}
-              onToggleLidarOnMap={() => setLayers((l) => ({ ...l, lidar: !l.lidar }))}
+          {dockOpen && (
+            <ResizeHandle
+              axis="y"
+              label={t('dock.resize')}
+              className="inset-x-0 top-0 h-1"
+              onStart={() => (dragStart.current = dockRef.current?.offsetHeight ?? 0)}
+              onResize={(d) => {
+                const max = Math.round((mainRef.current?.offsetHeight ?? 700) * 0.45)
+                setDockHeight(clamp(dragStart.current - d, DOCK_HEIGHT.min, Math.max(DOCK_HEIGHT.min, max)))
+              }}
+              onReset={() => setDockHeight(null)}
             />
-          ) : (
-            <>
-              <div className="panel-head">
-                <span className="panel-title">{t('side.overview')}</span>
-              </div>
-              <div className="min-h-0 flex-1">
-                <FleetOverview layout={layout} onSelect={select} />
-              </div>
-            </>
           )}
-        </aside>
-      </main>
+          <Tabs<DockTab>
+            value={dockTab}
+            onChange={(tab) => {
+              setDockTab(tab)
+              setDockOpen(true)
+            }}
+            tabs={[
+              { id: 'fleet', label: t('dock.fleet'), badge: <span className="count">{robotCount}</span> },
+              { id: 'orders', label: t('dock.orders'), badge: <span className="count">{openOrders}</span> },
+              {
+                id: 'events',
+                label: t('dock.events'),
+                badge:
+                  alerts > 0 ? (
+                    <span className="count !text-warning" title={t('dock.events.alerts')}>
+                      {alerts}
+                    </span>
+                  ) : null,
+              },
+              { id: 'vda', label: t('dock.vda') },
+            ]}
+            end={
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={dockOpen ? t('dock.collapse') : t('dock.expand')}
+                title={dockOpen ? t('dock.collapse') : t('dock.expand')}
+                onClick={() => setDockOpen(!dockOpen)}
+              >
+                {dockOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+              </button>
+            }
+          />
+          {dockOpen && (
+            <div className="min-h-0 flex-1" role="tabpanel">
+              {dockTab === 'fleet' && <FleetTable selectedId={selectedId} onSelect={select} onOpenOrder={openOrder} />}
+              {dockTab === 'orders' && <OrdersPanel layout={layout} onSelectRobot={select} focus={focusOrder} onToggleOrder={toggleOrder} />}
+              {dockTab === 'events' && <EventLog onSelectRobot={select} />}
+              {dockTab === 'vda' && <VdaLog />}
+            </div>
+          )}
+        </div>
+      </div>
       <Toaster />
     </div>
   )

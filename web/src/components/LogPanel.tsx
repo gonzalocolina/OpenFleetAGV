@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, CircleAlert, Info, MessagesSquare, OctagonAlert, Pause, Play, ScrollText, Search } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, MessagesSquare, Pause, Play, ScrollText, Search } from 'lucide-react'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { formatSimTime } from '../lib/format'
@@ -7,10 +7,10 @@ import type { FleetEvent, VdaMessage } from '../types'
 import { useDashboard } from '../useStore'
 import { EmptyState, FilterButton, FilterGroup } from './ui'
 
-const LEVELS = {
-  info: { Icon: Info, color: 'var(--muted)' },
-  warn: { Icon: CircleAlert, color: 'var(--warning)' },
-  error: { Icon: OctagonAlert, color: 'var(--critical)' },
+const LEVEL_META: Record<FleetEvent['level'], { code: string; color?: string }> = {
+  info: { code: 'INFO' },
+  warn: { code: 'WARN', color: 'var(--warning)' },
+  error: { code: 'ERR', color: 'var(--critical)' },
 }
 
 export function EventLog({ onSelectRobot }: { onSelectRobot: (id: string) => void }) {
@@ -21,14 +21,13 @@ export function EventLog({ onSelectRobot }: { onSelectRobot: (id: string) => voi
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center border-b border-line px-3 py-1.5">
+      <div className="flex h-7 shrink-0 items-center border-b border-line bg-panel px-2">
         <FilterGroup label={t('dock.events')}>
           {(['all', 'info', 'warn', 'error'] as const).map((l) => (
             <FilterButton
               key={l}
               active={level === l}
               onClick={() => setLevel(l)}
-              color={l === 'all' ? undefined : LEVELS[l].color}
               count={l === 'all' ? events.length : events.filter((e) => e.level === l).length}
             >
               {l === 'all' ? t('events.all') : t(`events.level.${l}`)}
@@ -37,23 +36,28 @@ export function EventLog({ onSelectRobot }: { onSelectRobot: (id: string) => voi
         </FilterGroup>
       </div>
       {shown.length === 0 ? (
-        <EmptyState icon={<ScrollText size={15} />}>{t('events.empty')}</EmptyState>
+        <EmptyState icon={<ScrollText size={14} />}>{t('events.empty')}</EmptyState>
       ) : (
         <ul className="min-h-0 flex-1 overflow-auto">
           {shown.map((e) => {
-            const { Icon, color } = LEVELS[e.level] ?? LEVELS.info
+            const meta = LEVEL_META[e.level] ?? LEVEL_META.info
             return (
               <li
                 key={`${e.t}|${e.level}|${e.robot}|${e.msg}`}
-                className="flex items-center gap-3 border-b border-line px-3 py-1.5 text-xs hover:bg-panel-2"
-                style={e.level === 'info' ? undefined : { boxShadow: `inset 2px 0 0 ${color}` }}
+                className="flex h-6 items-center gap-3 border-b border-line/60 px-3 text-[12px] hover:bg-panel-2/60"
+                style={meta.color ? { boxShadow: `inset 2px 0 0 ${meta.color}` } : undefined}
               >
                 <time className="font-mono text-[11px] text-muted tabular-nums">{formatSimTime(e.t)}</time>
-                <Icon size={13} className="shrink-0" style={{ color: e.level === 'info' ? 'var(--muted)' : color }} aria-label={t(`events.level.${e.level}`)} />
+                <span
+                  className="w-10 shrink-0 font-mono text-[10px] font-semibold"
+                  style={{ color: meta.color ?? 'var(--muted)' }}
+                >
+                  {meta.code}
+                </span>
                 {e.robot ? (
                   <button
                     type="button"
-                    className="w-16 shrink-0 cursor-pointer text-left font-mono text-[11.5px] font-semibold text-accent hover:underline"
+                    className="w-16 shrink-0 cursor-pointer text-left font-mono text-[11px] font-medium text-accent hover:underline"
                     onClick={() => onSelectRobot(e.robot!)}
                   >
                     {e.robot}
@@ -61,7 +65,7 @@ export function EventLog({ onSelectRobot }: { onSelectRobot: (id: string) => voi
                 ) : (
                   <span className="w-16 shrink-0 text-[11px] text-muted">{t('events.system')}</span>
                 )}
-                <span className="min-w-0 break-words text-ink">{e.msg}</span>
+                <span className="min-w-0 truncate text-ink">{e.msg}</span>
               </li>
             )
           })}
@@ -71,23 +75,12 @@ export function EventLog({ onSelectRobot }: { onSelectRobot: (id: string) => voi
   )
 }
 
-const TOPIC_COLORS: Record<string, string> = {
-  order: '#9887ef',
-  instantActions: '#e76624',
-  state: '#338ced',
-  visualization: '#8b98a9',
-  connection: '#19b83a',
-  factsheet: '#00a888',
-}
-
-/** `uagv/v3/<manufacturer>/<serial>/<type>` → parts (anything else is kept whole). */
 export function splitTopic(topic: string) {
   const parts = topic.split('/')
   if (parts.length < 5) return { prefix: topic, serial: '', type: '' }
   return { prefix: parts.slice(0, -2).join('/') + '/', serial: parts.at(-2)!, type: parts.at(-1)! }
 }
 
-/** Minimal JSON syntax colouring, rendered as React text (never as HTML). */
 function JsonView({ value }: { value: unknown }) {
   const text = JSON.stringify(value, null, 2) ?? 'null'
   const re = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g
@@ -113,35 +106,29 @@ function VdaRow({ message }: { message: VdaMessage }) {
   const [open, setOpen] = useState(false)
   const { prefix, serial, type } = splitTopic(message.topic)
   const inbound = message.direction.startsWith('robot')
-  const color = TOPIC_COLORS[type] ?? '#8b98a9'
   return (
-    <li className="border-b border-line">
+    <li className="border-b border-line/60">
       <button
         type="button"
-        className="flex w-full cursor-pointer items-center gap-3 px-3 py-1.5 text-left text-xs hover:bg-panel-2"
+        className="flex h-6 w-full cursor-pointer items-center gap-3 px-3 text-left text-[11px] hover:bg-panel-2/60"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <ChevronRight size={13} className={`shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`} />
+        <ChevronRight size={12} className={`shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`} />
         <time className="font-mono text-[11px] text-muted tabular-nums">{formatSimTime(message.t)}</time>
-        <span className="inline-flex w-[110px] shrink-0 items-center gap-1 font-mono text-[11px] text-ink-2" title={message.direction}>
-          {inbound ? <ArrowDownLeft size={12} className="text-muted" /> : <ArrowUpRight size={12} className="text-muted" />}
+        <span className="inline-flex w-[108px] shrink-0 items-center gap-1 font-mono text-[11px] text-ink-2" title={message.direction}>
+          {inbound ? <ArrowDownLeft size={11} className="text-muted" /> : <ArrowUpRight size={11} className="text-muted" />}
           {message.direction}
         </span>
-        {type && (
-          <span className="inline-flex w-[104px] shrink-0 items-center gap-1.5 font-mono text-[11px]">
-            <span className="size-2 shrink-0" style={{ background: color }} />
-            {type}
-          </span>
-        )}
-        <code className="min-w-0 truncate font-mono text-[11.5px]">
+        {type && <span className="w-[100px] shrink-0 font-mono text-[11px] font-medium text-ink">{type}</span>}
+        <code className="min-w-0 truncate font-mono text-[11px]">
           <span className="text-muted">{prefix}</span>
-          <span className="font-semibold">{serial}</span>
+          <span className="font-medium text-ink">{serial}</span>
           {type && <span className="text-muted">/{type}</span>}
         </code>
       </button>
       {open && (
-        <pre className="max-h-64 overflow-auto border-t border-line bg-bg px-10 py-2 font-mono text-[11px] leading-relaxed">
+        <pre className="max-h-60 overflow-auto border-t border-line bg-chrome px-8 py-2 font-mono text-[11px] leading-relaxed">
           <JsonView value={message.payload} />
         </pre>
       )}
@@ -165,9 +152,7 @@ export function VdaLog() {
       try {
         const log = await api.vdaLog()
         if (!cancelled) setMessages([...log].sort((a, b) => b.t - a.t))
-      } catch {
-        // keep showing the last log; the connection banner reports outages
-      }
+      } catch {}
       if (!cancelled) timer = setTimeout(poll, 1500)
     }
     void poll()
@@ -186,34 +171,39 @@ export function VdaLog() {
   const shown = messages.filter(
     (m) => (!needle || m.topic.toLowerCase().includes(needle)) && (!type || splitTopic(m.topic).type === type),
   )
-  // Identical messages need distinct, stable React keys.
   const counts = new Map<string, number>()
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5">
+      <div className="flex h-7 shrink-0 items-center gap-3 border-b border-line bg-panel px-2.5">
         <label className="relative">
-          <Search size={13} className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted" />
-          <input className="field h-[26px] w-56 pl-7 font-mono text-[11px]" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('vda.filter')} aria-label={t('vda.filter')} />
+          <Search size={11} className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted" />
+          <input
+            className="field h-5 w-52 pl-6 font-mono text-[11px]"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder={t('vda.filter')}
+            aria-label={t('vda.filter')}
+          />
         </label>
         <FilterGroup label={t('dock.vda')}>
           <FilterButton active={type === null} onClick={() => setType(null)} count={messages.length}>
             {t('events.all')}
           </FilterButton>
           {[...types].sort().map(([k, n]) => (
-            <FilterButton key={k} active={type === k} onClick={() => setType(type === k ? null : k)} color={TOPIC_COLORS[k] ?? '#8b98a9'} count={n}>
+            <FilterButton key={k} active={type === k} onClick={() => setType(type === k ? null : k)} count={n}>
               <span className="font-mono">{k}</span>
             </FilterButton>
           ))}
         </FilterGroup>
         <span className="flex-1" />
-        <button type="button" className={`btn h-[26px] ${paused ? 'btn-primary' : ''}`} aria-pressed={paused} onClick={() => setPaused(!paused)}>
-          {paused ? <Play size={13} /> : <Pause size={13} />}
+        <button type="button" className={`tool-btn h-5 ${paused ? 'bg-accent text-white hover:bg-accent hover:text-white' : ''}`} aria-pressed={paused} onClick={() => setPaused(!paused)}>
+          {paused ? <Play size={11} /> : <Pause size={11} />}
           {paused ? t('vda.resume') : t('vda.pause')}
         </button>
       </div>
       {shown.length === 0 ? (
-        <EmptyState icon={<MessagesSquare size={15} />}>{t('vda.empty')}</EmptyState>
+        <EmptyState icon={<MessagesSquare size={14} />}>{t('vda.empty')}</EmptyState>
       ) : (
         <ul className="min-h-0 flex-1 overflow-auto">
           {shown.map((m) => {

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, BatteryCharging, Bot, TriangleAlert } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { formatNumber, formatPercent } from '../lib/format'
 import { fieldStatus, type FieldStatus } from '../lib/safety'
@@ -7,18 +7,7 @@ import { STATE_COLORS } from '../map/palette'
 import { usePrefs } from '../prefs'
 import type { RobotState, RobotView } from '../types'
 import { useDashboard } from '../useStore'
-import { KIND_ICON } from './FleetOverview'
-import {
-  batteryColor,
-  EmptyState,
-  FIELD_STATUSES,
-  FieldStatusChip,
-  Meter,
-  ROBOT_STATES,
-  severityColor,
-  StateChip,
-  Widest,
-} from './ui'
+import { batteryColor, EmptyState, FieldStatusChip, Meter, severityColor, StateChip } from './ui'
 
 const COLUMNS = ['id', 'type', 'state', 'battery', 'order', 'load', 'speed', 'safety', 'risk', 'locError'] as const
 type Column = (typeof COLUMNS)[number]
@@ -27,8 +16,7 @@ export interface Sort {
   desc: boolean
 }
 
-const NUMERIC = new Set<Column>(['speed', 'risk', 'locError'])
-/** Columns where the interesting rows are the largest values sort descending on the first click. */
+const NUMERIC = new Set<Column>(['battery', 'speed', 'risk', 'locError'])
 const DESC_FIRST = new Set<Column>(['speed', 'safety', 'risk', 'locError'])
 const STATE_RANK = Object.fromEntries(Object.keys(STATE_COLORS).map((s, i) => [s, i])) as Record<RobotState, number>
 const FIELD_RANK: Record<FieldStatus, number> = { clear: 0, standby: 1, warning: 2, protective: 3 }
@@ -46,7 +34,6 @@ const KEYS: Record<Column, (r: RobotView) => string | number | null> = {
   locError: (r) => r.localization.error,
 }
 
-/** Sort a copy of the fleet; missing values always go last, ties keep the id order. */
 export function sortRobots(robots: RobotView[], sort: Sort | null): RobotView[] {
   if (!sort) return robots
   const key = KEYS[sort.column]
@@ -79,9 +66,8 @@ export function FleetTable({
   const [sort, setSort] = useState<Sort | null>(loadSort)
   useEffect(() => save('fleetSort', sort), [sort])
 
-  if (!robots?.length) return <EmptyState icon={<Bot size={15} />}>{t('fleet.empty')}</EmptyState>
+  if (!robots?.length) return <EmptyState icon={<Bot size={14} />}>{t('fleet.empty')}</EmptyState>
 
-  // First click picks the natural direction, the second flips it, the third goes back to fleet order.
   const cycle = (column: Column) =>
     setSort((s) => {
       if (s?.column !== column) return { column, desc: DESC_FIRST.has(column) }
@@ -105,7 +91,7 @@ export function FleetTable({
                 >
                   <button
                     type="button"
-                    className={`inline-flex cursor-pointer items-center gap-1 uppercase hover:text-ink ${active ? 'text-ink' : ''}`}
+                    className={`inline-flex cursor-pointer items-center gap-1 transition-colors hover:text-ink ${active ? 'text-ink' : ''}`}
                     title={t('fleet.sort', { column: t(`fleet.${c}`) })}
                     onClick={() => cycle(c)}
                   >
@@ -119,79 +105,78 @@ export function FleetTable({
         </thead>
         <tbody>
           {sortRobots(robots, sort).map((r) => {
-            const Icon = KIND_ICON[r.kind]
             const selected = r.id === selectedId
+            const status = fieldStatus(r)
             return (
               <tr
                 key={r.id}
-                className={`cursor-pointer ${selected ? 'bg-accent-soft' : 'hover:bg-panel-2'}`}
+                className={`cursor-pointer transition-colors ${selected ? 'bg-panel-2' : 'hover:bg-panel-2/60'}`}
                 aria-selected={selected}
                 onClick={() => onSelect(r.id)}
               >
                 <td style={{ boxShadow: `inset 2px 0 0 ${selected ? 'var(--accent)' : 'transparent'}` }}>
-                  <button type="button" className="flex cursor-pointer items-center gap-2 font-mono text-[12px] font-semibold">
-                    <Icon size={13} className="text-muted" />
+                  <button type="button" className="cursor-pointer font-mono text-[11px] font-medium text-ink">
                     {r.id}
                   </button>
                 </td>
                 <td className="text-ink-2">{t(`robot.kind.${r.kind}`)}</td>
-                {/* Cells reserve room for their widest value so the columns never shift while the fleet moves. */}
-                <td>
-                  <Widest options={ROBOT_STATES} current={r.state} render={(s) => <StateChip state={s} />} />
+                <td className="w-28">
+                  <StateChip state={r.state} />
                 </td>
-                <td>
-                  <div className="flex items-center gap-2">
-                    <div className="w-14">
-                      <Meter value={r.battery.soc} color={batteryColor(r.battery.soc)} label={t('fleet.battery')} />
-                    </div>
-                    <span className="w-9 text-right font-mono text-[11.5px]">{formatPercent(r.battery.soc)}</span>
-                    <span className="flex w-[34px] items-center gap-2">
-                      {r.battery.charging && <BatteryCharging size={13} className="text-good" aria-label={t('robot.charging')} />}
-                      {r.battery.chargeRecommended && (
-                        <TriangleAlert size={13} className="text-warning" aria-label={t('robot.chargeRecommended')} />
-                      )}
+                {/* Pattern B: number primary, 2px square-ended underline directly beneath the digits. */}
+                <td className="num w-20">
+                  <div className="ml-auto flex w-14 flex-col items-end gap-0.5">
+                    <span
+                      className="text-[12px] leading-4 tabular-nums"
+                      style={
+                        r.battery.soc < 0.2
+                          ? { color: 'var(--critical)', fontWeight: 500 }
+                          : r.battery.soc < 0.4
+                            ? { color: 'var(--warning)', fontWeight: 500 }
+                            : r.battery.charging
+                              ? { color: 'var(--good)', fontWeight: 500 }
+                              : undefined
+                      }
+                    >
+                      {formatPercent(r.battery.soc)}
                     </span>
+                    <Meter value={r.battery.soc} color={batteryColor(r.battery.soc, r.battery.charging)} label={t('fleet.battery')} height={2} />
                   </div>
                 </td>
-                <td className="font-mono text-[11.5px]">
-                  <span className="inline-block min-w-[9ch]">
-                    {r.orderId ? (
-                      <button
-                        type="button"
-                        className="cursor-pointer text-accent hover:underline"
-                        title={t('fleet.openOrder', { id: r.orderId })}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          onSelect(r.id)
-                          onOpenOrder(r.orderId!)
-                        }}
-                      >
-                        {r.orderId}
-                      </button>
-                    ) : (
-                      <span className="text-muted">–</span>
-                    )}
-                  </span>
+                <td className="font-mono text-[11px]">
+                  {r.orderId ? (
+                    <button
+                      type="button"
+                      className="cursor-pointer font-medium text-accent hover:underline"
+                      title={t('fleet.openOrder', { id: r.orderId })}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onSelect(r.id)
+                        onOpenOrder(r.orderId!)
+                      }}
+                    >
+                      {r.orderId}
+                    </button>
+                  ) : (
+                    <span className="text-muted">–</span>
+                  )}
                 </td>
-                <td className="font-mono text-[11.5px]">
-                  <span className="inline-block min-w-[9ch]">{r.load ?? <span className="text-muted">–</span>}</span>
-                </td>
-                <td className="num">
-                  {/* Negative is reversing onto a load: shown as such, not as a signed number. The label is
-                      always laid out and only shown while reversing, so the column keeps its width. */}
-                  <span className={`mr-1.5 font-sans text-[11px] text-muted ${r.velocity.v < -0.01 ? '' : 'invisible'}`}>
-                    {t('robot.reversing')}
-                  </span>
+                <td className="font-mono text-[11px] text-ink-2">{r.load ?? <span className="text-muted">–</span>}</td>
+                <td className="num text-ink">
+                  {r.velocity.v < -0.01 && <span className="mr-1.5 text-[11px] text-muted">{t('robot.reversing')}</span>}
                   {formatNumber(Math.abs(r.velocity.v), 2, ' m/s')}
                 </td>
-                <td>
-                  <Widest options={FIELD_STATUSES} current={fieldStatus(r)} render={(s) => <FieldStatusChip status={s} />} />
+                <td className="w-24">
+                  <FieldStatusChip status={status} />
                 </td>
-                <td className="num" style={r.health.failureRisk >= 0.25 ? { color: severityColor(r.health.failureRisk, 0.25, 0.6) } : undefined}>
-                  <span className="inline-block min-w-[7ch]">{formatPercent(r.health.failureRisk, 1)}</span>
+                <td
+                  className="num"
+                  style={r.health.failureRisk >= 0.25 ? { color: severityColor(r.health.failureRisk, 0.25, 0.6), fontWeight: 500 } : undefined}
+                >
+                  {formatPercent(r.health.failureRisk, 1)}
                 </td>
-                <td className="num">
-                  <span className="inline-block min-w-[8ch]">{formatNumber(r.localization.error == null ? null : r.localization.error * 100, 1, ' cm')}</span>
+                <td className="num text-ink-2">
+                  {formatNumber(r.localization.error == null ? null : r.localization.error * 100, 1, ' cm')}
                 </td>
               </tr>
             )

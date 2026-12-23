@@ -1,13 +1,14 @@
-import { ArrowRight, ClipboardList, Crosshair, Layers as LayersIcon, LoaderCircle, LocateFixed, Maximize2, Minus, Plus, X } from 'lucide-react'
+import { ArrowRight, Crosshair, Layers as LayersIcon, LoaderCircle, LocateFixed, Maximize2, Minus, Plus, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { api } from '../api'
 import { FieldChip, StateChip } from '../components/ui'
 import { formatPercent } from '../lib/format'
 import type { MessageKey } from '../i18n'
-import { usePrefs } from '../prefs'
+import { usePrefs, type Theme } from '../prefs'
 import { store } from '../store'
 import { useDashboard } from '../useStore'
 import type { Layout, RobotState, Snapshot } from '../types'
-import { drawMap, LAYER_KEYS, minimapBox, stationAnchor, type LayerKey, type Layers, type Scene } from './draw'
+import { drawMap, minimapBox, stationAnchor, type LayerKey, type Layers, type OccupancyLayer, type Scene } from './draw'
 import { MAP_PALETTES, STATE_COLORS } from './palette'
 import {
   centerOn,
@@ -22,12 +23,79 @@ import {
   type View,
 } from './transform'
 
-/** Margin around the hall when fitted; robot labels prefer to stay inside the hall. */
-const FIT_PADDING = 14
+const FIT_PADDING = 26
 
 const EMPTY_SCENE: Scene = { robots: [], humans: [], forklifts: [], loads: [] }
 
-/** Blend entity poses between two snapshots so motion stays smooth at 5 Hz. */
+const LAYER_GROUPS: { title: MessageKey; keys: LayerKey[] }[] = [
+  { title: 'map.layers.infra', keys: ['occupancy', 'zones', 'lanes', 'stations', 'nodes'] },
+  { title: 'map.layers.fleet', keys: ['loads', 'paths', 'safety', 'humans', 'forklifts'] },
+  { title: 'map.layers.diag', keys: ['lidar', 'detections', 'ghost'] },
+]
+
+function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
+/** Recolor grayscale ROS occupancy bitmap into theme-native occupied/free/unknown canvas. */
+function recolorOccupancy(img: HTMLImageElement, layout: Layout, theme: Theme): OccupancyLayer {
+  const palette = MAP_PALETTES[theme]
+  const w = img.naturalWidth
+  const h = img.naturalHeight
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.drawImage(img, 0, 0)
+  const data = ctx.getImageData(0, 0, w, h)
+  const px = data.data
+  const wall = hexToRgb(palette.wall)
+  const floor = hexToRgb(palette.floor)
+  const outside = hexToRgb(palette.outside)
+
+  for (let i = 0; i < px.length; i += 4) {
+    const v = px[i]
+    const rgb = v < 80 ? wall : v > 230 ? floor : outside
+    px[i] = rgb[0]
+    px[i + 1] = rgb[1]
+    px[i + 2] = rgb[2]
+    px[i + 3] = 255
+  }
+  ctx.putImageData(data, 0, 0)
+
+  // Real commissioning PGM is 0.05 m/px with origin [-0.55, -0.55]; fallback 0.1 m/px is [0, 0].
+  const isPgm = w > layout.width * 15
+  const res = isPgm ? 0.05 : layout.width / w
+  const originX = isPgm ? -0.55 : 0
+  const originY = isPgm ? -0.55 : 0
+  return { canvas, originX, originY, width: w * res, height: h * res }
+}
+
+/** Fetch `/api/map.png` once per mapId and cache its recolored canvas per theme. */
+function useOccupancy(layout: Layout | null, theme: Theme): OccupancyLayer | null {
+  const [img, setImg] = useState<HTMLImageElement | null>(null)
+  const mapId = layout?.mapId ?? 'default'
+
+  useEffect(() => {
+    if (!layout) return
+    let cancelled = false
+    const image = new Image()
+    image.onload = () => {
+      if (!cancelled) setImg(image)
+    }
+    image.onerror = () => {
+      if (!cancelled) setImg(null)
+    }
+    image.src = api.mapPngUrl()
+    return () => {
+      cancelled = true
+    }
+  }, [mapId, layout !== null])
+
+  return useMemo(() => (img && layout ? recolorOccupancy(img, layout, theme) : null), [img, layout, theme])
+}
+
 function interpolate(from: Scene, to: Scene, k: number): Scene {
   if (k >= 1) return to
   const humans = new Map(from.humans.map((h) => [h.id, h]))
@@ -55,10 +123,8 @@ function interpolate(from: Scene, to: Scene, k: number): Scene {
   }
 }
 
-/** One-key layer toggles (also listed in the layers menu). */
 export const LAYER_SHORTCUTS: Partial<Record<LayerKey, string>> = { lidar: 'l', detections: 'd', ghost: 'g' }
 
-/** Keys typed into a form field are not shortcuts. */
 function typing(target: EventTarget | null) {
   const el = target as HTMLElement | null
   return Boolean(el && (el.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)))
@@ -71,7 +137,6 @@ const stationName = (layout: Layout, id: string, lang: 'es' | 'en') => {
   return st ? (lang === 'es' ? st.label_es : st.label_en) : id
 }
 
-/** What the pointer is over: a robot (state, battery, order) or a station (full name, loads). */
 function MapTooltip({ target, layout }: { target: HoverTarget; layout: Layout }) {
   const { t, lang } = usePrefs()
   const robot = useDashboard((s) => (target.kind === 'robot' ? (s.snapshot?.robots.find((r) => r.id === target.id) ?? null) : null))
@@ -86,11 +151,11 @@ function MapTooltip({ target, layout }: { target: HoverTarget; layout: Layout })
     if (!st) return null
     return (
       <>
-        <div className="font-semibold">{name(st.id)}</div>
+        <div className="font-semibold text-ink">{name(st.id)}</div>
         {st.load_kind !== 'none' && (
           <div className="mt-1 flex gap-2">
             <span className="text-muted">{t('robot.load')}</span>
-            <span className="font-mono">{loadsKey || '–'}</span>
+            <span className="font-mono text-ink-2">{loadsKey || '–'}</span>
           </div>
         )}
       </>
@@ -100,13 +165,13 @@ function MapTooltip({ target, layout }: { target: HoverTarget; layout: Layout })
   return (
     <>
       <div className="flex items-center gap-3">
-        <span className="font-mono font-semibold">{robot.id}</span>
+        <span className="font-mono font-semibold text-ink">{robot.id}</span>
         <span className="flex-1" />
         <StateChip state={robot.state} />
       </div>
-      <div className="mt-1 flex gap-2">
+      <div className="mt-1 flex items-center gap-2">
         <span className="text-muted">{t('fleet.battery')}</span>
-        <span className="font-mono">{formatPercent(robot.battery.soc)}</span>
+        <span className="text-ink tabular-nums">{formatPercent(robot.battery.soc)}</span>
         {robot.safety.field !== 'clear' && (
           <>
             <span className="flex-1" />
@@ -118,7 +183,7 @@ function MapTooltip({ target, layout }: { target: HoverTarget; layout: Layout })
         <span className="text-muted">{t('fleet.order')}</span>
         {robot.orderId ? (
           <span>
-            <span className="font-mono">{robot.orderId}</span>
+            <span className="font-mono text-ink">{robot.orderId}</span>
             {order && <span className="text-ink-2"> · {name(order.source)} → {name(order.destination)}</span>}
           </span>
         ) : (
@@ -135,20 +200,21 @@ interface Props {
   onSelect: (id: string | null) => void
   layers: Layers
   onLayersChange: (update: (layers: Layers) => Layers) => void
-  /** Set while the operator picks a destination station on the map. */
   pick: { robot: string; done: (station: string) => void } | null
   onCancelPick: () => void
-  /** Order picked in the orders list: its route and robot are all the map shows in full. */
   focusOrderId: string | null
   onClearOrder: () => void
 }
 
 export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, pick, onCancelPick, focusOrderId, onClearOrder }: Props) {
   const { t, tv, lang, theme } = usePrefs()
+  const occupancy = useOccupancy(layout, theme)
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const cursorRef = useRef<HTMLSpanElement>(null)
-  const viewRef = useRef<View | null>(null) // null = keep fitting to the container
+  const scaleBarRef = useRef<HTMLSpanElement>(null)
+  const scaleLabelRef = useRef<HTMLSpanElement>(null)
+  const viewRef = useRef<View | null>(null)
   const sizeRef = useRef<Size>({ width: 0, height: 0 })
   const dirtyRef = useRef(true)
   const animRef = useRef({ from: EMPTY_SCENE, to: EMPTY_SCENE, shown: EMPTY_SCENE, start: 0, duration: 200 })
@@ -159,7 +225,7 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
   const [hover, setHover] = useState<HoverTarget | null>(null)
   const tooltipRef = useRef<HTMLDivElement>(null)
   const following = follow && selectedId !== null
-  // The route on the map: the focused order's, else the selected robot's.
+
   const routeKey = useDashboard((s) => {
     const focused = focusOrderId ? s.snapshot?.orders.find((o) => o.id === focusOrderId) : undefined
     if (focused) return [focused.source, focused.destination, focused.id, focused.robot ?? ''].join('|')
@@ -185,16 +251,14 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
     return { humans: Number(humans), forklifts: Number(forklifts), states: byState }
   }, [countsKey])
 
-  // A highlighted state that no robot is in any more stops filtering.
   const shownHighlight = highlightState && counts.states[highlightState] ? highlightState : null
 
-  const propsRef = useRef({ layout, selectedId, layers, theme, lang, t, tv, highlightState: shownHighlight, route, orderFocus, picking, following })
+  const propsRef = useRef({ layout, occupancy, selectedId, layers, theme, lang, t, tv, highlightState: shownHighlight, route, orderFocus, picking, following })
   useEffect(() => {
-    propsRef.current = { layout, selectedId, layers, theme, lang, t, tv, highlightState: shownHighlight, route, orderFocus, picking, following }
+    propsRef.current = { layout, occupancy, selectedId, layers, theme, lang, t, tv, highlightState: shownHighlight, route, orderFocus, picking, following }
     dirtyRef.current = true
-  }, [layout, selectedId, layers, theme, lang, t, tv, shownHighlight, route, orderFocus, picking, following])
+  }, [layout, occupancy, selectedId, layers, theme, lang, t, tv, shownHighlight, route, orderFocus, picking, following])
 
-  // Following stops with the selection.
   useEffect(() => {
     if (selectedId === null) setFollow(false)
   }, [selectedId])
@@ -223,7 +287,6 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
     dirtyRef.current = true
   }, [])
 
-  // Feed the animation from the store without re-rendering React.
   useEffect(() => {
     let lastArrival = performance.now()
     const apply = () => {
@@ -243,7 +306,6 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
     return store.subscribe(apply)
   }, [])
 
-  // Canvas sizing (high-DPI aware) and render loop.
   useEffect(() => {
     const container = containerRef.current
     const canvas = canvasRef.current
@@ -273,7 +335,6 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
       anim.shown = interpolate(anim.from, anim.to, k)
       const p = propsRef.current
       if (p.following && p.layout) {
-        // Keep the selected robot centred; zooming still works, panning turns following off.
         const robot = anim.shown.robots.find((r) => r.id === p.selectedId)
         if (robot) {
           const scale = viewRef.current?.scale ?? fitView(p.layout, sizeRef.current, FIT_PADDING).scale * 2
@@ -282,6 +343,12 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
       }
       const view = currentView()
       if (!p.layout || !view) return
+
+      // Update docked status-bar scale indicator without React re-renders.
+      const metres = view.scale > 60 ? 1 : view.scale > 20 ? 2 : 5
+      if (scaleBarRef.current) scaleBarRef.current.style.width = `${Math.round(metres * view.scale)}px`
+      if (scaleLabelRef.current) scaleLabelRef.current.textContent = `${metres} m`
+
       drawMap(ctx, {
         layout: p.layout,
         scene: anim.shown,
@@ -293,6 +360,8 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
         selectedId: p.selectedId,
         lang: p.lang,
         classLabel: (cls) => p.tv('cls', cls),
+        occupancy: p.occupancy,
+        fitted: viewRef.current === null,
         highlightState: p.highlightState,
         route: p.route,
         orderFocus: p.orderFocus,
@@ -302,7 +371,6 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
     }
     frame = requestAnimationFrame(render)
 
-    // React registers wheel listeners as passive; we need preventDefault.
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       const box = canvas.getBoundingClientRect()
@@ -337,7 +405,6 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
     return hit?.id ?? null
   }
 
-  /** Station whose label is closest to the pointer, within a forgiving radius. */
   const stationAt = (sx: number, sy: number): string | null => {
     const view = currentView()
     const l = propsRef.current.layout
@@ -354,14 +421,13 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
     return best?.[0] ?? null
   }
 
-  /** Show the tooltip next to the pointer, flipped to stay inside the map. */
   const showTooltip = (target: HoverTarget | null, sx: number, sy: number) => {
     setHover((h) => (h?.kind === target?.kind && h?.id === target?.id ? h : target))
     const el = tooltipRef.current
     if (!el || !target) return
     const { width, height } = sizeRef.current
-    const left = sx + 16 + 260 > width ? sx - 16 - el.offsetWidth : sx + 16
-    const top = Math.min(sy + 16, height - el.offsetHeight - 8)
+    const left = sx + 14 + 240 > width ? sx - 14 - el.offsetWidth : sx + 14
+    const top = Math.min(sy + 14, height - el.offsetHeight - 8)
     el.style.transform = `translate(${Math.max(4, left)}px, ${Math.max(4, top)}px)`
   }
 
@@ -377,10 +443,9 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
     if (!view) return
     const [sx, sy] = local(e)
     const [wx, wy] = screenToWorld(view, sx, sy)
-    // Coordinates only make sense on the floor plan, not in the margin around the hall.
     const l = propsRef.current.layout
     const onFloor = l !== null && wx >= 0 && wy >= 0 && wx <= l.width && wy <= l.height
-    if (cursorRef.current) cursorRef.current.textContent = onFloor ? `x ${wx.toFixed(1)} · y ${wy.toFixed(1)} m` : ''
+    if (cursorRef.current) cursorRef.current.textContent = onFloor ? `x ${wx.toFixed(1)}  y ${wy.toFixed(1)} m` : '–'
     const d = drag.current
     if (!d) {
       const robot = robotAt(sx, sy)
@@ -388,7 +453,6 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
       e.currentTarget.style.cursor = pick ? (station ? 'pointer' : 'crosshair') : robot ? 'pointer' : 'grab'
       const target: HoverTarget | null = robot ? { kind: 'robot', id: robot } : station ? { kind: 'station', id: station } : null
       showTooltip(target, sx, sy)
-      // The native hint would cover the tooltip.
       e.currentTarget.title = target ? '' : t('map.hint')
       return
     }
@@ -410,7 +474,6 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
     drag.current = null
     if (!d || d.moved) return
     const [sx, sy] = local(e)
-    // A click on the overview inset brings that part of the hall into view.
     const view = currentView()
     const l = propsRef.current.layout
     const mini = view && l ? minimapBox(l, view, sizeRef.current) : null
@@ -451,8 +514,6 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
     e.preventDefault()
   }
 
-  // Window-wide shortcuts: Esc steps back (pick mode, legend highlight, selection), 1–9 select a
-  // robot, and a few diagnostic layers toggle with one key.
   const keyState = useRef({ pick, shownHighlight, onSelect, onCancelPick, onLayersChange, selectedId, focusOrderId, onClearOrder })
   keyState.current = { pick, shownHighlight, onSelect, onCancelPick, onLayersChange, selectedId, focusOrderId, onClearOrder }
   useEffect(() => {
@@ -482,7 +543,112 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
   }, [])
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={t('map.title')}>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-workspace" aria-label={t('map.title')}>
+      {/* 32px docked map toolbar — replaces all floating map HUD widgets. */}
+      <div className="relative flex h-8 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
+        <span className="panel-title">{t('map.title')}</span>
+        {layout && (
+          <span className="font-mono text-[11px] text-muted">
+            {layout.mapId ?? ''} · {layout.width}×{layout.height} m
+          </span>
+        )}
+
+        {pick && (
+          <div role="status" className="ml-3 flex items-center gap-1.5 bg-accent-soft px-2 py-0.5 text-[11px] text-ink">
+            <Crosshair size={12} className="text-accent" />
+            {t('map.pick', { id: pick.robot })}
+            <button type="button" className="icon-btn size-4" title={t('map.pick.cancel')} aria-label={t('map.pick.cancel')} onClick={onCancelPick}>
+              <X size={11} />
+            </button>
+          </div>
+        )}
+
+        <div className="flex-1" />
+
+        <div className="flex items-center gap-0.5">
+          <button type="button" className="icon-btn" title={t('map.zoomOut')} aria-label={t('map.zoomOut')} onClick={() => zoom(1 / 1.3)}>
+            <Minus size={13} />
+          </button>
+          <button type="button" className="icon-btn" title={t('map.zoomIn')} aria-label={t('map.zoomIn')} onClick={() => zoom(1.3)}>
+            <Plus size={13} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            title={t('map.fit')}
+            aria-label={t('map.fit')}
+            onClick={() => {
+              setFollow(false)
+              fit()
+            }}
+          >
+            <Maximize2 size={12} />
+          </button>
+          <button
+            type="button"
+            className={`icon-btn ${following ? '!bg-accent !text-white' : ''}`}
+            title={`${t('map.follow')} (F)`}
+            aria-label={t('map.follow')}
+            aria-pressed={following}
+            disabled={!selectedId}
+            onClick={() => setFollow(!following)}
+          >
+            <LocateFixed size={13} />
+          </button>
+        </div>
+
+        <span className="h-4 w-px bg-line" aria-hidden />
+
+        <button
+          type="button"
+          className={`tool-btn ${layers.occupancy ? 'text-ink underline decoration-2 underline-offset-4' : 'text-muted'}`}
+          aria-pressed={layers.occupancy}
+          onClick={() => onLayersChange((l) => ({ ...l, occupancy: !l.occupancy }))}
+        >
+          {t('map.layer.occupancy')}
+        </button>
+
+        <button
+          type="button"
+          className={`tool-btn ${panel === 'layers' ? 'bg-panel-2 text-ink' : ''}`}
+          title={t('map.layers')}
+          aria-label={t('map.layers')}
+          aria-expanded={panel === 'layers'}
+          onClick={() => setPanel(panel === 'layers' ? null : 'layers')}
+        >
+          <LayersIcon size={12} />
+          {t('map.layers')}
+        </button>
+
+        {panel === 'layers' && (
+          <fieldset className="absolute top-8 right-0 z-30 max-h-[65vh] w-56 overflow-auto border-b border-l border-line bg-panel py-1.5 text-[12px]">
+            <legend className="sr-only">{t('map.layers')}</legend>
+            {LAYER_GROUPS.map((group, idx) => (
+              <div key={group.title} className={idx > 0 ? 'mt-1 border-t border-line pt-1' : ''}>
+                <div className="instrument-label px-3 py-1">{t(group.title)}</div>
+                {group.keys.map((key) => (
+                  <label key={key} className="flex cursor-pointer items-center gap-2 px-3 py-1 hover:bg-panel-2">
+                    <input
+                      type="checkbox"
+                      className="size-3.5 cursor-pointer accent-[var(--accent)]"
+                      checked={layers[key]}
+                      onChange={(e) => onLayersChange((l) => ({ ...l, [key]: e.target.checked }))}
+                    />
+                    <span className="flex-1 text-ink-2">{t(`map.layer.${key}`)}</span>
+                    {LAYER_SHORTCUTS[key] && (
+                      <kbd className="font-mono text-[10px] text-muted uppercase" title={t('map.shortcut')}>
+                        {LAYER_SHORTCUTS[key]}
+                      </kbd>
+                    )}
+                  </label>
+                ))}
+              </div>
+            ))}
+          </fieldset>
+        )}
+      </div>
+
+      {/* Occupancy + CAD viewport */}
       <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
         <canvas
           ref={canvasRef}
@@ -496,171 +662,89 @@ export function MapView({ layout, selectedId, onSelect, layers, onLayersChange, 
           onPointerUp={onPointerUp}
           onPointerCancel={() => (drag.current = null)}
           onPointerLeave={() => {
-            if (cursorRef.current) cursorRef.current.textContent = ''
+            if (cursorRef.current) cursorRef.current.textContent = '–'
             showTooltip(null, 0, 0)
           }}
           onKeyDown={onKeyDown}
         />
-        {/* The title floats over the canvas so the floor plan gets the full height. */}
-        <h2 className="pointer-events-none absolute top-2.5 left-3 flex items-center gap-2.5">
-          <span className="panel-title">{t('map.title')}</span>
-          <span className="font-mono text-[11px] text-muted">{layout?.mapId ?? ''}</span>
-        </h2>
+
         {!layout && (
-          <div className="absolute inset-0 grid place-items-center text-sm text-muted">
+          <div className="absolute inset-0 grid place-items-center text-[12px] text-muted">
             <span className="flex items-center gap-2">
-              <LoaderCircle size={16} className="animate-spin" />
+              <LoaderCircle size={14} className="animate-spin" />
               {t('map.loading')}
             </span>
           </div>
         )}
 
-        {pick && (
-          <div
-            role="status"
-            className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 border border-accent bg-panel py-1 pr-1 pl-2.5 text-xs shadow-[0_6px_20px_rgba(0,0,0,0.35)]"
-          >
-            <Crosshair size={13} className="text-accent" />
-            {t('map.pick', { id: pick.robot })}
-            <button type="button" className="icon-btn size-6" title={t('map.pick.cancel')} aria-label={t('map.pick.cancel')} onClick={onCancelPick}>
-              <X size={13} />
-            </button>
-          </div>
-        )}
-
-        <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5">
-          <div className="flex flex-col divide-y divide-line-strong border border-line-strong bg-panel">
-            <button type="button" className="map-btn" title={t('map.zoomIn')} aria-label={t('map.zoomIn')} onClick={() => zoom(1.3)}>
-              <Plus size={14} />
-            </button>
-            <button type="button" className="map-btn" title={t('map.zoomOut')} aria-label={t('map.zoomOut')} onClick={() => zoom(1 / 1.3)}>
-              <Minus size={14} />
-            </button>
-            <button
-              type="button"
-              className="map-btn"
-              title={t('map.fit')}
-              aria-label={t('map.fit')}
-              onClick={() => {
-                setFollow(false)
-                fit()
-              }}
-            >
-              <Maximize2 size={13} />
-            </button>
-            <button
-              type="button"
-              className={`map-btn disabled:cursor-not-allowed disabled:opacity-35 ${following ? '!bg-accent !text-white' : ''}`}
-              title={`${t('map.follow')} (F)`}
-              aria-label={t('map.follow')}
-              aria-pressed={following}
-              disabled={!selectedId}
-              onClick={() => setFollow(!following)}
-            >
-              <LocateFixed size={14} />
-            </button>
-          </div>
-          <button
-            type="button"
-            className={`map-btn border border-line-strong bg-panel ${panel === 'layers' ? '!bg-panel-3 !text-ink' : ''}`}
-            title={t('map.layers')}
-            aria-label={t('map.layers')}
-            aria-expanded={panel === 'layers'}
-            onClick={() => setPanel(panel === 'layers' ? null : 'layers')}
-          >
-            <LayersIcon size={14} />
-          </button>
-        </div>
-        {panel === 'layers' && (
-          <fieldset className="absolute top-3 right-[52px] max-h-[calc(100%-24px)] w-56 overflow-auto border border-line-strong bg-panel py-1 text-xs shadow-[0_6px_20px_rgba(0,0,0,0.35)]">
-            <legend className="sr-only">{t('map.layers')}</legend>
-            <div className="label border-b border-line px-3 pt-1 pb-1.5">{t('map.layers')}</div>
-            {LAYER_KEYS.map((key) => (
-              <label key={key} className="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 hover:bg-panel-2">
-                <input
-                  type="checkbox"
-                  className="size-3.5 cursor-pointer accent-[var(--accent)]"
-                  checked={layers[key]}
-                  onChange={(e) => onLayersChange((l) => ({ ...l, [key]: e.target.checked }))}
-                />
-                <span className="flex-1">{t(`map.layer.${key}`)}</span>
-                {LAYER_SHORTCUTS[key] && (
-                  <kbd className="border border-line-strong px-1 font-mono text-[10px] text-muted uppercase" title={t('map.shortcut')}>
-                    {LAYER_SHORTCUTS[key]}
-                  </kbd>
-                )}
-              </label>
-            ))}
-          </fieldset>
-        )}
-
         <div
           ref={tooltipRef}
           role="tooltip"
-          className={`pointer-events-none absolute top-0 left-0 z-10 max-w-[260px] border border-line-strong bg-panel px-2.5 py-1.5 text-[11.5px] shadow-[0_6px_20px_rgba(0,0,0,0.35)] ${
+          className={`pointer-events-none absolute top-0 left-0 z-10 max-w-[240px] border border-line-strong bg-panel px-2.5 py-1.5 text-[11px] ${
             hover && layout ? '' : 'hidden'
           }`}
         >
           {hover && layout && <MapTooltip target={hover} layout={layout} />}
         </div>
-        <span
-          ref={cursorRef}
-          className="pointer-events-none absolute right-3 bottom-3 border border-line bg-panel px-2 py-0.5 font-mono text-[10.5px] text-ink-2 tabular-nums empty:hidden"
-        />
       </div>
 
-      <div className="flex min-h-7 shrink-0 items-center gap-3 border-t border-line px-3 py-1 text-[11px] text-ink-2">
-        <ul className="flex flex-wrap items-center gap-x-1.5 gap-y-1" aria-label={t('map.legend')}>
-          {/* A filter, not a caption: only states some robot is in, each a toggle. */}
+      {/* 24px docked status bar: scale, text-only state counts (no dots), focused order, cursor coords. */}
+      <div className="flex h-6 shrink-0 items-center gap-3 border-t border-line bg-chrome px-3 text-[11px] leading-[14px] text-muted">
+        <div className="flex shrink-0 items-center gap-2">
+          <span ref={scaleBarRef} className="inline-block h-1.5 w-12 border-x border-b border-ink-2" />
+          <span ref={scaleLabelRef} className="font-mono text-[10px] text-ink-2 tabular-nums">
+            5 m
+          </span>
+        </div>
+
+        <span className="h-3 w-px bg-line" aria-hidden />
+
+        <ul className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden whitespace-nowrap" aria-label={t('map.legend')}>
           {(Object.keys(STATE_COLORS) as RobotState[]).map((s) => {
             const n = counts.states[s] ?? 0
             const active = shownHighlight === s
             if (!n) return null
+            const abnormal = s === 'ERROR' || s === 'WAITING' || s === 'PAUSED'
             return (
               <li key={s}>
                 <button
                   type="button"
                   aria-pressed={active}
                   title={t('map.legend.focus')}
-                  className={`flex h-5 cursor-pointer items-center gap-1.5 border px-1.5 transition-colors hover:text-ink ${
-                    active ? 'border-accent bg-accent-soft text-ink' : 'border-line hover:border-line-strong'
+                  className={`cursor-pointer transition-colors hover:text-ink ${
+                    active ? 'font-semibold text-accent underline underline-offset-2' : abnormal ? 'font-medium text-warning' : 'text-ink-2'
                   }`}
                   onClick={() => setHighlightState(active ? null : s)}
                 >
-                  <span className="size-2" style={{ background: STATE_COLORS[s] }} />
-                  {t(`state.${s}`)}
-                  {n ? <span className="font-mono text-ink tabular-nums">{n}</span> : null}
+                  {t(`state.${s}`)} <span className="font-mono text-ink tabular-nums">{n}</span>
                 </button>
               </li>
             )
           })}
-          <li className="ml-2.5 flex items-center gap-1.5 border-l border-line pl-4">
-            <span className="size-2 rounded-full" style={{ background: MAP_PALETTES[theme].human }} />
-            {t('map.legend.human')}
-            <span className="font-mono text-ink tabular-nums">{counts.humans}</span>
+          <li className="border-l border-line pl-3 text-muted">
+            {t('map.legend.human')} <span className="font-mono text-ink-2 tabular-nums">{counts.humans}</span>
           </li>
-          <li className="ml-2.5 flex items-center gap-1.5">
-            <span className="h-2 w-3" style={{ background: MAP_PALETTES[theme].forklift }} />
-            {t('map.legend.forklift')}
-            <span className="font-mono text-ink tabular-nums">{counts.forklifts}</span>
+          <li className="text-muted">
+            {t('map.legend.forklift')} <span className="font-mono text-ink-2 tabular-nums">{counts.forklifts}</span>
           </li>
         </ul>
-        {/* Shown in the legend strip, not over the plan, so it never hides a station. */}
+
         {!pick && orderFocus && route && layout && (
-          <div role="status" className="ml-auto flex h-5 shrink-0 items-center gap-2 border border-accent bg-accent-soft pr-0.5 pl-2 whitespace-nowrap">
-            <ClipboardList size={12} className="text-accent" />
-            <span className="font-mono font-semibold">{orderFocus.order}</span>
-            <span className="flex items-center gap-1.5 text-ink-2">
-              {stationName(layout, route.source, lang)}
-              <ArrowRight size={12} className="text-muted" />
-              <span className="text-ink">{stationName(layout, route.destination, lang)}</span>
+          <div role="status" className="flex shrink-0 items-center gap-1.5 border-l border-line pl-3 text-ink-2 whitespace-nowrap">
+            <span className="font-mono font-medium text-accent">{orderFocus.order}</span>
+            <span>
+              {stationName(layout, route.source, lang)} <ArrowRight size={10} className="inline text-muted" />{' '}
+              {stationName(layout, route.destination, lang)}
             </span>
-            <span className="font-mono text-muted">{orderFocus.robot ?? t('map.order.unassigned')}</span>
             <button type="button" className="icon-btn size-4" title={t('map.order.clear')} aria-label={t('map.order.clear')} onClick={onClearOrder}>
-              <X size={12} />
+              <X size={11} />
             </button>
           </div>
         )}
+
+        <span ref={cursorRef} className="shrink-0 border-l border-line pl-3 font-mono text-[10px] text-ink-2 tabular-nums">
+          –
+        </span>
       </div>
     </section>
   )

@@ -1,29 +1,30 @@
 import type { RobotState, SafetyField } from '../types'
 import type { Theme } from '../prefs'
 
-/** Robot state colours, shared by the canvas, the legend and the tables (always paired with a label). */
+/** Robot body state colours on the map (UI tables use ISA-101 text words, not dots). */
 export const STATE_COLORS: Record<RobotState, string> = {
-  IDLE: '#8b98a9',
-  MOVING: '#338ced',
-  DOCKING: '#9887ef',
-  CHARGING: '#00a888',
-  PAUSED: '#d28e05',
-  WAITING: '#e76624',
-  ERROR: '#dc3c3d',
-  MAINTENANCE: '#e24d8b',
+  IDLE: '#8894A2',
+  MOVING: '#4C8DFF',
+  DOCKING: '#8F7AE6',
+  CHARGING: '#3D9A62',
+  PAUSED: '#C4922A',
+  WAITING: '#D47A38',
+  ERROR: '#D14B4B',
+  MAINTENANCE: '#C9567E',
 }
 
 export const FIELD_COLORS: Record<SafetyField, string> = {
-  clear: '#0aac23',
-  warning: '#fbb315',
-  protective: '#dc3c3d',
+  clear: '#3D9A62',
+  warning: '#C4922A',
+  protective: '#D14B4B',
 }
 
 export interface MapPalette {
   outside: string
   floor: string
+  floorBorder: string
   grid: string
-  gridMajor: string
+  rulerText: string
   text: string
   textMuted: string
   labelBg: string
@@ -34,8 +35,11 @@ export interface MapPalette {
   conveyor: string
   conveyorLine: string
   charger: string
+  chargerLine: string
   kitting: string
+  kittingLine: string
   dockDoor: string
+  dockLine: string
   lane: string
   node: string
   zoneSpeed: string
@@ -47,78 +51,88 @@ export interface MapPalette {
   loadEdge: string
   human: string
   forklift: string
+  forkliftFork: string
+  robotOutline: string
   lidar: string
   ghost: string
-  selection: string
-  /** The UI accent: the selected robot's frame, the same at every zoom. */
   accent: string
 }
 
 export const MAP_PALETTES: Record<Theme, MapPalette> = {
   dark: {
-    outside: '#090b0d',
-    floor: '#121518',
-    grid: '#181c20',
-    gridMajor: '#20252b',
-    text: '#e6edf5',
-    textMuted: '#8d9bad',
-    labelBg: 'rgba(10, 12, 14, 0.88)',
-    wall: '#5b6878',
-    rack: '#28323d',
-    rackLine: '#465463',
-    column: '#6d7b8d',
-    conveyor: '#353c44',
-    conveyorLine: '#66768a',
-    charger: '#0f6b5a',
-    kitting: '#4d4468',
-    dockDoor: '#8a6d2b',
-    lane: 'rgba(150, 165, 180, 0.4)',
-    node: 'rgba(170, 185, 200, 0.55)',
-    zoneSpeed: '#d28e05',
-    zonePedestrian: '#00a888',
-    zoneDocking: '#9887ef',
-    station: '#b4bfcb',
-    pallet: '#a87c45',
-    cart: '#6f86a8',
-    loadEdge: '#e8d2ae',
-    human: '#f2c14e',
-    forklift: '#c9892b',
-    lidar: '#4fd1ff',
-    ghost: '#ffffff',
-    selection: '#ffffff',
-    accent: '#4b8fd9',
+    outside: '#0E1114',
+    floor: '#1C232B',
+    floorBorder: '#3A4550',
+    grid: 'rgba(180, 194, 210, 0.06)',
+    rulerText: '#687482',
+    text: '#E6EAEF',
+    textMuted: '#8D98A6',
+    labelBg: '#12161A',
+    wall: '#8B97A6',
+    rack: '#2C3542',
+    rackLine: '#5A6778',
+    column: '#6B7788',
+    conveyor: '#28313D',
+    conveyorLine: '#5A6778',
+    charger: '#1D332B',
+    chargerLine: '#3D9A62',
+    kitting: '#2B293C',
+    kittingLine: '#6F6896',
+    dockDoor: '#3A311D',
+    dockLine: '#C4922A',
+    lane: 'rgba(180, 194, 210, 0.45)',
+    node: '#B4C2D2',
+    zoneSpeed: '#C4922A',
+    zonePedestrian: '#3D9A62',
+    zoneDocking: '#8F7AE6',
+    station: '#C5D0DC',
+    pallet: '#9B7544',
+    cart: '#58708E',
+    loadEdge: '#D8DEE6',
+    human: '#E0B040',
+    forklift: '#C97A28',
+    forkliftFork: '#A8B3C0',
+    robotOutline: '#0E1114',
+    lidar: '#5EB0D6',
+    ghost: '#E6EAEF',
+    accent: '#4C8DFF',
   },
   light: {
-    outside: '#cdd2d7',
-    floor: '#f5f6f7',
-    grid: '#eaecee',
-    gridMajor: '#dcdfe3',
-    text: '#17202b',
-    textMuted: '#556274',
-    labelBg: 'rgba(255, 255, 255, 0.92)',
-    wall: '#6b7788',
-    rack: '#bfc8d2',
-    rackLine: '#7f8d9c',
-    column: '#7a8595',
-    conveyor: '#c3cbd5',
-    conveyorLine: '#8895a6',
-    charger: '#6fc2ae',
-    kitting: '#c3b7e0',
-    dockDoor: '#d9b45c',
-    lane: 'rgba(60, 100, 140, 0.4)',
-    node: 'rgba(50, 90, 130, 0.55)',
-    zoneSpeed: '#c07f00',
-    zonePedestrian: '#008f74',
-    zoneDocking: '#6a4ce2',
-    station: '#3d516b',
-    pallet: '#c89a62',
-    cart: '#8aa2c4',
-    loadEdge: '#6e4f25',
-    human: '#b97800',
-    forklift: '#a86a10',
-    lidar: '#0077b6',
-    ghost: '#17202b',
-    selection: '#17202b',
-    accent: '#1d62b3',
+    outside: '#C5CDD6',
+    floor: '#E8E4D9', // Engineering CAD plot paper, not stark white
+    floorBorder: '#5C6B7A',
+    grid: 'rgba(26, 33, 41, 0.07)',
+    rulerText: '#5C6B7A',
+    text: '#1A2129',
+    textMuted: '#4A5664',
+    labelBg: '#E8E4D9',
+    wall: '#3A4550',
+    rack: '#C3CAD3',
+    rackLine: '#5C6B7A',
+    column: '#5C6B7A',
+    conveyor: '#C9CFD6',
+    conveyorLine: '#5C6B7A',
+    charger: '#BFD7C9',
+    chargerLine: '#1F7A44',
+    kitting: '#CEC9DC',
+    kittingLine: '#5E5686',
+    dockDoor: '#DFD2B2',
+    dockLine: '#8A6410',
+    lane: 'rgba(58, 69, 80, 0.45)',
+    node: '#3A4550',
+    zoneSpeed: '#8A6410',
+    zonePedestrian: '#1F7A44',
+    zoneDocking: '#5D48B5',
+    station: '#232C36',
+    pallet: '#A67A45',
+    cart: '#5E7796',
+    loadEdge: '#232C36',
+    human: '#9A6708',
+    forklift: '#A65B12',
+    forkliftFork: '#3A4550',
+    robotOutline: '#1A2129',
+    lidar: '#1F5FBF',
+    ghost: '#1A2129',
+    accent: '#1F5FBF',
   },
 }

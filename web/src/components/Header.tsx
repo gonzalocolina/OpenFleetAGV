@@ -15,25 +15,19 @@ export function speedOptions(current: number | null): number[] {
   return [...SPEEDS, current].sort((a, b) => a - b)
 }
 
-/**
- * Brand mark: an "F" drawn as a lane graph (edges and nodes), with the robot's
- * start node as the only touch of colour. Follows the theme through CSS variables.
- */
-export function Logo({ size = 22 }: { size?: number }) {
+/** 16px square plant mark, 0 radius. */
+export function Logo({ size = 16 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0">
-      <rect width="24" height="24" rx="2.5" fill="var(--ink)" />
-      <path d="M7 18V6H17.5M7 12H14" fill="none" stroke="var(--panel)" strokeWidth="2.2" strokeLinecap="square" />
-      <circle cx="17.5" cy="6" r="2.3" fill="var(--panel)" />
-      <circle cx="14" cy="12" r="2.3" fill="var(--panel)" />
-      <rect x="4.75" y="15.75" width="4.5" height="4.5" fill="var(--accent)" />
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden className="shrink-0">
+      <rect width="16" height="16" fill="var(--panel-2)" stroke="var(--line-strong)" strokeWidth="1" />
+      <path d="M4.5 12V4H11.5M4.5 8H9.5" fill="none" stroke="var(--ink)" strokeWidth="1.6" strokeLinecap="square" />
+      <rect x="3.5" y="10.5" width="2.5" height="2.5" fill="var(--accent)" />
     </svg>
   )
 }
 
 const RATE_WINDOW_MS = 3000
 
-/** Snapshots received per second over the last few seconds (null until there are two). */
 function useUpdateRate(): number | null {
   const snapshot = useDashboard((s) => s.snapshot)
   const arrivals = useRef<number[]>([])
@@ -46,16 +40,6 @@ function useUpdateRate(): number | null {
     setRate(kept.length < 2 ? null : ((kept.length - 1) * 1000) / (now - kept[0]))
   }, [snapshot])
   return rate
-}
-
-/** A full-height cell of the header strip, separated from its neighbour by a rule. */
-function Cell({ label, children, title }: { label?: string; children: React.ReactNode; title?: string }) {
-  return (
-    <div className="flex h-full items-center gap-2.5 border-l border-line px-4" title={title}>
-      {label && <span className="label">{label}</span>}
-      {children}
-    </div>
-  )
 }
 
 export function Header() {
@@ -82,25 +66,26 @@ export function Header() {
     }
   }, [online])
 
-  // The snapshot is authoritative: the dispatcher can also be switched through the REST API.
   const mode = liveMode ?? dispatcher?.mode ?? null
   const unavailable = (m: DispatcherMode) => dispatcher !== null && !dispatcher.available.includes(m)
-  const tone = { online: 'var(--good)', connecting: 'var(--warning)', offline: 'var(--critical)' }[status]
   const cpuTone = cpu == null || cpu < 0.75 ? undefined : cpu < 0.9 ? 'var(--warning)' : 'var(--critical)'
+  const linkColor = status === 'offline' ? 'var(--critical)' : status === 'connecting' ? 'var(--warning)' : 'var(--ink-2)'
 
   return (
-    <header className="flex h-11 shrink-0 items-center border-b border-line bg-panel">
-      <div className="flex h-full items-center gap-2.5 px-4">
+    <header className="flex h-10 shrink-0 items-center gap-3 border-b border-line bg-chrome px-3">
+      <div className="flex items-center gap-2">
         <Logo />
-        <h1 className="text-[13px] font-semibold tracking-[0.1em] whitespace-nowrap">
-          OPENFLEET <span className="font-medium text-muted">AGV</span>
+        <h1 className="text-[13px] leading-4 font-semibold whitespace-nowrap text-ink">
+          OPENFLEET <span className="font-normal text-muted">AGV</span>
         </h1>
       </div>
 
-      <div className="flex-1" />
+      <span className="h-4 w-px bg-line" aria-hidden />
 
-      {/* The link status is the dot; CPU and update rate live in its tooltip, CPU shows up only when it is high. */}
-      <Cell
+      <div
+        className="flex items-center gap-2 text-[11px] leading-[14px]"
+        role="status"
+        aria-label={t(`conn.${status}`)}
         title={
           online
             ? t('header.system', {
@@ -110,33 +95,39 @@ export function Header() {
             : undefined
         }
       >
-        <span className="flex items-center gap-2" role="status" aria-label={t(`conn.${status}`)}>
-          <span className={`size-2 shrink-0 ${online ? 'live-dot' : ''}`} style={{ background: tone }} />
-          <span className="text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: online ? 'var(--ink-2)' : tone }}>
-            {t(`conn.${status}`)}
-          </span>
-          {online && cpuTone && (
-            <span className="font-mono text-[12px] font-medium tabular-nums" style={{ color: cpuTone }}>
-              CPU {Math.round(cpu! * 100)}%
-            </span>
-          )}
+        <span className="font-medium tracking-[0.04em] uppercase" style={{ color: linkColor }}>
+          {t(`conn.${status}`)}
         </span>
-      </Cell>
+        {online && rate !== null && (
+          <span className="font-mono text-[11px] text-muted tabular-nums">{rate.toFixed(1)} Hz</span>
+        )}
+        {online && cpuTone && (
+          <span className="font-mono text-[11px] font-medium tabular-nums" style={{ color: cpuTone }}>
+            CPU {Math.round(cpu! * 100)} %
+          </span>
+        )}
+      </div>
 
-      {/* Simulated clock and its time factor share one cell: "speed" elsewhere always means m/s. */}
-      <Cell label={t('header.simTime')}>
-        <time className="font-mono text-[14px] font-medium tabular-nums">{simTime === null ? '--:--:--' : formatSimTime(simTime)}</time>
+      <div className="flex-1" />
+
+      <div className="flex items-center gap-2.5">
+        <span className="label">{t('header.simTime')}</span>
+        <time className="min-w-[66px] font-mono text-[13px] leading-4 font-medium text-ink tabular-nums">
+          {simTime === null ? '--:--:--' : formatSimTime(simTime)}
+        </time>
         <Segmented
           label={t('header.timeFactor')}
           value={simSpeed}
           disabled={!online || busy}
-          // A factor set elsewhere (e.g. `openfleet demo --speed 3`) is shown as an extra, active option.
           options={speedOptions(simSpeed).map((v) => ({ value: v, label: <span className="font-mono text-[11px]">{v}×</span> }))}
           onChange={(factor) => void run(() => api.setSpeed(factor), () => t('toast.speed', { factor }))}
         />
-      </Cell>
+      </div>
 
-      <Cell label={t('header.dispatcher')}>
+      <span className="h-4 w-px bg-line" aria-hidden />
+
+      <div className="flex items-center gap-2">
+        <span className="label">{t('header.dispatcher')}</span>
         <Segmented<DispatcherMode>
           label={t('header.dispatcher')}
           value={mode}
@@ -149,19 +140,21 @@ export function Header() {
             void run(() => api.setDispatcher(m), () => t('toast.dispatcher', { mode: t(m === 'ai' ? 'header.ai' : 'header.baseline') }))
           }
         />
-      </Cell>
+      </div>
 
-      <div className="flex h-full items-center gap-1 border-l border-line px-3">
+      <span className="h-4 w-px bg-line" aria-hidden />
+
+      <div className="flex items-center gap-1">
         <button
           type="button"
-          className="icon-btn w-auto px-2 font-mono text-[11px] font-medium tracking-wider uppercase"
+          className="inline-flex h-6 cursor-pointer items-center gap-1 px-1.5 font-mono text-[11px] font-medium uppercase transition-colors hover:bg-panel-2"
           onClick={toggleLang}
           title={t('header.language')}
           aria-label={t('header.language')}
         >
-          <span className={lang === 'es' ? 'text-ink' : ''}>es</span>
-          <span className="mx-1 text-line-strong">/</span>
-          <span className={lang === 'en' ? 'text-ink' : ''}>en</span>
+          <span className={lang === 'es' ? 'text-ink' : 'text-muted'}>es</span>
+          <span className="text-line-strong">/</span>
+          <span className={lang === 'en' ? 'text-ink' : 'text-muted'}>en</span>
         </button>
         <button
           type="button"
@@ -170,7 +163,7 @@ export function Header() {
           title={t(theme === 'dark' ? 'header.theme.light' : 'header.theme.dark')}
           aria-label={t(theme === 'dark' ? 'header.theme.light' : 'header.theme.dark')}
         >
-          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
         </button>
       </div>
     </header>

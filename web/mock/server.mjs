@@ -691,20 +691,9 @@ function carriedPosition(load) {
 }
 
 // ------------------------------------------------------------------------- PNG
+let cachedMapPng = null
 function mapPng(resolution = 0.1) {
-  const w = Math.round(layout.width / resolution)
-  const h = Math.round(layout.height / resolution)
-  const raw = Buffer.alloc((w + 1) * h, 235)
-  for (let y = 0; y < h; y++) raw[y * (w + 1)] = 0 // filter byte
-  for (const b of layout.boxes) {
-    for (let row = 0; row < h; row++) {
-      const y = layout.height - (row + 0.5) * resolution
-      if (Math.abs(y - b.y) > b.width / 2) continue
-      const from = Math.max(0, Math.floor((b.x - b.length / 2) / resolution))
-      const to = Math.min(w, Math.ceil((b.x + b.length / 2) / resolution))
-      if (to > from) raw.fill(20, row * (w + 1) + 1 + from, row * (w + 1) + 1 + to)
-    }
-  }
+  if (cachedMapPng) return cachedMapPng
   const chunk = (type, data) => {
     const body = Buffer.concat([Buffer.from(type), data])
     const out = Buffer.alloc(body.length + 8)
@@ -713,16 +702,61 @@ function mapPng(resolution = 0.1) {
     out.writeUInt32BE(crc32(body), body.length + 4)
     return out
   }
-  const header = Buffer.alloc(13)
-  header.writeUInt32BE(w, 0)
-  header.writeUInt32BE(h, 4)
-  header.set([8, 0, 0, 0, 0], 8) // 8-bit greyscale
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(raw)),
-    chunk('IEND', Buffer.alloc(0)),
-  ])
+  const encodeGrayPng = (w, h, pixels) => {
+    const raw = Buffer.alloc((w + 1) * h)
+    for (let y = 0; y < h; y++) {
+      raw[y * (w + 1)] = 0
+      pixels.copy(raw, y * (w + 1) + 1, y * w, (y + 1) * w)
+    }
+    const header = Buffer.alloc(13)
+    header.writeUInt32BE(w, 0)
+    header.writeUInt32BE(h, 4)
+    header.set([8, 0, 0, 0, 0], 8)
+    return Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      chunk('IHDR', header),
+      chunk('IDAT', deflateSync(raw)),
+      chunk('IEND', Buffer.alloc(0)),
+    ])
+  }
+  // Serve the real commissioning PGM occupancy grid when present (same as the Python fleet server).
+  const pgmPath = join(here, '..', '..', 'maps', `${layout.mapId ?? 'hall_1'}.pgm`)
+  if (existsSync(pgmPath)) {
+    const buf = readFileSync(pgmPath)
+    let pos = 0
+    const tokens = []
+    while (tokens.length < 4 && pos < buf.length) {
+      while (pos < buf.length && (buf[pos] === 32 || buf[pos] === 9 || buf[pos] === 10 || buf[pos] === 13)) pos++
+      if (buf[pos] === 35) {
+        while (pos < buf.length && buf[pos] !== 10) pos++
+        continue
+      }
+      const start = pos
+      while (pos < buf.length && buf[pos] > 32) pos++
+      tokens.push(buf.subarray(start, pos).toString('ascii'))
+    }
+    if (tokens[0] === 'P5') {
+      const w = Number(tokens[1])
+      const h = Number(tokens[2])
+      pos++ // single whitespace byte after maxval
+      cachedMapPng = encodeGrayPng(w, h, buf.subarray(pos, pos + w * h))
+      return cachedMapPng
+    }
+  }
+  const w = Math.round(layout.width / resolution)
+  const h = Math.round(layout.height / resolution)
+  const pixels = Buffer.alloc(w * h, 254)
+  for (const b of layout.boxes) {
+    for (let row = 0; row < h; row++) {
+      const y = layout.height - (row + 0.5) * resolution
+      if (Math.abs(y - b.y) > b.width / 2) continue
+      const from = Math.max(0, Math.floor((b.x - b.length / 2) / resolution))
+      const to = Math.min(w, Math.ceil((b.x + b.length / 2) / resolution))
+      if (to > from) pixels.fill(0, row * w + from, row * w + to)
+    }
+  }
+  cachedMapPng = encodeGrayPng(w, h, pixels)
+  return cachedMapPng
 }
 
 // ------------------------------------------------------------------------ HTTP

@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { fieldStatus, type FieldStatus } from '../lib/safety'
 import { STATE_COLORS } from '../map/palette'
@@ -13,6 +13,7 @@ export interface TabSpec<Id extends string> {
   badge?: ReactNode
 }
 
+/** 28px docked text tab strip on --chrome with sharp 2px bottom indicator. */
 export function Tabs<Id extends string>({
   tabs,
   value,
@@ -25,8 +26,8 @@ export function Tabs<Id extends string>({
   end?: ReactNode
 }) {
   return (
-    <div className="flex h-9 shrink-0 items-stretch gap-2 border-b border-line pr-2">
-      <div role="tablist" className="flex min-w-0 flex-1">
+    <div className="flex h-7 shrink-0 items-stretch gap-2 border-b border-line bg-chrome px-2">
+      <div role="tablist" className="flex min-w-0 flex-1 items-stretch gap-1">
         {tabs.map((tab) => {
           const active = tab.id === value
           return (
@@ -35,13 +36,12 @@ export function Tabs<Id extends string>({
               type="button"
               role="tab"
               aria-selected={active}
-              className={`relative flex cursor-pointer items-center gap-2 border-r border-line px-3.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                active ? 'bg-panel text-ink' : 'bg-bg text-muted hover:text-ink'
+              className={`relative flex cursor-pointer items-center gap-1.5 px-2 text-[12px] leading-4 font-medium whitespace-nowrap transition-colors ${
+                active ? 'text-ink' : 'text-muted hover:text-ink-2'
               }`}
               onClick={() => onChange(tab.id)}
             >
-              {active && <span className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
-              <span className={active ? 'text-ink-2' : ''}>{tab.icon}</span>
+              {active && <span className="absolute inset-x-1 bottom-0 h-[2px] bg-ink" />}
               {tab.label}
               {tab.badge}
             </button>
@@ -53,6 +53,7 @@ export function Tabs<Id extends string>({
   )
 }
 
+/** Flat text-tab selector with sharp 2px bottom rule — zero segmented pills. */
 export function Segmented<V extends string | number>({
   label,
   options,
@@ -65,9 +66,10 @@ export function Segmented<V extends string | number>({
   value: V | null
   onChange: (value: V) => void
   disabled?: boolean
+  compact?: boolean
 }) {
   return (
-    <div role="group" aria-label={label} className="flex h-7 items-stretch divide-x divide-line-strong rounded-[2px] border border-line-strong bg-panel-2">
+    <div role="group" aria-label={label} className="inline-flex h-6 items-stretch gap-0.5">
       {options.map((o) => {
         const active = o.value === value
         return (
@@ -77,12 +79,13 @@ export function Segmented<V extends string | number>({
             aria-pressed={active}
             title={o.title}
             disabled={disabled || o.disabled}
-            className={`flex flex-1 cursor-pointer items-center justify-center gap-1 px-2.5 text-xs font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-              active ? 'bg-accent text-white' : 'text-ink-2 hover:bg-panel-3 hover:text-ink'
+            className={`relative flex cursor-pointer items-center justify-center px-1.5 text-[11px] leading-none font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
+              active ? 'text-ink' : 'text-muted hover:text-ink-2'
             }`}
             onClick={() => onChange(o.value)}
           >
             {o.label}
+            {active && <span className="absolute inset-x-1 bottom-0 h-[2px] bg-ink" />}
           </button>
         )
       })}
@@ -90,13 +93,12 @@ export function Segmented<V extends string | number>({
   )
 }
 
-/** A row of toggle buttons that filter a list, each with its item count. */
+/** Text-tab list filter with sharp 2px bottom rule and muted count. */
 export function FilterButton({
   active,
   onClick,
   children,
   count,
-  color,
 }: {
   active: boolean
   onClick: () => void
@@ -108,71 +110,89 @@ export function FilterButton({
     <button
       type="button"
       aria-pressed={active}
-      className={`flex h-6 cursor-pointer items-center gap-1.5 px-2.5 text-[11px] font-medium transition-colors ${
-        active ? 'bg-panel-3 text-ink shadow-[inset_0_-2px_0_var(--accent)]' : 'text-muted hover:bg-panel-2 hover:text-ink'
+      className={`relative flex h-6 cursor-pointer items-center gap-1.5 px-2 text-[11px] leading-[14px] font-medium transition-colors ${
+        active ? 'text-ink' : 'text-muted hover:text-ink-2'
       }`}
       onClick={onClick}
     >
-      {color && <span className="size-2" style={{ background: color }} />}
       {children}
-      {count !== undefined && <span className="count">{count}</span>}
+      {count !== undefined && <span className="font-normal text-muted tabular-nums">{count}</span>}
+      {active && <span className="absolute inset-x-1 bottom-0 h-[2px] bg-ink" />}
     </button>
   )
 }
 
 export function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="flex items-stretch divide-x divide-line border border-line">
+    <div role="group" aria-label={label} className="inline-flex items-stretch gap-1">
       {children}
     </div>
   )
 }
 
 /**
- * Status indicator: a square swatch plus text, so status is never conveyed by colour alone.
- * `strong` fills the tag for conditions that need an operator's attention.
+ * ISA-101 text-only status indicator (zero dots, zero pill boxes).
+ * Nominal states render in neutral ink; abnormal states carry semantic color;
+ * critical alerts (`strong`) use --alarm-bg with 0 radius.
  */
-export function Chip({ color, children, strong }: { color: string; children: ReactNode; strong?: boolean }) {
+export function Chip({ color, children, strong }: { color?: string; children: ReactNode; strong?: boolean }) {
   if (strong) {
     return (
       <span
-        className="inline-flex h-[18px] items-center gap-1.5 rounded-[2px] px-1.5 text-[11px] font-semibold tracking-normal whitespace-nowrap text-white normal-case"
-        style={{ background: color }}
+        className="inline-flex items-center bg-alarm-bg px-1.5 py-px text-[11px] leading-[14px] font-semibold whitespace-nowrap"
+        style={{ color: color ?? 'var(--critical)' }}
       >
         {children}
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-normal tracking-normal whitespace-nowrap text-ink normal-case">
-      <span className="size-2 shrink-0" style={{ background: color }} />
+    <span className="inline-flex items-center text-[12px] leading-4 whitespace-nowrap" style={color ? { color, fontWeight: 500 } : undefined}>
       {children}
     </span>
   )
 }
 
+/** ISA-101 text colors for robot states: gray/ink is normal, color only for charging or abnormal. */
+export function stateTextColor(state: RobotState): string | undefined {
+  if (state === 'ERROR') return 'var(--critical)'
+  if (state === 'MAINTENANCE') return 'var(--critical)'
+  if (state === 'WAITING' || state === 'PAUSED') return 'var(--warning)'
+  if (state === 'CHARGING') return 'var(--good)'
+  if (state === 'IDLE') return 'var(--muted)'
+  return undefined
+}
+
 export function StateChip({ state }: { state: RobotState }) {
   const { t } = usePrefs()
   return (
-    <Chip color={STATE_COLORS[state]} strong={state === 'ERROR'}>
+    <Chip color={stateTextColor(state)} strong={state === 'ERROR'}>
       {t(`state.${state}`)}
     </Chip>
   )
 }
 
 export const ORDER_COLORS: Record<OrderStatus, string> = {
-  pending: '#8b98a9',
-  assigned: '#9887ef',
-  active: '#338ced',
-  done: '#19b83a',
-  failed: '#e5484d',
-  cancelled: '#e76624',
+  pending: 'var(--muted)',
+  assigned: 'var(--ink-2)',
+  active: 'var(--ink)',
+  done: 'var(--muted)',
+  failed: 'var(--critical)',
+  cancelled: 'var(--warning)',
 }
 
 export function OrderStatusChip({ status }: { status: OrderStatus }) {
   const { t } = usePrefs()
+  const color =
+    status === 'failed'
+      ? 'var(--critical)'
+      : status === 'cancelled'
+        ? 'var(--warning)'
+        : status === 'pending' || status === 'done'
+          ? 'var(--muted)'
+          : undefined
   return (
-    <Chip color={ORDER_COLORS[status]} strong={status === 'failed'}>
+    <Chip color={color} strong={status === 'failed'}>
       {t(`status.${status}`)}
     </Chip>
   )
@@ -180,21 +200,15 @@ export function OrderStatusChip({ status }: { status: OrderStatus }) {
 
 export function PriorityLabel({ priority }: { priority: Priority }) {
   const { t } = usePrefs()
-  if (priority === 'normal') return <span className="text-muted">{t('priority.normal')}</span>
+  if (priority === 'normal') return <span className="text-[12px] text-muted">{t('priority.normal')}</span>
   const color = priority === 'urgent' ? 'var(--critical)' : 'var(--warning)'
   return (
-    <span className="text-[10.5px] font-semibold tracking-[0.06em] uppercase" style={{ color }}>
+    <span className="text-[11px] font-semibold uppercase" style={{ color }}>
       {t(`priority.${priority}`)}
     </span>
   )
 }
 
-/** Safety field of a robot; a protective stop is only filled red while the robot is trying to move. */
-/**
- * Shows `render(current)` in a box as wide as the widest of `options`: every option is laid out
- * in the same grid cell and all but the current one are hidden. Table columns then keep their
- * width while values change, instead of shifting the whole table each time a longer label appears.
- */
 export function Widest<K extends string>({
   options,
   current,
@@ -225,9 +239,17 @@ export function FieldChip({ robot }: { robot: { state: RobotState; safety: { fie
 
 export function FieldStatusChip({ status }: { status: FieldStatus }) {
   const { t } = usePrefs()
+  const color =
+    status === 'protective'
+      ? 'var(--critical)'
+      : status === 'warning'
+        ? 'var(--warning)'
+        : status === 'standby'
+          ? 'var(--muted)'
+          : 'var(--ink-2)'
   return (
     <span title={status === 'standby' ? t('robot.field.standby.hint') : undefined}>
-      <Chip color={FIELD_TONE[status]} strong={status === 'protective'}>
+      <Chip color={color} strong={status === 'protective'}>
         {t(`robot.field.${status}`)}
       </Chip>
     </span>
@@ -235,7 +257,7 @@ export function FieldStatusChip({ status }: { status: FieldStatus }) {
 }
 
 export const FIELD_TONE: Record<FieldStatus, string> = {
-  clear: 'var(--good)',
+  clear: 'var(--ink-2)',
   warning: 'var(--warning)',
   protective: 'var(--critical)',
   standby: 'var(--muted)',
@@ -244,23 +266,26 @@ export const FIELD_TONE: Record<FieldStatus, string> = {
 export function severityColor(value: number, warn: number, critical: number) {
   if (value >= critical) return 'var(--critical)'
   if (value >= warn) return 'var(--warning)'
-  return 'var(--good)'
+  return 'var(--ink-2)'
 }
 
-export function batteryColor(soc: number) {
+/** ISA-101 battery bar tone: neutral --ink-2 when nominal; warning/critical only below thresholds. */
+export function batteryColor(soc: number, charging = false) {
   if (soc < 0.2) return 'var(--critical)'
   if (soc < 0.4) return 'var(--warning)'
-  return 'var(--good)'
+  if (charging) return 'var(--good)'
+  return 'var(--ink-2)'
 }
 
+/** Square-ended 2px instrument bar (0 radius, --line track). */
 export function Meter({
   value,
-  color,
+  color = 'var(--ink-2)',
   label,
-  height = 4,
+  height = 2,
 }: {
   value: number
-  color: string
+  color?: string
   label: string
   height?: number
 }) {
@@ -272,24 +297,23 @@ export function Meter({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className="w-full overflow-hidden bg-panel-3"
+      className="w-full overflow-hidden bg-line"
       style={{ height }}
     >
-      <div className="h-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
+      <div className="h-full transition-[width] duration-300" style={{ width: `${pct}%`, background: color }} />
     </div>
   )
 }
 
 export function EmptyState({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex h-full min-h-24 items-center justify-center gap-2 p-4 text-center text-xs text-muted">
+    <div className="flex h-full min-h-24 items-center justify-center gap-2 p-4 text-center text-[12px] text-muted">
       {icon}
       {children}
     </div>
   )
 }
 
-/** Run REST actions; the outcome is reported as a toast. */
 export function useAction() {
   const { t } = usePrefs()
   const [busy, setBusy] = useState(false)
@@ -319,26 +343,21 @@ export function Toaster() {
   const { t } = usePrefs()
   const toasts = useSyncExternalStore(toastStore.subscribe, toastStore.getState)
   return (
-    <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-80 flex-col gap-2" role="status" aria-live="polite">
+    <div className="pointer-events-none fixed right-3 bottom-3 z-50 flex w-80 flex-col gap-1.5" role="status" aria-live="polite">
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="toast-in pointer-events-auto flex items-start gap-2.5 border border-line-strong bg-panel-2 px-3 py-2.5 text-xs shadow-[0_6px_20px_rgba(0,0,0,0.35)]"
-          style={{ borderLeft: `3px solid ${toast.ok ? 'var(--good)' : 'var(--critical)'}` }}
+          className="toast-in pointer-events-auto flex items-start gap-2 border border-line-strong bg-panel px-3 py-2 text-[12px]"
+          style={{ borderLeft: `2px solid ${toast.ok ? 'var(--accent)' : 'var(--critical)'}` }}
         >
-          {toast.ok ? (
-            <CircleCheck size={15} className="mt-px shrink-0 text-good" />
-          ) : (
-            <CircleAlert size={15} className="mt-px shrink-0 text-critical" />
-          )}
-          <span className="min-w-0 flex-1 leading-snug break-words">{toast.text}</span>
+          <span className="min-w-0 flex-1 leading-snug break-words text-ink">{toast.text}</span>
           <button
             type="button"
             className="cursor-pointer text-muted hover:text-ink"
             aria-label={t('toast.dismiss')}
             onClick={() => toastStore.dismiss(toast.id)}
           >
-            <X size={14} />
+            <X size={13} />
           </button>
         </div>
       ))}

@@ -46,6 +46,7 @@ export const api = {
   goto: (robot: string, station: string) =>
     request<{ ok: boolean }>('POST', `/api/robots/${id(robot)}/goto`, { station }),
   cameraUrl: (robot: string, stamp: number) => `/api/robots/${id(robot)}/camera.jpg?ts=${stamp}`,
+  mapPngUrl: () => '/api/map.png',
   createOrder: (source: string, destination: string, priority: Priority) =>
     request<{ ok: boolean; order: TransportOrder }>('POST', '/api/orders', { source, destination, priority }),
   cancelOrder: (order: string) => request<{ ok: boolean }>('DELETE', `/api/orders/${id(order)}`),
